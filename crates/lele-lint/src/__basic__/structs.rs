@@ -4,6 +4,7 @@ use crate::basic;
 use crate::basic::enums::CodeDunderRole;
 use crate::basic::enums::Origin;
 use crate::basic::enums::Requirement;
+use crate::basic::enums::RuleGroup;
 use crate::basic::enums::RuleLevel;
 use crate::basic::enums::TestingRole;
 use crate::DunderPath;
@@ -165,6 +166,13 @@ pub struct RuleSnapshot {
     pub code: String,
     pub namespace: String,
     pub is_locked: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuleOrderKey {
+    pub group: RuleGroup,
+    pub number: u32,
+    pub code: String,
 }
 
 #[derive(Debug, Clone, Default)]

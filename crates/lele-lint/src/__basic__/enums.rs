@@ -93,3 +93,21 @@ pub enum RuleLevel {
     Deny,
     Off,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum RuleGroup {
+    LeleCore,
+    Lele,
+    LeleTest,
+    Bevy,
+    BevyTest,
+    Local,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CanonicalBlock {
+    Project,
+    Honesty,
+    Local,
+    Rules,
+}

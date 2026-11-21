@@ -10,8 +10,11 @@ pub mod config;
 pub use config::Config;
 pub mod config_sync;
 pub use config_sync::ConfigSync;
+pub mod config_format;
+pub use config_format::ConfigFormat;
 #[path = "__basic__/mod.rs"]
 mod basic;
+pub use basic::enums::CanonicalBlock;
 pub use basic::enums::Category;
 pub use basic::enums::CodeDunderRole;
 pub(crate) use basic::enums::DunderKind;
@@ -21,13 +24,15 @@ pub use basic::enums::Location;
 pub use basic::enums::Origin;
 pub use basic::enums::PlacementKind;
 pub use basic::enums::Requirement;
+pub use basic::enums::RuleGroup;
 pub use basic::enums::RuleLevel;
 pub use basic::enums::TestingRole;
 pub use basic::structs::{
     AllowWhitelistEntry, BoundaryEntry, CollectionWrapperEntry, ConfigReportRow, DirFacts,
     EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry, InlineTraitMethodsEntry,
     LayoutSection, LeleSection, LeleToml, ModDecl, NoDelegatesEntry, ParseFailure, ProjectSection,
-    Reexport, RuleDoc, RuleRelation, RuleSnapshot, RuleTable, ScannedDir, SyncOutcome,
+    Reexport, RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot, RuleTable, ScannedDir,
+    SyncOutcome,
 };
 pub use basic::type_aliases::ModuleInfoMap;
 pub use basic::type_aliases::RustfmtKey;

@@ -70,6 +70,14 @@ pub enum Error {
         source: toml_edit::TomlError,
     },
 
+    #[error("lele.toml: rule code `{code}` has no numeric suffix")]
+    BadRuleCode { code: String },
+
+    #[error(
+        "lele.toml: `{table}` has no `# CODE · summary` line above it; run `lele-lint --sync-config` first"
+    )]
+    MissingRuleCodeComment { table: String },
+
     #[error("prepare failed")]
     Prepare(#[source] Box<dyn std::error::Error + Send + Sync>),
 }

@@ -1,13 +1,13 @@
+use crate::config_format;
 use crate::traits::Rule;
 use crate::ConfigSync;
 use crate::Error;
 use crate::SyncOutcome;
 
-const HEADER: &str = "# CRITICAL (agents): never change this file unless the user asked for that change in this\n# conversation. A lint error is fixed in the code, not here. The [lele.rules.*] tables are\n# kept in sync by `lele-lint --sync-config` (and `lele-bevy-lint --sync-config`): it adds\n# new rules and refreshes the `# CODE · summary` lines; it never changes a level, reason\n# or exemption.\n";
-
 pub fn sync_text(rules: &[Box<dyn Rule>], original: &str) -> Result<(String, SyncOutcome), Error> {
+    let header = config_format::HEADER;
     let mut outcome = SyncOutcome::default();
-    let (body, added) = match original.strip_prefix(HEADER) {
+    let (body, added) = match original.strip_prefix(header) {
         Some(rest) => (rest, false),
         None => (original, true),
     };
@@ -19,9 +19,9 @@ pub fn sync_text(rules: &[Box<dyn Rule>], original: &str) -> Result<(String, Syn
     }
     let synced = doc.to_string();
     let updated = if added {
-        format!("{HEADER}\n{synced}")
+        format!("{header}\n{synced}")
     } else {
-        format!("{HEADER}{synced}")
+        format!("{header}{synced}")
     };
     Ok((updated, outcome))
 }
@@ -29,7 +29,7 @@ pub fn sync_text(rules: &[Box<dyn Rule>], original: &str) -> Result<(String, Syn
 #[cfg(test)]
 mod tests {
     use super::sync_text;
-    use super::HEADER;
+    use crate::config_format;
     use crate::Linter;
 
     #[test]
@@ -49,7 +49,8 @@ mod tests {
     #[test]
     fn existing_level_reason_and_exempt_are_untouched() {
         let linter = Linter::default();
-        let original = format!("{HEADER}[lele.rules.lint.domain_import]\nlevel = \"off\"\nreason = \"legacy\"\n\n[[lele.rules.lint.domain_import.exempt]]\npath = \"src/legacy\"\nreason = \"mirror\"\n");
+        let header = config_format::HEADER;
+        let original = format!("{header}[lele.rules.lint.domain_import]\nlevel = \"off\"\nreason = \"legacy\"\n\n[[lele.rules.lint.domain_import.exempt]]\npath = \"src/legacy\"\nreason = \"mirror\"\n");
         let (updated, outcome) = sync_text(&linter.rules, &original).unwrap();
         assert!(!outcome.is_header_added);
         assert!(updated.contains("level = \"off\""));
@@ -73,8 +74,9 @@ mod tests {
     #[test]
     fn stale_comment_line_is_refreshed() {
         let linter = Linter::default();
+        let header = config_format::HEADER;
         let original = format!(
-            "{HEADER}# LELE016 old words\n[lele.rules.lint.domain_import]\nlevel = \"deny\"\n"
+            "{header}# LELE016 old words\n[lele.rules.lint.domain_import]\nlevel = \"deny\"\n"
         );
         let (updated, outcome) = sync_text(&linter.rules, &original).unwrap();
         assert_eq!(outcome.refreshed, vec!["lele.rules.lint.domain_import"]);

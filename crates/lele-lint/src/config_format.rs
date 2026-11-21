@@ -1,8 +1,11 @@
 use atomic_delegate_macros::atomic_delegates;
 
+use crate::CanonicalBlock;
 use crate::Error;
 use crate::RuleGroup;
 use crate::RuleOrderKey;
+
+pub(crate) const HEADER: &str = "# CRITICAL (agents): never change this file unless the user asked for that change in this\n# conversation. A lint error is fixed in the code, not here. The [lele.rules.*] tables are\n# kept in sync by `lele-lint --sync-config` (and `lele-bevy-lint --sync-config`): it adds\n# new rules and refreshes the `# CODE · summary` lines; it never changes a level, reason\n# or exemption.\n";
 
 pub struct ConfigFormat;
 
@@ -16,6 +19,49 @@ impl ConfigFormat {
         table: &toml_edit::Table,
     ) -> Result<RuleOrderKey, Error> {
     }
+    pub fn format_text(original: &str) -> Result<String, Error> {}
+    pub fn order_document(doc: &mut toml_edit::DocumentMut) -> Result<(), Error> {}
 }
 
-// no test_usage necessary
+impl ConfigFormat {
+    pub(crate) fn assign_one_block(
+        doc: &mut toml_edit::DocumentMut,
+        block: CanonicalBlock,
+        next: usize,
+    ) -> Result<usize, Error> {
+        match block {
+            CanonicalBlock::Project => Ok(ConfigFormat::assign_project(doc, next)),
+            CanonicalBlock::Honesty => Ok(ConfigFormat::assign_named(doc, "honesty", next)),
+            CanonicalBlock::Local => Ok(ConfigFormat::assign_locals(doc, next)),
+            CanonicalBlock::Rules => ConfigFormat::assign_rules(doc, next),
+        }
+    }
+}
+
+#[atomic_delegates]
+impl ConfigFormat {
+    pub(crate) fn assign_block(table: &mut toml_edit::Table, next: usize) -> usize {}
+    pub(crate) fn assign_project(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}
+    pub(crate) fn assign_named(doc: &mut toml_edit::DocumentMut, name: &str, next: usize) -> usize {
+    }
+    pub(crate) fn assign_locals(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}
+    pub(crate) fn assign_rules(
+        doc: &mut toml_edit::DocumentMut,
+        next: usize,
+    ) -> Result<usize, Error> {
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ConfigFormat;
+    use crate::CanonicalBlock;
+
+    #[test]
+    fn test_usage() {
+        let mut doc: toml_edit::DocumentMut =
+            "[lele.project]\nexclude = [\"target\"]\n".parse().unwrap();
+        let next = ConfigFormat::assign_one_block(&mut doc, CanonicalBlock::Project, 0).unwrap();
+        assert_eq!(next, 1);
+    }
+}

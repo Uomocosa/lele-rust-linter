@@ -1,0 +1,110 @@
+use crate::config_format;
+use crate::ConfigFormat;
+use crate::Error;
+
+pub fn format_text(original: &str) -> Result<String, Error> {
+    let (header, body) = match original.strip_prefix(config_format::HEADER) {
+        Some(body) => (config_format::HEADER, body),
+        None => ("", original),
+    };
+    let mut doc: toml_edit::DocumentMut = body
+        .parse()
+        .map_err(|source| Error::FormatParse { source })?;
+    ConfigFormat::order_document(&mut doc)?;
+    Ok(format!("{header}{doc}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_text;
+    use crate::config_format;
+    use crate::Error;
+
+    #[test]
+    fn test_usage() {
+        let formatted = format_text("[lele.project]\n").unwrap();
+        assert!(formatted.contains("[lele.project]"));
+    }
+
+    #[test]
+    fn block_order() {
+        let input = concat!(
+            "[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
+            "[honesty]\nrequire_honest = true\n\n",
+            "[lele.project]\nexclude = [\"target\"]\n\n",
+            "[verdigris.lint]\nlevel = \"warn\"\n\n",
+            "[lele.rules.bevy.bevy_export]\nlevel = \"deny\"\n",
+        );
+        let output = format_text(input).unwrap();
+        let project = output.find("[lele.project]").unwrap();
+        let honesty = output.find("[honesty]").unwrap();
+        let local = output.find("[verdigris.lint]").unwrap();
+        let lint_rule = output.find("[lele.rules.lint.atomic_file]").unwrap();
+        let bevy_rule = output.find("[lele.rules.bevy.bevy_export]").unwrap();
+        assert!(project < honesty, "{output}");
+        assert!(honesty < local, "{output}");
+        assert!(local < lint_rule, "{output}");
+        assert!(lint_rule < bevy_rule, "{output}");
+    }
+
+    #[test]
+    fn header_preserved() {
+        let header = config_format::HEADER;
+        let input = format!("{header}[lele.project]\n");
+        let output = format_text(&input).unwrap();
+        assert!(output.starts_with(header));
+    }
+
+    #[test]
+    fn comment_and_exemption_stay_attached() {
+        let input = concat!(
+            "# CODE · LELE001 · Atomic files.\n",
+            "[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
+            "[[lele.rules.lint.atomic_file.exempt]]\n",
+            "path = \"src/legacy\"\nreason = \"mirror\"\n\n",
+            "[honesty]\nrequire_honest = true\n",
+        );
+        let output = format_text(input).unwrap();
+        let comment = output.find("# CODE · LELE001 · Atomic files.").unwrap();
+        let table = output.find("[lele.rules.lint.atomic_file]").unwrap();
+        let exempt = output
+            .find("[[lele.rules.lint.atomic_file.exempt]]")
+            .unwrap();
+        let honesty = output.find("[honesty]").unwrap();
+        assert!(comment < table, "{output}");
+        assert!(table < exempt, "{output}");
+        assert!(honesty < table, "{output}");
+    }
+
+    #[test]
+    fn boundary_array_before_honesty() {
+        let input = concat!(
+            "[honesty]\nrequire_honest = true\n\n",
+            "[lele.project]\nexclude = [\"target\"]\n\n",
+            "[[lele.project.boundary]]\nfolder = \"src\"\n",
+            "cannot_use = [\"std::fs\"]\n",
+        );
+        let output = format_text(input).unwrap();
+        let boundary = output.find("[[lele.project.boundary]]").unwrap();
+        let honesty = output.find("[honesty]").unwrap();
+        assert!(boundary < honesty, "{output}");
+    }
+
+    #[test]
+    fn idempotence() {
+        let input = concat!(
+            "[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
+            "[honesty]\nrequire_honest = true\n\n",
+            "[lele.project]\nexclude = [\"target\"]\n",
+        );
+        let once = format_text(input).unwrap();
+        let twice = format_text(&once).unwrap();
+        assert_eq!(twice, once);
+    }
+
+    #[test]
+    fn parse_error() {
+        let error = format_text("[lele.project\n").unwrap_err();
+        assert!(matches!(error, Error::FormatParse { .. }));
+    }
+}

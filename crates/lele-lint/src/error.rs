@@ -78,6 +78,12 @@ pub enum Error {
     )]
     MissingRuleCodeComment { table: String },
 
+    #[error("lele.toml format failed")]
+    FormatParse {
+        #[source]
+        source: toml_edit::TomlError,
+    },
+
     #[error("prepare failed")]
     Prepare(#[source] Box<dyn std::error::Error + Send + Sync>),
 }

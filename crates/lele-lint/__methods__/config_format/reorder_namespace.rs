@@ -9,7 +9,9 @@ pub fn reorder_namespace(namespace: &mut toml_edit::Table) -> Result<(), Error> 
                 table: name.clone(),
             })?;
             ConfigFormat::drop_default_level(table);
-            ConfigFormat::rule_order_key(&name, table)?
+            let key = ConfigFormat::rule_order_key(&name, table)?;
+            ConfigFormat::normalize_rule_decor(table);
+            key
         };
         keyed.push((key, name, item));
     }

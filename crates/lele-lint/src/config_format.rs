@@ -54,6 +54,7 @@ impl ConfigFormat {
     }
     pub(crate) fn take_items(table: &mut toml_edit::Table) -> Vec<(String, toml_edit::Item)> {}
     pub(crate) fn drop_default_level(table: &mut toml_edit::Table) {}
+    pub(crate) fn normalize_rule_decor(table: &mut toml_edit::Table) {}
     pub(crate) fn namespace_rank(namespace: &toml_edit::Table) -> RuleGroup {}
     pub(crate) fn reorder_namespace(namespace: &mut toml_edit::Table) -> Result<(), Error> {}
     pub(crate) fn reorder_rules(rules: &mut toml_edit::Table) -> Result<(), Error> {}

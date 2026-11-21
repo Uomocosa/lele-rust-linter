@@ -91,6 +91,26 @@ mod tests {
     }
 
     #[test]
+    fn adjacent_rule_blocks_have_blank_line() {
+        let input = concat!(
+            "# LELECORE001 · Atomic files.\n",
+            "[lele.rules.lint.atomic_file]\n",
+            "# LELE004 · A method file is a private module.\n",
+            "[lele.rules.lint.method_file]\n",
+        );
+        let output = format_text(input).unwrap();
+        assert!(
+            output.contains(concat!(
+                "[lele.rules.lint.atomic_file]\n",
+                "\n",
+                "# LELE004 · A method file is a private module.\n",
+            )),
+            "{output}"
+        );
+        assert!(!output.contains("]\n#"), "{output}");
+    }
+
+    #[test]
     fn idempotence() {
         let input = concat!(
             "# LELE001 · Atomic files.\n[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",

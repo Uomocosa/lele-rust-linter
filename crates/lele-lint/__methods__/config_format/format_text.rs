@@ -29,11 +29,11 @@ mod tests {
     #[test]
     fn block_order() {
         let input = concat!(
-            "[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
+            "# LELE001 · Atomic files.\n[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
             "[honesty]\nrequire_honest = true\n\n",
             "[lele.project]\nexclude = [\"target\"]\n\n",
             "[verdigris.lint]\nlevel = \"warn\"\n\n",
-            "[lele.rules.bevy.bevy_export]\nlevel = \"deny\"\n",
+            "# LELEBEVY001 · Bevy export.\n[lele.rules.bevy.bevy_export]\nlevel = \"deny\"\n",
         );
         let output = format_text(input).unwrap();
         let project = output.find("[lele.project]").unwrap();
@@ -58,14 +58,14 @@ mod tests {
     #[test]
     fn comment_and_exemption_stay_attached() {
         let input = concat!(
-            "# CODE · LELE001 · Atomic files.\n",
+            "# LELE001 · Atomic files.\n",
             "[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
             "[[lele.rules.lint.atomic_file.exempt]]\n",
             "path = \"src/legacy\"\nreason = \"mirror\"\n\n",
             "[honesty]\nrequire_honest = true\n",
         );
         let output = format_text(input).unwrap();
-        let comment = output.find("# CODE · LELE001 · Atomic files.").unwrap();
+        let comment = output.find("# LELE001 · Atomic files.").unwrap();
         let table = output.find("[lele.rules.lint.atomic_file]").unwrap();
         let exempt = output
             .find("[[lele.rules.lint.atomic_file.exempt]]")
@@ -93,7 +93,7 @@ mod tests {
     #[test]
     fn idempotence() {
         let input = concat!(
-            "[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
+            "# LELE001 · Atomic files.\n[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
             "[honesty]\nrequire_honest = true\n\n",
             "[lele.project]\nexclude = [\"target\"]\n",
         );

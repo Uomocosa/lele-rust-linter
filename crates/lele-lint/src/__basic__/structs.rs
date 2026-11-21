@@ -168,7 +168,7 @@ pub struct RuleSnapshot {
     pub is_locked: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct RuleOrderKey {
     pub group: RuleGroup,
     pub number: u32,

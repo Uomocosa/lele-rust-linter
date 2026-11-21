@@ -78,6 +78,9 @@ pub enum Error {
     )]
     MissingRuleCodeComment { table: String },
 
+    #[error("lele.toml: `{table}` is not a rule table")]
+    BadRuleTable { table: String },
+
     #[error("lele.toml format failed")]
     FormatParse {
         #[source]

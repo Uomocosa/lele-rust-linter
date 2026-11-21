@@ -11,11 +11,8 @@ pub fn assign_rules(doc: &mut toml_edit::DocumentMut, next: usize) -> Result<usi
     else {
         return Ok(next);
     };
+    ConfigFormat::reorder_rules(rules)?;
     let cursor = ConfigFormat::assign_block(rules, next);
-    let _: toml_edit::DocumentMut = doc
-        .to_string()
-        .parse()
-        .map_err(|source| Error::FormatParse { source })?;
     Ok(cursor)
 }
 
@@ -25,9 +22,12 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let mut doc: toml_edit::DocumentMut = "[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n[lele.rules.bevy.bevy_export]\nlevel = \"deny\"\n"
-            .parse()
-            .unwrap();
+        let mut doc: toml_edit::DocumentMut = concat!(
+            "# LELE001 · Atomic files.\n[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
+            "# LELEBEVY001 · Bevy export.\n[lele.rules.bevy.bevy_export]\nlevel = \"deny\"\n",
+        )
+        .parse()
+        .unwrap();
         let next = assign_rules(&mut doc, 4).unwrap();
         assert_eq!(next, 9);
         let rules = doc

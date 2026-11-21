@@ -13,6 +13,7 @@ clippy:
 
 fmt:
     cargo fmt -- --check
+    cargo run --quiet -p lele-lint --bin lele-fmt -- --check --config lele.toml
 
 test:
     cargo nextest run --all-targets --all-features
@@ -56,7 +57,7 @@ install:
 # (written by `lele-release setup`) builds the sibling checkout; set
 # LELE_USE_INSTALLED=1 to use the installed binary instead.
 tools:
-    @for tool in lele-lint lele-bevy-lint; do printf '%-24s %s  %s\n' "$tool" "$(command -v "$tool")" "$("$tool" --version)"; done
+    @for tool in lele-lint lele-bevy-lint lele-fmt; do printf '%-24s %s  %s\n' "$tool" "$(command -v "$tool")" "$("$tool" --version)"; done
 
 # --- prek hooks (commit/push gate; tasks above) -------------------------------
 setup:

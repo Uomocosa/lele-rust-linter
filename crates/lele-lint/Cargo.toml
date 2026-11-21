@@ -1,5 +1,6 @@
 [package]
 name = "lele-lint"
+default-run = "lele-lint"
 version.workspace = true
 edition = "2021"
 rust-version.workspace = true
@@ -8,6 +9,10 @@ license.workspace = true
 [[bin]]
 name = "lele-lint"
 path = "src/main.rs"
+
+[[bin]]
+name = "lele-fmt"
+path = "src/bin/lele_fmt.rs"
 
 [dependencies]
 rule-examples-macro.workspace = true

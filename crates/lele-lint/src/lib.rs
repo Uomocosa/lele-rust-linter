@@ -27,6 +27,7 @@ pub use basic::enums::Requirement;
 pub use basic::enums::RuleGroup;
 pub use basic::enums::RuleLevel;
 pub use basic::enums::TestingRole;
+pub use basic::newtypes::IsChanged;
 pub use basic::structs::{
     AllowWhitelistEntry, BoundaryEntry, CollectionWrapperEntry, ConfigReportRow, DirFacts,
     EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry, InlineTraitMethodsEntry,

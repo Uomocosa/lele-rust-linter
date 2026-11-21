@@ -2,6 +2,7 @@ use atomic_delegate_macros::atomic_delegates;
 
 use crate::CanonicalBlock;
 use crate::Error;
+use crate::IsChanged;
 use crate::RuleGroup;
 use crate::RuleOrderKey;
 
@@ -12,6 +13,7 @@ pub struct ConfigFormat;
 #[atomic_delegates]
 impl ConfigFormat {
     pub fn format_text(original: &str) -> Result<String, Error> {}
+    pub fn format_file(path: &std::path::Path, check: bool) -> Result<IsChanged, Error> {}
     pub fn order_document(doc: &mut toml_edit::DocumentMut) -> Result<(), Error> {}
 }
 

@@ -24,6 +24,7 @@ pub fn plain_block_violations(
     let root = project.methods_root_name();
     let listed = rules::atomic_delegates::AtomicDelegates::is_no_delegates_crate(project);
     let impl_block_type = ImplBlock(impl_block).self_type_last().unwrap_or_default();
+    let is_trait_impl = impl_block.trait_.is_some();
     let mut violations = Vec::new();
     let mut plain_one_liners: Vec<String> = Vec::new();
     let mut plain_ctors: Vec<String> = Vec::new();
@@ -46,6 +47,24 @@ pub fn plain_block_violations(
         let kind = block.placement_kind(rustfmt_one_line);
         if !has_skip && is_ctor && kind != PlacementKind::OneLiner {
             continue;
+        }
+        let method_has_skip = method
+            .attrs
+            .iter()
+            .any(|attr| ItemMarker(attr).is_rustfmt_skip());
+        if !has_skip && method_has_skip {
+            let is_method_one_liner = kind == PlacementKind::OneLiner
+                && (!block.is_delegate_call()
+                    || rules::atomic_delegates::AtomicDelegates::is_one_line_body(method));
+            if !is_method_one_liner {
+                violations.push(RuleViolation::from_file(file.clone(), code, format!(
+                    "method `{name}` has `#[rustfmt::skip]` but is not a one-liner — remove the attribute so rustfmt formats it"
+                )));
+                continue;
+            }
+            if is_trait_impl {
+                continue;
+            }
         }
         match kind {
             PlacementKind::OneLiner if has_skip => {
@@ -97,9 +116,15 @@ pub fn plain_block_violations(
     }
     let names = plain_one_liners.join(", ");
     let message = if !multi_line.is_empty() {
-        format!(
-            "one-liner method(s) `{names}` share a plain block with multi-line methods — move them to a `#[rustfmt::skip]` impl block"
-        )
+        if is_trait_impl {
+            format!(
+                "one-liner method(s) `{names}` share a plain block with multi-line methods — add `#[rustfmt::skip]` to the method (a trait impl can't be split)"
+            )
+        } else {
+            format!(
+                "one-liner method(s) `{names}` share a plain block with multi-line methods — move them to a `#[rustfmt::skip]` impl block"
+            )
+        }
     } else if !plain_ctors.is_empty() {
         format!(
             "one-liner method(s) `{names}` share a block with constructor(s) `{}` — move the constructor(s) to their own skip-free block, then add `#[rustfmt::skip]` here",

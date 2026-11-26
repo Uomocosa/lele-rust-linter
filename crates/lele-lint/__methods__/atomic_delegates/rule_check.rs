@@ -378,6 +378,46 @@ mod tests {
     }
 
     #[test]
+    fn test_usage_trait_impl_method_skip_one_liner_next_to_match_and_shell_is_clean() {
+        let violations = testing::atomic_delegates_violations(
+            "pub struct Foo;\nimpl Rule for Foo {\n    fn field(&self, field: u8) -> Option<u8> {\n        match field { 0 => None, _ => Some(field) }\n    }\n    #[rustfmt::skip]\n    fn affected(&self) -> u8 { self.0 }\n    #[atomic_delegate(Foo, Rule)]\n    fn clauses(&self) {}\n}\n",
+        );
+        assert!(violations.is_empty());
+    }
+
+    #[test]
+    fn test_usage_trait_impl_bare_one_liner_next_to_match_names_method_skip() {
+        let violations = testing::atomic_delegates_violations(
+            "pub struct Foo;\nimpl Rule for Foo {\n    fn field(&self, field: u8) -> Option<u8> {\n        match field { 0 => None, _ => Some(field) }\n    }\n    fn affected(&self) -> u8 { self.0 }\n}\n",
+        );
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("can't be split"));
+    }
+
+    #[test]
+    fn test_usage_trait_impl_method_skip_on_multi_line_method_is_m2() {
+        let violations = testing::atomic_delegates_violations(
+            "pub struct Foo;\nimpl Rule for Foo {\n    #[rustfmt::skip]\n    fn field(&self, field: u8) -> Option<u8> {\n        match field {\n            0 => None,\n            _ => Some(field),\n        }\n    }\n}\n",
+        );
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0]
+            .message
+            .contains("has `#[rustfmt::skip]` but is not a one-liner"));
+    }
+
+    #[test]
+    fn test_usage_inherent_method_skip_one_liner_still_demands_split() {
+        let violations = testing::atomic_delegates_violations(
+            "pub struct Foo;\nimpl Foo {\n    fn sum(&self) -> u8 {\n        let a = 1;\n        a + self.0\n    }\n    #[rustfmt::skip]\n    fn affected(&self) -> u8 { self.0 }\n}\n",
+        );
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("share a plain block"));
+        assert!(violations[0]
+            .message
+            .contains("move them to a `#[rustfmt::skip]` impl block"));
+    }
+
+    #[test]
     fn test_usage_single_line_delegate_call_is_clean() {
         assert!(testing::atomic_delegates_violations(
             "pub struct Foo;\n#[rustfmt::skip]\nimpl Foo {\n    fn run(&self) { foo_run::run(self) }\n}\n",

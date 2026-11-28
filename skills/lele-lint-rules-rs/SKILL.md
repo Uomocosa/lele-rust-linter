@@ -103,7 +103,7 @@ A fix for one rule must not break another. Before saving, check the file against
 - **LELE015 `root_reexport`**: A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root fn file is a private `mod` plus `pub use`.
   - Fix: In `lib.rs`, declare the root file as a private `mod meters;` and re-export its item with `pub use meters::Meters;`.
 - **LELE016 `domain_import`**: Import the domain, not the item: `use crate::stock;` then `stock::Item`.
-  - Fix: Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site.
+  - Fix: Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site. A `[[lele.project.glob_import]]` entry (`module`, `folders`, `reason`) allows exactly `use crate::<module>::*;` in the listed folders.
 - **LELE025 `no_crate_paths`**: `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
   - Fix: Move each `crate::a::B` used in the body into a `use` line at the top of the file and use the short name.
 - **LELE033 `boundary_imports`**: A `[[lele.project.boundary]]` folder may not use any path from its `cannot_use` list.

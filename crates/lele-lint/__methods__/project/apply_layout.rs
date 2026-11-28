@@ -18,6 +18,9 @@ pub fn apply_layout(project: &mut Project, config: &Config) -> Result<(), Error>
             .clone_from(&section.project.e2e_test_dirs);
         project.boundaries.clone_from(&section.project.boundary);
         project.flat_dirs.clone_from(&section.project.flat_dir);
+        project
+            .glob_imports
+            .clone_from(&section.project.glob_import);
         project.clippy_allow_whitelist = Vec::new();
         if let Some(rule) = section
             .rules

@@ -3210,7 +3210,7 @@ Import the domain, not the item: `use crate::stock;` then `stock::Item`.
 
 **Why:** The domain prefix at every use site says where a name comes from, so names never need to be unique crate-wide.
 
-**Fix:** Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site.
+**Fix:** Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site. A `[[lele.project.glob_import]]` entry (`module`, `folders`, `reason`) allows exactly `use crate::<module>::*;` in the listed folders.
 
 **Bad** (reports LELE016):
 

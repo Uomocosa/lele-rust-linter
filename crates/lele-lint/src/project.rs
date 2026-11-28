@@ -17,6 +17,7 @@ use crate::Entry;
 use crate::EntryPoint;
 use crate::Error;
 use crate::FlatDirEntry;
+use crate::GlobImportEntry;
 use crate::InlineTraitMethodsEntry;
 use crate::ModuleInfoMap;
 use crate::NoDelegatesEntry;
@@ -50,6 +51,7 @@ pub struct Project {
     pub example_parsed_files: HashMap<PathBuf, syn::File>,
     pub boundaries: Vec<BoundaryEntry>,
     pub flat_dirs: Vec<FlatDirEntry>,
+    pub glob_imports: Vec<GlobImportEntry>,
     pub parse_failures: Vec<ParseFailure>,
     pub rustfmt_one_liners: BTreeMap<RustfmtKey, bool>,
 }

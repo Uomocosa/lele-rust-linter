@@ -17,6 +17,11 @@ pub fn rule_check(
                     item_use,
                     &project.dunder_paths,
                 ) {
+                    if rules::domain_import::DomainImport::is_exempt_glob(
+                        item_use, project, rel_path,
+                    ) {
+                        continue;
+                    }
                     violations.push(RuleViolation::from_site(
                         project.absolute_path(source.origin, rel_path),
                         rules::domain_import::DomainImport::find_use_line(item_use),
@@ -42,6 +47,7 @@ mod tests {
     use crate::rules::domain_import::DomainImport;
     use crate::Entry;
     use crate::EntryKind;
+    use crate::GlobImportEntry;
     use crate::Location;
     use crate::Project;
 
@@ -153,6 +159,85 @@ mod tests {
         let violations = rule_check(&DomainImport, &project);
         assert_eq!(violations.len(), 1);
         assert_eq!(violations[0].location, Location::Site { line: 2, col: 0 });
+    }
+
+    #[test]
+    fn test_usage_allows_configured_prelude_glob_in_listed_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            src_dir: dir.path().join("src"),
+            glob_imports: vec![GlobImportEntry {
+                module: "testing::prelude".to_string(),
+                folders: vec![PathBuf::from("src/cards")],
+                reason: "Card fixtures read like oracle text.".to_string(),
+            }],
+            ..Project::default()
+        };
+        let source = "use crate::testing::prelude::*;\n";
+        project.entries.push(Entry {
+            relative_path: PathBuf::from("cards/a.rs"),
+            absolute_path: dir.path().join("src/cards/a.rs"),
+            kind: EntryKind::File,
+        });
+        project
+            .parsed_files
+            .insert(PathBuf::from("cards/a.rs"), syn::parse_str(source).unwrap());
+        assert!(rule_check(&DomainImport, &project).is_empty());
+    }
+
+    #[test]
+    fn test_usage_flags_configured_glob_outside_listed_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            src_dir: dir.path().join("src"),
+            glob_imports: vec![GlobImportEntry {
+                module: "testing::prelude".to_string(),
+                folders: vec![PathBuf::from("src/cards")],
+                reason: "Card fixtures read like oracle text.".to_string(),
+            }],
+            ..Project::default()
+        };
+        let source = "use crate::testing::prelude::*;\n";
+        project.entries.push(Entry {
+            relative_path: PathBuf::from("other/b.rs"),
+            absolute_path: dir.path().join("src/other/b.rs"),
+            kind: EntryKind::File,
+        });
+        project
+            .parsed_files
+            .insert(PathBuf::from("other/b.rs"), syn::parse_str(source).unwrap());
+        let violations = rule_check(&DomainImport, &project);
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("glob import"));
+    }
+
+    #[test]
+    fn test_usage_flags_other_glob_inside_listed_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            src_dir: dir.path().join("src"),
+            glob_imports: vec![GlobImportEntry {
+                module: "testing::prelude".to_string(),
+                folders: vec![PathBuf::from("src/cards")],
+                reason: "Card fixtures read like oracle text.".to_string(),
+            }],
+            ..Project::default()
+        };
+        let source = "use crate::other::*;\n";
+        project.entries.push(Entry {
+            relative_path: PathBuf::from("cards/c.rs"),
+            absolute_path: dir.path().join("src/cards/c.rs"),
+            kind: EntryKind::File,
+        });
+        project
+            .parsed_files
+            .insert(PathBuf::from("cards/c.rs"), syn::parse_str(source).unwrap());
+        let violations = rule_check(&DomainImport, &project);
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("glob import"));
     }
 }
 

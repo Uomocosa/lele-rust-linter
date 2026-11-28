@@ -35,6 +35,8 @@ pub struct ProjectSection {
     #[serde(default)]
     pub flat_dir: Vec<FlatDirEntry>,
     #[serde(default)]
+    pub glob_import: Vec<GlobImportEntry>,
+    #[serde(default)]
     pub entry_points: Vec<EntryPoint>,
     #[serde(default)]
     pub inline_trait_methods: Vec<InlineTraitMethodsEntry>,
@@ -80,6 +82,14 @@ pub struct BoundaryEntry {
 #[serde(deny_unknown_fields)]
 pub struct FlatDirEntry {
     pub path: std::path::PathBuf,
+    pub reason: String,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct GlobImportEntry {
+    pub module: String,
+    pub folders: Vec<std::path::PathBuf>,
     pub reason: String,
 }
 

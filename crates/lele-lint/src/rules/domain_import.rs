@@ -8,6 +8,7 @@ use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
 use rule_examples_macro::rule_examples;
+use std::path::Path;
 use syn::spanned::Spanned;
 
 pub struct DomainImport;
@@ -19,7 +20,7 @@ impl DomainImport {
         category: Category::Imports,
         summary: "Import the domain, not the item: `use crate::stock;` then `stock::Item`.",
         why: "The domain prefix at every use site says where a name comes from, so names never need to be unique crate-wide.",
-        fix: "Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site.",
+        fix: "Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site. A `[[lele.project.glob_import]]` entry (`module`, `folders`, `reason`) allows exactly `use crate::<module>::*;` in the listed folders.",
         bad: rule_examples!("domain_import/bad"),
         good: rule_examples!("domain_import/good"),
     };
@@ -54,6 +55,12 @@ impl DomainImport {
         item_use: &syn::ItemUse,
         dunder_paths: &[DunderPath],
     ) -> Option<String> {
+    }
+    pub(crate) fn is_exempt_glob(
+        item_use: &syn::ItemUse,
+        project: &Project,
+        rel_path: &Path,
+    ) -> bool {
     }
 }
 

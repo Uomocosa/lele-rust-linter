@@ -30,10 +30,10 @@ pub use basic::enums::TestingRole;
 pub use basic::newtypes::IsChanged;
 pub use basic::structs::{
     AllowWhitelistEntry, BoundaryEntry, CollectionWrapperEntry, ConfigReportRow, DirFacts,
-    EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry, InlineTraitMethodsEntry,
-    LayoutSection, LeleSection, LeleToml, ModDecl, NoDelegatesEntry, ParseFailure, ProjectSection,
-    Reexport, RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot, RuleTable, ScannedDir,
-    SyncOutcome,
+    EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry, GlobImportEntry,
+    InlineTraitMethodsEntry, LayoutSection, LeleSection, LeleToml, ModDecl, NoDelegatesEntry,
+    ParseFailure, ProjectSection, Reexport, RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot,
+    RuleTable, ScannedDir, SyncOutcome,
 };
 pub use basic::type_aliases::ModuleInfoMap;
 pub use basic::type_aliases::RustfmtKey;

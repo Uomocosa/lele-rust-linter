@@ -22,9 +22,7 @@ pub fn parse_mod_rs(content: &str) -> (Vec<ModDecl>, Vec<Reexport>) {
             }
             syn::Item::Use(u) => {
                 if matches!(u.vis, syn::Visibility::Public(_)) {
-                    if let Some(r) = ModuleInfo::extract_reexport(&u.tree) {
-                        reexports.push(r);
-                    }
+                    reexports.extend(ModuleInfo::extract_reexport(&u.tree));
                 }
             }
             _ => {}
@@ -34,4 +32,23 @@ pub fn parse_mod_rs(content: &str) -> (Vec<ModDecl>, Vec<Reexport>) {
     (decls, reexports)
 }
 
-// no test_usage necessary
+#[cfg(test)]
+mod tests {
+    use super::parse_mod_rs;
+
+    #[test]
+    fn test_usage() {
+        let (decls, reexports) = parse_mod_rs("mod player;\npub use player::Player;\n");
+        assert_eq!(decls.len(), 1);
+        assert_eq!(reexports.len(), 1);
+        assert_eq!(reexports[0].segments, vec!["player", "Player"]);
+    }
+
+    #[test]
+    fn test_usage_grouped_reexport_expands_leaves() {
+        let (_, reexports) = parse_mod_rs("pub use crate::stock::{Item, Other};\n");
+        assert_eq!(reexports.len(), 2);
+        assert_eq!(reexports[0].segments, vec!["crate", "stock", "Item"]);
+        assert_eq!(reexports[1].segments, vec!["crate", "stock", "Other"]);
+    }
+}

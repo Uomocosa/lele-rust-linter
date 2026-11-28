@@ -188,6 +188,56 @@ mod tests {
     }
 
     #[test]
+    fn test_usage_grouped_cross_domain_reexport_is_flagged() {
+        let mut project = Project::default();
+        let (_, reexports) = ModuleInfo::parse_mod_rs("pub use crate::stock::{Item, Other};\n");
+        assert_eq!(reexports.len(), 2);
+        project.module_info.insert(
+            PathBuf::from("player/mod.rs"),
+            ModuleInfo {
+                rel_path: PathBuf::from("player/mod.rs"),
+                declarations: Vec::new(),
+                reexports,
+            },
+        );
+        let violations = rule_check(
+            &rules::no_cross_domain_reexport::NoCrossDomainReexport,
+            &project,
+        );
+        assert_eq!(violations.len(), 2);
+        assert!(violations[0].message.contains("cross-domain re-export"));
+    }
+
+    #[test]
+    fn test_usage_grouped_prelude_reexport_is_allowed() {
+        let mut project = Project {
+            preludes: vec![PreludeEntry {
+                path: PathBuf::from("src/prelude"),
+                reason: String::from("Card DSL names in one place."),
+            }],
+            ..Project::default()
+        };
+        let (_, reexports) = ModuleInfo::parse_mod_rs("pub use crate::stock::{Item, Other};\n");
+        project.module_info.insert(
+            PathBuf::from("prelude/mod.rs"),
+            ModuleInfo {
+                rel_path: PathBuf::from("prelude/mod.rs"),
+                declarations: Vec::new(),
+                reexports,
+            },
+        );
+        project.parsed_files.insert(
+            PathBuf::from("prelude/mod.rs"),
+            syn::parse_str("pub use crate::stock::{Item, Other};\n").unwrap(),
+        );
+        let violations = rule_check(
+            &rules::no_cross_domain_reexport::NoCrossDomainReexport,
+            &project,
+        );
+        assert!(violations.is_empty());
+    }
+
+    #[test]
     fn reexport_target_domain_reads_crate_segment() {
         assert_eq!(
             rules::no_cross_domain_reexport::NoCrossDomainReexport::reexport_target_domain(&[

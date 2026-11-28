@@ -23,7 +23,7 @@ impl ModuleInfo {
 impl ModuleInfo {
     pub(crate) fn parse_mod_rs(content: &str) -> (Vec<ModDecl>, Vec<Reexport>) {}
     pub(crate) fn cfg_attribute(attrs: &[syn::Attribute]) -> Option<String> {}
-    pub(crate) fn extract_reexport(tree: &syn::UseTree) -> Option<Reexport> {}
+    pub(crate) fn extract_reexport(tree: &syn::UseTree) -> Vec<Reexport> {}
 }
 
 #[cfg(test)]

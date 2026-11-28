@@ -32,8 +32,8 @@ pub use basic::structs::{
     AllowWhitelistEntry, BoundaryEntry, CollectionWrapperEntry, ConfigReportRow, DirFacts,
     EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry, GlobImportEntry,
     InlineTraitMethodsEntry, LayoutSection, LeleSection, LeleToml, ModDecl, NoDelegatesEntry,
-    ParseFailure, ProjectSection, Reexport, RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot,
-    RuleTable, ScannedDir, SyncOutcome,
+    ParseFailure, PreludeEntry, ProjectSection, Reexport, RuleDoc, RuleOrderKey, RuleRelation,
+    RuleSnapshot, RuleTable, ScannedDir, SyncOutcome,
 };
 pub use basic::type_aliases::ModuleInfoMap;
 pub use basic::type_aliases::RustfmtKey;

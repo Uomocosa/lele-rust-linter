@@ -24,6 +24,7 @@ use crate::NoDelegatesEntry;
 use crate::Origin;
 use crate::ParseFailure;
 use crate::ParsedSource;
+use crate::PreludeEntry;
 use crate::RustfmtKey;
 use crate::ScannedDir;
 
@@ -52,6 +53,7 @@ pub struct Project {
     pub boundaries: Vec<BoundaryEntry>,
     pub flat_dirs: Vec<FlatDirEntry>,
     pub glob_imports: Vec<GlobImportEntry>,
+    pub preludes: Vec<PreludeEntry>,
     pub parse_failures: Vec<ParseFailure>,
     pub rustfmt_one_liners: BTreeMap<RustfmtKey, bool>,
 }

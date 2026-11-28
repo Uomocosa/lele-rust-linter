@@ -21,6 +21,7 @@ pub fn apply_layout(project: &mut Project, config: &Config) -> Result<(), Error>
         project
             .glob_imports
             .clone_from(&section.project.glob_import);
+        project.preludes.clone_from(&section.project.prelude);
         project.clippy_allow_whitelist = Vec::new();
         if let Some(rule) = section
             .rules

@@ -13,6 +13,33 @@ pub fn rule_check(
         if common::SourcePath(mod_rs_path).is_crate_root() {
             continue;
         }
+        let module_file = project
+            .entries
+            .iter()
+            .find(|e| e.relative_path == *mod_rs_path)
+            .map(|e| e.absolute_path.clone())
+            .unwrap_or_else(|| project.root.join("src").join(mod_rs_path));
+        if rules::no_cross_domain_reexport::NoCrossDomainReexport::is_listed_prelude(
+            project,
+            mod_rs_path,
+        ) {
+            let has_non_reexport = project.parsed_files.get(mod_rs_path).is_some_and(|file| {
+                file.items.iter().any(|item| {
+                    !matches!(item, syn::Item::Use(item_use)
+                        if matches!(item_use.vis, syn::Visibility::Public(_)))
+                })
+            });
+            if has_non_reexport {
+                violations.push(RuleViolation::from_file(
+                    module_file,
+                    rules::no_cross_domain_reexport::NoCrossDomainReexport::CODE,
+                    String::from(
+                        "a prelude holds only `pub use` lines — move the other item out of this `mod.rs`",
+                    ),
+                ));
+            }
+            continue;
+        }
         let own_domain =
             rules::no_cross_domain_reexport::NoCrossDomainReexport::own_domain_of(mod_rs_path);
 
@@ -24,14 +51,9 @@ pub fn rule_check(
             {
                 if target_domain != own_domain && !target_domain.is_empty() {
                     let reexported_path = reexport.segments.join("::");
-                    let module_file = project
-                        .entries
-                        .iter()
-                        .find(|e| e.relative_path == *mod_rs_path)
-                        .map(|e| e.absolute_path.clone());
 
                     violations.push(RuleViolation::from_file(
-                        module_file.unwrap_or_else(|| project.root.join("src").join(mod_rs_path)),
+                        module_file.clone(),
                         rules::no_cross_domain_reexport::NoCrossDomainReexport::CODE,
                         format!(
                             "cross-domain re-export `pub use {}` in mod.rs — move it to lib.rs",
@@ -50,6 +72,7 @@ pub fn rule_check(
 mod tests {
     use crate::rules;
     use crate::ModuleInfo;
+    use crate::PreludeEntry;
     use crate::Project;
     use crate::Reexport;
     use std::path::Path;
@@ -77,6 +100,91 @@ mod tests {
         );
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("cross-domain re-export"));
+    }
+
+    #[test]
+    fn test_usage_listed_prelude_allows_cross_domain_reexport() {
+        let mut project = Project {
+            preludes: vec![PreludeEntry {
+                path: PathBuf::from("src/prelude"),
+                reason: String::from("Card DSL names in one place."),
+            }],
+            ..Project::default()
+        };
+        project.module_info.insert(
+            PathBuf::from("prelude/mod.rs"),
+            ModuleInfo {
+                rel_path: PathBuf::from("prelude/mod.rs"),
+                declarations: Vec::new(),
+                reexports: vec![Reexport {
+                    segments: vec!["crate".into(), "stock".into(), "Item".into()],
+                    is_glob: false,
+                }],
+            },
+        );
+        project.parsed_files.insert(
+            PathBuf::from("prelude/mod.rs"),
+            syn::parse_str("pub use crate::stock::Item;\n").unwrap(),
+        );
+        let violations = rule_check(
+            &rules::no_cross_domain_reexport::NoCrossDomainReexport,
+            &project,
+        );
+        assert!(violations.is_empty());
+    }
+
+    #[test]
+    fn test_usage_unlisted_prelude_path_is_flagged() {
+        let mut project = Project::default();
+        project.module_info.insert(
+            PathBuf::from("prelude/mod.rs"),
+            ModuleInfo {
+                rel_path: PathBuf::from("prelude/mod.rs"),
+                declarations: Vec::new(),
+                reexports: vec![Reexport {
+                    segments: vec!["crate".into(), "stock".into(), "Item".into()],
+                    is_glob: false,
+                }],
+            },
+        );
+        let violations = rule_check(
+            &rules::no_cross_domain_reexport::NoCrossDomainReexport,
+            &project,
+        );
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("cross-domain re-export"));
+    }
+
+    #[test]
+    fn test_usage_listed_prelude_with_fn_is_flagged() {
+        let mut project = Project {
+            preludes: vec![PreludeEntry {
+                path: PathBuf::from("src/prelude"),
+                reason: String::from("Card DSL names in one place."),
+            }],
+            ..Project::default()
+        };
+        project.module_info.insert(
+            PathBuf::from("prelude/mod.rs"),
+            ModuleInfo {
+                rel_path: PathBuf::from("prelude/mod.rs"),
+                declarations: Vec::new(),
+                reexports: vec![Reexport {
+                    segments: vec!["crate".into(), "stock".into(), "Item".into()],
+                    is_glob: false,
+                }],
+            },
+        );
+        project.parsed_files.insert(
+            PathBuf::from("prelude/mod.rs"),
+            syn::parse_str("pub use crate::stock::Item;\npub fn helper() {}\n").unwrap(),
+        );
+        let violations = rule_check(
+            &rules::no_cross_domain_reexport::NoCrossDomainReexport,
+            &project,
+        );
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("a prelude holds only"));
     }
 
     #[test]

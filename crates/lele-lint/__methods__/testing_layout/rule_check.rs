@@ -12,6 +12,12 @@ pub fn rule_check(
         if !rules::testing_layout::TestingLayout::is_testing_path(source.relative_path) {
             continue;
         }
+        if rules::no_cross_domain_reexport::NoCrossDomainReexport::is_listed_prelude(
+            project,
+            source.relative_path,
+        ) {
+            continue;
+        }
         let Some(component) =
             rules::testing_layout::TestingLayout::offending_component(source.relative_path)
         else {
@@ -50,6 +56,32 @@ mod tests {
         let violations = rule_check(&TestingLayout, &project);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("src/testing/harness"));
+    }
+
+    #[test]
+    fn test_usage_listed_testing_prelude_is_accepted() {
+        let project = testing::parsed_project(
+            Project {
+                preludes: vec![crate::PreludeEntry {
+                    path: std::path::PathBuf::from("src/testing/prelude"),
+                    reason: String::from("Testing prelude extends the crate prelude."),
+                }],
+                ..Project::default()
+            },
+            &[("testing/prelude/mod.rs", "pub use crate::prelude::*;")],
+        );
+        assert!(rule_check(&TestingLayout, &project).is_empty());
+    }
+
+    #[test]
+    fn test_usage_unlisted_testing_prelude_is_flagged() {
+        let project = testing::parsed_project(
+            Project::default(),
+            &[("testing/prelude/mod.rs", "pub use crate::prelude::*;")],
+        );
+        let violations = rule_check(&TestingLayout, &project);
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("src/testing/prelude"));
     }
 
     #[test]

@@ -2789,7 +2789,7 @@ A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go
 
 **Why:** Each domain's `mod.rs` then describes only that domain, and the crate's public surface is in one file.
 
-**Fix:** Delete the `pub use` of another domain's item from this `mod.rs` and add it to `lib.rs` instead.
+**Fix:** Delete the `pub use` of another domain's item from this `mod.rs` and add it to `lib.rs` instead. A `[[lele.project.prelude]]` entry (`path`, `reason`) allows exactly that dir's `mod.rs` to hold only `pub use` lines.
 
 **Bad** (reports LELE005):
 
@@ -5177,7 +5177,7 @@ pub mod guest;
 
 **Why:** One place per kind of test helper means the next test finds the app builder, the world query, the fixture, the fake or the shared behaviour-free item instead of copying it (RATIONALE §17).
 
-**Fix:** Move the file into `src/testing/__basic__/` (a behaviour-free item shared by two or more roles), `src/testing/__app__/` (an app builder), `src/testing/__queries__/` (a world query), `src/testing/__fixtures__/` (plain data) or `src/testing/__fakes__/` (a fake), or keep `src/testing/mod.rs` as the re-export.
+**Fix:** Move the file into `src/testing/__basic__/` (a behaviour-free item shared by two or more roles), `src/testing/__app__/` (an app builder), `src/testing/__queries__/` (a world query), `src/testing/__fixtures__/` (plain data) or `src/testing/__fakes__/` (a fake), or keep `src/testing/mod.rs` as the re-export. A `[[lele.project.prelude]]` entry (`path`, `reason`) allows exactly that dir inside `src/testing/`.
 
 **Bad** (reports LELETEST006):
 

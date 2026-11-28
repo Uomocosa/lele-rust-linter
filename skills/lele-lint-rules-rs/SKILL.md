@@ -95,7 +95,7 @@ A fix for one rule must not break another. Before saving, check the file against
 ## Imports and re-exports
 
 - **LELE005 `no_cross_domain_reexport`**: A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.
-  - Fix: Delete the `pub use` of another domain's item from this `mod.rs` and add it to `lib.rs` instead.
+  - Fix: Delete the `pub use` of another domain's item from this `mod.rs` and add it to `lib.rs` instead. A `[[lele.project.prelude]]` entry (`path`, `reason`) allows exactly that dir's `mod.rs` to hold only `pub use` lines.
 - **LELE011 `no_stuttered_path`**: No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
   - Fix: Import the type once (`use crate::Meters;`) and write `Meters` instead of `meters::Meters`.
 - **LELE013 `no_super_imports`**: `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`).
@@ -145,7 +145,7 @@ A fix for one rule must not break another. Before saving, check the file against
 - **LELETEST005 `test_module_items`**: A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`.
   - Fix: Move the item to `src/testing/__fixtures__/` (an app builder → `__app__/`, a world query → `__queries__/`, a fake → `__fakes__/`) and import it, or delete it if the test no longer needs it.
 - **LELETEST006 `testing_layout`**: `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`, `__fixtures__/`, `__fakes__/`.
-  - Fix: Move the file into `src/testing/__basic__/` (a behaviour-free item shared by two or more roles), `src/testing/__app__/` (an app builder), `src/testing/__queries__/` (a world query), `src/testing/__fixtures__/` (plain data) or `src/testing/__fakes__/` (a fake), or keep `src/testing/mod.rs` as the re-export.
+  - Fix: Move the file into `src/testing/__basic__/` (a behaviour-free item shared by two or more roles), `src/testing/__app__/` (an app builder), `src/testing/__queries__/` (a world query), `src/testing/__fixtures__/` (plain data) or `src/testing/__fakes__/` (a fake), or keep `src/testing/mod.rs` as the re-export. A `[[lele.project.prelude]]` entry (`path`, `reason`) allows exactly that dir inside `src/testing/`.
 
 ## Style
 

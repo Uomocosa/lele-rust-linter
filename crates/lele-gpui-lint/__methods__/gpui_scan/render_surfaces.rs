@@ -13,8 +13,9 @@ use crate::scan;
 
 const STYLE_METHODS: &[&str] = &[
     "bg",
-    "text_color",
-    "border_color",
+    "opacity",
+    "visible",
+    "invisible",
     "font_size",
     "w",
     "h",
@@ -22,9 +23,25 @@ const STYLE_METHODS: &[&str] = &[
     "height",
     "p",
     "px",
-    "gap",
-    "flex",
+    "py",
+    "pt",
+    "pb",
+    "pl",
+    "pr",
+    "m",
+    "mx",
+    "my",
+    "mt",
+    "mb",
+    "ml",
+    "mr",
 ];
+
+const STYLE_METHOD_PREFIXES: &[&str] = &[
+    "rounded", "border", "text_", "shadow", "cursor", "size", "justify_", "items_", "gap", "flex",
+];
+
+const COLOUR_CONSTRUCTORS: &[&str] = &["rgb", "rgba", "hsl", "hsla"];
 
 pub fn render_surfaces(scan: &scan::GpuiScan<'_>) -> Vec<scan::RenderSurface> {
     fn recursion<'a>(expr: &'a syn::Expr, in_branch: bool, out: &mut Vec<(&'a syn::Expr, bool)>) {
@@ -172,6 +189,13 @@ pub fn render_surfaces(scan: &scan::GpuiScan<'_>) -> Vec<scan::RenderSurface> {
             .last()
             .map(|segment| segment.ident.to_string())
             .unwrap_or_default()
+    };
+
+    let is_style_method = |method: &str| -> bool {
+        STYLE_METHODS.contains(&method)
+            || STYLE_METHOD_PREFIXES
+                .iter()
+                .any(|prefix| method.starts_with(prefix))
     };
 
     let constructor_type = |path: &syn::Path| -> Option<String> {
@@ -400,9 +424,16 @@ pub fn render_surfaces(scan: &scan::GpuiScan<'_>) -> Vec<scan::RenderSurface> {
                     {
                         animation_signals.insert("cx.spawn + timer".to_string());
                     }
-                    if in_branch && STYLE_METHODS.contains(&method.as_str()) {
+                    if in_branch && is_style_method(&method) {
                         style_signals.insert(method);
                     }
+                }
+                if in_branch
+                    && let syn::Expr::Call(call) = expr
+                    && let syn::Expr::Path(path) = call.func.as_ref()
+                    && COLOUR_CONSTRUCTORS.contains(&last_segment(&path.path).as_str())
+                {
+                    style_signals.insert("colour".to_string());
                 }
                 if let syn::Expr::Path(path) = expr {
                     let name = last_segment(&path.path);
@@ -474,7 +505,9 @@ mod tests {
                 "pub struct BoardView { active: bool }
                  impl Render for BoardView {
                      fn render(&mut self) {
-                         if self.active { let _ = self.bg(1); }
+                         if self.active {
+                              let _ = self.bg(1).rounded(px(1)).opacity(0.5);
+                          }
                      }
                  }
                  #[cfg(test)] mod tests {
@@ -497,7 +530,14 @@ mod tests {
         assert_eq!(surface.owner, "views");
         assert!(surface.is_production_reachable);
         assert_eq!(surface.preview_kinds, vec![scan::PreviewKind::Png]);
-        assert_eq!(surface.style_signals, vec!["bg".to_string()]);
+        assert_eq!(
+            surface.style_signals,
+            vec![
+                "bg".to_string(),
+                "opacity".to_string(),
+                "rounded".to_string()
+            ]
+        );
         assert_eq!(surface.state_count, 2);
         assert_eq!(surface.animation_signals, Vec::<String>::new());
     }
@@ -606,5 +646,116 @@ mod tests {
             vec!["with_animation".to_string()]
         );
         assert_eq!(surface.style_signals, vec!["bg".to_string()]);
+    }
+
+    #[test]
+    fn test_card_view_delegate_branch_colour_and_opacity() {
+        let mut project = Project::default();
+        project.parsed_files.insert(
+            PathBuf::from("views/card_view.rs"),
+            syn::parse_str(
+                "pub struct CardView { tapped: bool, is_land: bool }
+                 #[atomic_delegates]
+                 impl RenderOnce for CardView { fn render_once(self) {} }
+                 pub fn build_card_view() -> CardView { CardView { tapped: false, is_land: true } }
+                 #[cfg(test)] mod tests {
+                     #[test] fn card_view_ui_png_preview() {
+                         let _ = CardView { tapped: false, is_land: true };
+                     }
+                 }",
+            )
+            .unwrap(),
+        );
+        project.methods_parsed_files.insert(
+            PathBuf::from("card_view/render_once_render.rs"),
+            syn::parse_str(
+                "pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+                     let tint = if view.is_land {
+                         rgb(LAND_TINT)
+                     } else {
+                         rgb(CREATURE_TINT)
+                     };
+                     let mut tile = div()
+                         .w(px(100.0))
+                         .h(px(140.0))
+                         .flex()
+                         .flex_col()
+                         .justify_between()
+                         .rounded(px(8.0))
+                         .border_1()
+                         .border_color(rgb(CARD_BORDER))
+                         .bg(tint)
+                         .p(px(6.0))
+                         .child(div().text_xs().child(view.tapped.to_string()));
+                     if view.tapped {
+                         tile = tile.opacity(0.5).child(div().text_xs().child(\"tapped\"));
+                     }
+                     if let Some(on_click) = view.on_click {
+                         tile.on_click(on_click)
+                     } else {
+                         tile
+                     }
+                 }",
+            )
+            .unwrap(),
+        );
+        let surfaces = render_surfaces(&scan::GpuiScan(&project));
+        assert_eq!(surfaces.len(), 1);
+        let surface = &surfaces[0];
+        assert_eq!(surface.type_name, "CardView");
+        assert_eq!(surface.relative_path, PathBuf::from("views/card_view.rs"));
+        assert_eq!(
+            surface.style_signals,
+            vec![
+                "colour".to_string(),
+                "opacity".to_string(),
+                "text_xs".to_string()
+            ]
+        );
+        assert!(!surface.style_signals.contains(&"child".to_string()));
+        assert!(!surface.style_signals.contains(&"on_click".to_string()));
+        assert!(!surface.style_signals.contains(&"id".to_string()));
+    }
+
+    #[test]
+    fn test_count_stack_delegate_without_branch_has_no_style_signals() {
+        let mut project = Project::default();
+        project.parsed_files.insert(
+            PathBuf::from("views/count_stack.rs"),
+            syn::parse_str(
+                "pub struct CountStack { count: u32 }
+                 #[atomic_delegates]
+                 impl RenderOnce for CountStack { fn render_once(self) {} }
+                 pub fn build_stack() -> CountStack { CountStack { count: 0 } }
+                 #[cfg(test)] mod tests {
+                     #[test] fn count_stack_ui_png_preview() {}
+                 }",
+            )
+            .unwrap(),
+        );
+        project.methods_parsed_files.insert(
+            PathBuf::from("count_stack/render_once_render.rs"),
+            syn::parse_str(
+                "pub fn render_once_render(view: CountStack, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+                     div()
+                         .w(px(80.0))
+                         .h(px(80.0))
+                         .flex()
+                         .flex_col()
+                         .justify_between()
+                         .rounded(px(4.0))
+                         .border_1()
+                         .border_color(rgb(CARD_BORDER))
+                         .bg(rgb(STACK_BACKGROUND))
+                         .p(px(4.0))
+                         .child(div().text_xs().child(view.count.to_string()))
+                         .child(div().text_sm().justify_end().child(view.count.to_string()))
+                 }",
+            )
+            .unwrap(),
+        );
+        let surfaces = render_surfaces(&scan::GpuiScan(&project));
+        assert_eq!(surfaces.len(), 1);
+        assert_eq!(surfaces[0].style_signals, Vec::<String>::new());
     }
 }

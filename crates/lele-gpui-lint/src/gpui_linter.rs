@@ -22,6 +22,7 @@ impl From<ErrorFormat> for GpuiLinter {
 #[atomic_delegates]
 impl GpuiLinter {
     pub fn gpui_rules() -> Vec<Box<dyn Rule>> {}
+    pub fn skill_markdown(&self) -> String {}
 }
 
 #[cfg(test)]
@@ -56,5 +57,6 @@ mod tests {
                 .iter()
                 .any(|rule| rule.name() == "gpui_preview_routing")
         );
+        assert!(linter.skill_markdown().contains("name: gpui-ui-preview"));
     }
 }

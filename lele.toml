@@ -11,7 +11,7 @@
 
 [lele.project]
 exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
-e2e_test_dirs = ["crates/lele-lint/tests", "crates/lele-bevy-lint/tests"]
+e2e_test_dirs = ["crates/lele-lint/tests", "crates/lele-bevy-lint/tests", "crates/lele-gpui-lint/tests"]
 
 [[lele.project.entry_points]]
 file = "crates/atomic-delegate-macros/src/lib.rs"

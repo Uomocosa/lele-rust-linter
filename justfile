@@ -22,6 +22,7 @@ test:
 lint:
     cargo run --quiet -p lele-lint -- --config lele.toml crates/lele-lint
     cargo run --quiet -p lele-lint -- --config lele.toml crates/lele-bevy-lint
+    cargo run --quiet -p lele-lint -- --config lele.toml crates/lele-gpui-lint
     cargo run --quiet -p lele-lint -- --config lele.toml crates/lele-snake-case
     cargo run --quiet -p lele-lint -- --config lele.toml crates/atomic-delegate-macros
     cargo run --quiet -p lele-lint -- --config lele.toml crates/rule-examples-macro
@@ -33,12 +34,15 @@ taxonomy:
 sync-methods:
     cargo run --quiet -p lele-lint -- --sync-methods crates/lele-lint
     cargo run --quiet -p lele-lint -- --sync-methods crates/lele-bevy-lint
+    cargo run --quiet -p lele-lint -- --sync-methods crates/lele-gpui-lint
 
 # regenerate RULES.md / SKILL.md (the rules_md / skill_md tests fail while stale)
 docs: skill
     cargo run --quiet -p lele-lint -- --rules-md > crates/lele-lint/RULES.md
     cargo run --quiet -p lele-bevy-lint -- --emit rules-md > crates/lele-bevy-lint/RULES.md
     cargo run --quiet -p lele-bevy-lint -- --emit skill-md > .opencode/skills/bevy-ui-preview/SKILL.md
+    cargo run --quiet -p lele-gpui-lint -- --emit rules-md > crates/lele-gpui-lint/RULES.md
+    cargo run --quiet -p lele-gpui-lint -- --emit skill-md > .opencode/skills/gpui-ui-preview/SKILL.md
 
 # regenerate the lele-lint-rules-rs agent skill (skills/lele-lint-rules-rs/SKILL.md)
 skill:
@@ -52,12 +56,13 @@ skill:
 install:
     cargo install --locked --force --path crates/lele-lint
     cargo install --locked --force --path crates/lele-bevy-lint
+    cargo install --locked --force --path crates/lele-gpui-lint
 
 # Show which binary each tool resolves to and its version. A `<fleet>/bin` shim
 # (written by `lele-release setup`) builds the sibling checkout; set
 # LELE_USE_INSTALLED=1 to use the installed binary instead.
 tools:
-    @for tool in lele-lint lele-bevy-lint lele-fmt; do printf '%-24s %s  %s\n' "$tool" "$(command -v "$tool")" "$("$tool" --version)"; done
+    @for tool in lele-lint lele-bevy-lint lele-gpui-lint lele-fmt; do printf '%-24s %s  %s\n' "$tool" "$(command -v "$tool")" "$("$tool" --version)"; done
 
 # --- prek hooks (commit/push gate; tasks above) -------------------------------
 setup:

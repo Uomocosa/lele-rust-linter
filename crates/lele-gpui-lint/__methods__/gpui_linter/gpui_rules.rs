@@ -5,6 +5,7 @@ use crate::rules;
 pub fn gpui_rules() -> Vec<Box<dyn Rule>> {
     let mut rules: Vec<Box<dyn Rule>> = Vec::new();
     rules::gpui_render_png::GpuiRenderPng::register(&mut rules);
+    rules::gpui_animation_mp4::GpuiAnimationMp4::register(&mut rules);
     rules
 }
 
@@ -15,7 +16,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let rules = gpui_rules();
-        assert_eq!(rules.len(), 1);
+        assert_eq!(rules.len(), 2);
         assert!(rules.iter().any(|rule| rule.name() == "gpui_render_png"));
+        assert!(rules.iter().any(|rule| rule.name() == "gpui_animation_mp4"));
     }
 }

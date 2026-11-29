@@ -31,12 +31,18 @@ mod tests {
     #[test]
     fn test_usage() {
         let linter = GpuiLinter::default();
-        assert_eq!(linter.rules.len(), 1);
+        assert_eq!(linter.rules.len(), 2);
         assert!(
             linter
                 .rules
                 .iter()
                 .any(|rule| rule.name() == "gpui_render_png")
+        );
+        assert!(
+            linter
+                .rules
+                .iter()
+                .any(|rule| rule.name() == "gpui_animation_mp4")
         );
     }
 }

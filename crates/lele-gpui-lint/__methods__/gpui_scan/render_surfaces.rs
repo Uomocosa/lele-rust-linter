@@ -5,8 +5,9 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use lele_lint::ItemMarker;
+use lele_lint::Origin;
 use lele_lint::ParsedSource;
-use syn::spanned::Spanned;
+use lele_snake_case::traits::ToLeleSnakeCase;
 
 use crate::scan;
 
@@ -356,7 +357,7 @@ pub fn render_surfaces(scan: &scan::GpuiScan<'_>) -> Vec<scan::RenderSurface> {
                 continue;
             };
             let type_name = last_segment(&self_path.path);
-            let line = implementation.span().start().line;
+            let line = implementation.impl_token.span.start().line;
             let owner = source
                 .relative_path
                 .parent()
@@ -365,9 +366,23 @@ pub fn render_surfaces(scan: &scan::GpuiScan<'_>) -> Vec<scan::RenderSurface> {
                 .unwrap_or_default();
             let is_production_reachable = constructed.contains(&type_name);
 
+            let type_snake = type_name.as_str().to_snake_case();
+            let delegate_signals: Vec<&(&syn::Expr, bool)> = expansions
+                .iter()
+                .filter(|(source, _)| {
+                    matches!(source.origin, Origin::Methods)
+                        && source
+                            .relative_path
+                            .parent()
+                            .and_then(Path::file_name)
+                            .is_some_and(|folder| folder.to_str() == Some(type_snake.as_str()))
+                })
+                .flat_map(|(_, expressions)| expressions.iter())
+                .collect();
+
             let mut animation_signals = BTreeSet::new();
             let mut style_signals = BTreeSet::new();
-            for &(expr, in_branch) in expanded.iter() {
+            for &(expr, in_branch) in expanded.iter().chain(delegate_signals.iter().copied()) {
                 if let syn::Expr::MethodCall(call) = expr {
                     let method = call.method.to_string();
                     if method == "with_animation" || method == "request_animation_frame" {
@@ -548,5 +563,48 @@ mod tests {
         );
         let surfaces = render_surfaces(&scan::GpuiScan(&project));
         assert!(surfaces.is_empty());
+    }
+
+    #[test]
+    fn test_delegate_body_animation_and_style_signals() {
+        let mut project = Project::default();
+        project.parsed_files.insert(
+            PathBuf::from("views/animated_banner.rs"),
+            syn::parse_str(
+                "pub struct AnimatedBanner { active: bool }
+                 #[atomic_delegates]
+                 impl RenderOnce for AnimatedBanner { fn render(self) {} }
+                 pub fn build_banner() -> AnimatedBanner { AnimatedBanner { active: true } }
+                 #[cfg(test)] mod tests {
+                     #[test] fn animated_banner_ui_png_preview() {}
+                 }",
+            )
+            .unwrap(),
+        );
+        project.methods_parsed_files.insert(
+            PathBuf::from("animated_banner/render_once_render.rs"),
+            syn::parse_str(
+                "pub fn render_once_render(view: AnimatedBanner) {
+                     if view.active { let _ = view.bg(1); }
+                     let _ = view.with_animation(1);
+                 }",
+            )
+            .unwrap(),
+        );
+        let surfaces = render_surfaces(&scan::GpuiScan(&project));
+        assert_eq!(surfaces.len(), 1);
+        let surface = &surfaces[0];
+        assert_eq!(
+            surface.relative_path,
+            PathBuf::from("views/animated_banner.rs")
+        );
+        assert_eq!(surface.line, 3);
+        assert!(surface.is_production_reachable);
+        assert_eq!(surface.preview_kinds, vec![scan::PreviewKind::Png]);
+        assert_eq!(
+            surface.animation_signals,
+            vec!["with_animation".to_string()]
+        );
+        assert_eq!(surface.style_signals, vec!["bg".to_string()]);
     }
 }

@@ -19,6 +19,6 @@ mod tests {
     #[test]
     fn test_usage() {
         let linter = from_error_format(ErrorFormat::Clippy);
-        assert!(linter.rules.is_empty());
+        assert_eq!(linter.rules.len(), 1);
     }
 }

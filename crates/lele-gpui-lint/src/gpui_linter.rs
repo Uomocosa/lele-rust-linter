@@ -19,9 +19,9 @@ impl From<ErrorFormat> for GpuiLinter {
     fn from(error_format: ErrorFormat) -> Self {}
 }
 
-#[rustfmt::skip]
+#[atomic_delegates]
 impl GpuiLinter {
-    pub fn gpui_rules() -> Vec<Box<dyn Rule>> { Vec::new() }
+    pub fn gpui_rules() -> Vec<Box<dyn Rule>> {}
 }
 
 #[cfg(test)]
@@ -31,6 +31,12 @@ mod tests {
     #[test]
     fn test_usage() {
         let linter = GpuiLinter::default();
-        assert!(linter.rules.is_empty());
+        assert_eq!(linter.rules.len(), 1);
+        assert!(
+            linter
+                .rules
+                .iter()
+                .any(|rule| rule.name() == "gpui_render_png")
+        );
     }
 }

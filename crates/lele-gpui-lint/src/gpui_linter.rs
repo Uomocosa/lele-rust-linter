@@ -1,0 +1,36 @@
+use atomic_delegate_macros::atomic_delegates;
+use derive_more::Deref;
+use derive_more::DerefMut;
+use lele_lint::ErrorFormat;
+use lele_lint::Linter;
+use lele_lint::traits::Rule;
+
+#[derive(Deref, DerefMut)]
+pub struct GpuiLinter(pub Linter);
+
+impl Default for GpuiLinter {
+    fn default() -> Self {
+        Self::from(ErrorFormat::Clippy)
+    }
+}
+
+#[atomic_delegates]
+impl From<ErrorFormat> for GpuiLinter {
+    fn from(error_format: ErrorFormat) -> Self {}
+}
+
+#[rustfmt::skip]
+impl GpuiLinter {
+    pub fn gpui_rules() -> Vec<Box<dyn Rule>> { Vec::new() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::GpuiLinter;
+
+    #[test]
+    fn test_usage() {
+        let linter = GpuiLinter::default();
+        assert!(linter.rules.is_empty());
+    }
+}

@@ -277,6 +277,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "lele-gpui-lint"
+version = "0.0.16"
+dependencies = [
+ "atomic-delegate-macros",
+ "clap",
+ "derive_more",
+ "lele-lint",
+ "lele-snake-case",
+ "proc-macro2",
+ "rstest",
+ "rule-examples-macro",
+ "serde",
+ "syn 2.0.119",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "lele-lint"
 version = "0.0.16"
 dependencies = [

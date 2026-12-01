@@ -21,6 +21,7 @@ pub(crate) fn type_use_maps(
         enclosing: enclosing.map(str::to_owned),
         context: String::from("test.rs"),
         is_inside_use_item: false,
+        count_use_items: false,
     };
     visitor.visit_file(&file);
     (users_of, non_type_users_of)

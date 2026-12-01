@@ -1,6 +1,9 @@
 use crate::TypeUseVisitor;
 
 pub fn visit_item_use(visitor: &mut TypeUseVisitor<'_>, item: &syn::ItemUse) {
+    if visitor.count_use_items {
+        visitor.record_use_tree(&item.tree);
+    }
     visitor.is_inside_use_item = true;
     syn::visit::visit_item_use(visitor, item);
     visitor.is_inside_use_item = false;
@@ -24,6 +27,7 @@ mod tests {
             enclosing: Some(String::from("Host")),
             context: String::from("host.rs"),
             is_inside_use_item: false,
+            count_use_items: false,
         };
         visit_item_use(&mut visitor, &item);
         assert!(!visitor.is_inside_use_item);
@@ -42,6 +46,7 @@ mod tests {
             enclosing: Some(String::from("Host")),
             context: String::from("host.rs"),
             is_inside_use_item: false,
+            count_use_items: false,
         };
         visit_item_use(&mut visitor, &item);
         assert!(!visitor.is_inside_use_item);

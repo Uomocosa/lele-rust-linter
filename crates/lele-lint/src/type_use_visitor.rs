@@ -13,11 +13,12 @@ pub(crate) struct TypeUseVisitor<'a> {
     pub(crate) enclosing: Option<String>,
     pub(crate) context: String,
     pub(crate) is_inside_use_item: bool,
+    pub(crate) count_use_items: bool,
 }
 
 impl<'ast> Visit<'ast> for TypeUseVisitor<'_> {
     fn visit_path(&mut self, path: &'ast syn::Path) {
-        if let Some(name) = Self::use_name(path) {
+        for name in Self::use_names(path) {
             self.record(&name);
         }
         syn::visit::visit_path(self, path);
@@ -30,7 +31,7 @@ impl<'ast> Visit<'ast> for TypeUseVisitor<'_> {
         }
     }
     fn visit_macro(&mut self, node: &'ast syn::Macro) {
-        if let Some(name) = Self::use_name(&node.path) {
+        for name in Self::use_names(&node.path) {
             self.record(&name);
         }
     }
@@ -52,7 +53,8 @@ impl<'ast> Visit<'ast> for TypeUseVisitor<'_> {
 #[atomic_delegates]
 impl TypeUseVisitor<'_> {
     pub(crate) fn record(&mut self, name: &str) {}
-    pub(crate) fn use_name(path: &syn::Path) -> Option<String> {}
+    pub(crate) fn record_use_tree(&mut self, tree: &syn::UseTree) {}
+    pub(crate) fn use_names(path: &syn::Path) -> Vec<String> {}
 }
 
 #[cfg(test)]
@@ -75,6 +77,7 @@ mod tests {
             enclosing: Some(String::from("Host")),
             context: String::from("host.rs"),
             is_inside_use_item: false,
+            count_use_items: false,
         };
         visitor.visit_file(&file);
         assert_eq!(visitor.users_of.len(), 1);
@@ -98,6 +101,16 @@ mod tests {
             testing::type_use_maps("pub struct Host { items: Vec<Companion> }", Some("Host"));
         assert!(users.contains_key("Companion"));
         assert!(users.contains_key("Vec"));
+    }
+
+    #[test]
+    fn test_usage_qualified_paths_record_every_type_segment() {
+        let (users, _) = testing::type_use_maps(
+            "pub struct Host { layered: effects::Layered::ModifyPT }\nimpl Host { pub fn kinds() -> Attack { Attack::restrictions() } }",
+            Some("Host"),
+        );
+        assert!(users["Layered"].contains("Host"), "{users:?}");
+        assert!(users["Attack"].contains("Host"), "{users:?}");
     }
 
     #[test]

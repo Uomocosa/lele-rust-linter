@@ -28,6 +28,7 @@ pub fn used_names_in(cache: &MemberUseCache, member_dir: &Path) -> BTreeSet<Stri
             enclosing: None,
             context: rel_path.display().to_string(),
             is_inside_use_item: false,
+            count_use_items: true,
         };
         visitor.visit_file(file);
         names.extend(non_type.into_keys());
@@ -55,5 +56,17 @@ mod tests {
         let cache = MemberUseCache::default();
         assert!(used_names_in(&cache, dir.path()).contains("Part"));
         assert!(used_names_in(&cache, dir.path()).contains("Part"));
+    }
+
+    #[test]
+    fn foreign_use_item_names_are_counted() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("reexport.rs"),
+            "pub use crate::terms::Orphan;",
+        )
+        .unwrap();
+        let cache = MemberUseCache::default();
+        assert!(used_names_in(&cache, dir.path()).contains("Orphan"));
     }
 }

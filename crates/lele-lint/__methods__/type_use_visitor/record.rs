@@ -1,7 +1,7 @@
 use crate::TypeUseVisitor;
 
 pub fn record(visitor: &mut TypeUseVisitor<'_>, name: &str) {
-    if visitor.is_inside_use_item {
+    if visitor.is_inside_use_item && !visitor.count_use_items {
         return;
     }
     if visitor.enclosing.as_deref() == Some(name) {
@@ -40,6 +40,7 @@ mod tests {
             enclosing: Some(String::from("Host")),
             context: String::from("host.rs"),
             is_inside_use_item: false,
+            count_use_items: false,
         };
         record(&mut visitor, "Companion");
         assert!(visitor.users_of["Companion"].contains("Host"));
@@ -56,6 +57,7 @@ mod tests {
             enclosing: Some(String::from("Host")),
             context: String::from("host.rs"),
             is_inside_use_item: false,
+            count_use_items: false,
         };
         record(&mut visitor, "Host");
         assert!(visitor.users_of.is_empty());
@@ -72,6 +74,7 @@ mod tests {
             enclosing: None,
             context: String::from("host.rs"),
             is_inside_use_item: false,
+            count_use_items: false,
         };
         record(&mut visitor, "Companion");
         assert!(visitor.users_of.is_empty());

@@ -7,16 +7,19 @@ use crate::WorkspaceConfig;
 const FOREIGN_USER: &str = "<foreign workspace member>";
 
 pub fn add_foreign_users(cache: &MemberUseCache, graph: &mut CompanionGraph, project_root: &Path) {
-    if !project_root.is_absolute() || !project_root.is_dir() {
+    let project_root = project_root
+        .canonicalize()
+        .unwrap_or_else(|_| project_root.to_path_buf());
+    if !project_root.is_dir() {
         return;
     }
-    let Ok((workspace, workspace_root)) = WorkspaceConfig::find_start(project_root) else {
+    let Ok((workspace, workspace_root)) = WorkspaceConfig::find_start(&project_root) else {
         return;
     };
     let Ok(members) = workspace.member_dirs(&workspace_root) else {
         return;
     };
-    let own_dir = project_root.canonicalize().ok();
+    let own_dir = project_root.as_path();
     let members: Vec<_> = members
         .into_iter()
         .map(|member| match member.canonicalize() {
@@ -24,14 +27,11 @@ pub fn add_foreign_users(cache: &MemberUseCache, graph: &mut CompanionGraph, pro
             Err(_) => member,
         })
         .collect();
-    if !members
-        .iter()
-        .any(|member| Some(member.as_path()) == own_dir.as_deref())
-    {
+    if !members.iter().any(|member| member.as_path() == own_dir) {
         return;
     }
     for member in members {
-        if Some(member.as_path()) == own_dir.as_deref() {
+        if member.as_path() == own_dir {
             continue;
         }
         for name in cache.used_names_in(&member) {
@@ -78,6 +78,43 @@ mod tests {
             defined: BTreeSet::from([String::from("Part")]),
         };
         add_foreign_users(&MemberUseCache::default(), &mut graph, &own);
+        assert!(graph.users_of["Part"].contains("<foreign workspace member>"));
+    }
+
+    #[test]
+    fn relative_member_path_counts_foreign_users() {
+        let root = tempfile::tempdir().unwrap();
+        let own = root.path().join("own");
+        let other = root.path().join("other");
+        std::fs::create_dir_all(own.join("src")).unwrap();
+        std::fs::create_dir_all(other.join("src")).unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[workspace]\nmembers = [\"own\", \"other\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            other.join("src/consumer.rs"),
+            "pub struct Consumer { part: Part }",
+        )
+        .unwrap();
+        let cwd = std::env::current_dir().unwrap();
+        let mut relative = std::path::PathBuf::new();
+        for _ in 1..cwd.components().count() {
+            relative.push("..");
+        }
+        relative.push(
+            root.path()
+                .strip_prefix(cwd.ancestors().last().unwrap())
+                .unwrap(),
+        );
+        relative.push("own");
+        let mut graph = CompanionGraph {
+            users_of: BTreeMap::new(),
+            non_type_users_of: BTreeMap::new(),
+            defined: BTreeSet::from([String::from("Part")]),
+        };
+        add_foreign_users(&MemberUseCache::default(), &mut graph, &relative);
         assert!(graph.users_of["Part"].contains("<foreign workspace member>"));
     }
 

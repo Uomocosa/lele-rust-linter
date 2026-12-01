@@ -58,6 +58,7 @@ pub fn from_project(project: &Project) -> CompanionGraph {
             enclosing,
             context: source.relative_path.display().to_string(),
             is_inside_use_item: false,
+            count_use_items: false,
         };
         visitor.visit_file(source.file);
     }

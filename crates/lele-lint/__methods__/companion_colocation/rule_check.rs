@@ -45,6 +45,9 @@ pub fn rule_check(
         let Some(host_rel) = file_of.get(&host) else {
             continue;
         };
+        if rel_path.parent() != host_rel.parent() {
+            continue;
+        }
         let host_file_name = host_rel
             .file_name()
             .and_then(|stem| stem.to_str())
@@ -61,7 +64,7 @@ pub fn rule_check(
         };
         let extras: Vec<(String, bool)> = rules::atomic_file::AtomicFile::collect_pub_items(file)
             .into_iter()
-            .skip(1)
+            .filter(|item| item.name != *host)
             .map(|item| {
                 let is_public = file.items.iter().any(|node| match node {
                     syn::Item::Struct(struct_item) => {
@@ -197,6 +200,34 @@ mod tests {
     }
 
     #[test]
+    fn test_usage_primary_type_is_never_reported_as_an_extra() {
+        let project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[
+                (
+                    "terms/sacrifice.rs",
+                    "pub struct SacrificeRequest(pub u8);\npub struct Sacrifice { request: SacrificeRequest }",
+                ),
+                ("terms/mod.rs", "pub mod sacrifice;"),
+            ],
+        );
+        let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
+        let messages: Vec<&str> = violations
+            .iter()
+            .map(|violation| violation.message.as_str())
+            .collect();
+        assert!(
+            !messages
+                .iter()
+                .any(|message| message.contains("split `Sacrifice`")),
+            "{messages:#?}"
+        );
+    }
+
+    #[test]
     fn test_usage_second_user_keeps_standalone_file() {
         let project = testing::parsed_project(
             Project {
@@ -211,6 +242,25 @@ mod tests {
         );
         let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
         assert!(violations.is_empty());
+    }
+
+    #[test]
+    fn test_usage_cross_folder_host_is_not_a_move_target() {
+        let project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![
+                    std::path::PathBuf::from("src/terms"),
+                    std::path::PathBuf::from("src/logic"),
+                ],
+                ..Project::default()
+            },
+            &[
+                ("logic/host.rs", "pub struct Host { orphan: Orphan }"),
+                ("terms/orphan.rs", "pub struct Orphan(pub u8);"),
+            ],
+        );
+        let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
+        assert!(violations.is_empty(), "{violations:#?}");
     }
 
     #[test]

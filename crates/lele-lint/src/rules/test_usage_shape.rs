@@ -27,7 +27,7 @@ impl TestUsageShape {
         category: Category::Tests,
         summary: "A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that call produced.",
         why: "One usage test per file is the file's documentation (D1); a `test_usage` that never calls the item, or asserts nothing, proves nothing (D4).",
-        fix: "Keep one `test_usage`: construct the type / call the method / add the plugin, bind the result and `assert*!` on it (or on its receiver/arguments when it returns `()`). Rename the other tests for their corner case; `#[rstest]` for honest ones.",
+        fix: "Keep one `test_usage`: construct the type / call the method / add the plugin, bind the result and `assert*!` on it (or on its receiver/arguments when it returns `()`). Rename the other tests for their corner case; `#[rstest]` for honest ones. Files under an active `[rules.lint.no_tests]` folder are not checked.",
         bad: rule_examples!("test_usage_shape/bad"),
         good: rule_examples!("test_usage_shape/good"),
     };

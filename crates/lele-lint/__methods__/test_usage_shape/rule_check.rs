@@ -28,6 +28,11 @@ pub fn rule_check(
 
     let mut violations = Vec::new();
     for source in project.content_sources() {
+        if matches!(source.origin, Origin::Src)
+            && project.is_in_rule_folders(&project.no_tests_folders, source.relative_path)
+        {
+            continue;
+        }
         if out_of_line.contains(source.relative_path) {
             continue;
         }
@@ -138,6 +143,7 @@ mod tests {
     use std::path::PathBuf;
 
     const GUEST: &str = "use derive_more::Deref;\n\n#[derive(Deref)]\npub struct Guest(pub String);\n\n#[rustfmt::skip]\nimpl Guest {\n    pub fn greet(&self) -> String { format!(\"Hello, {}!\", **self) }\n}\n";
+    const BAD_TEST_USAGE: &str = "\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn test_usage() {\n        assert!(true);\n    }\n}\n";
 
     #[test]
     fn test_usage() {
@@ -363,5 +369,34 @@ mod tests {
         assert!(violations
             .iter()
             .any(|violation| violation.message == "test_usage never calls Widget"));
+    }
+
+    #[test]
+    fn test_usage_shape_skips_a_file_under_no_tests_folders() {
+        let source = format!("{GUEST}{BAD_TEST_USAGE}");
+        let project = testing::parsed_project(
+            Project {
+                no_tests_folders: vec![PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[("terms/guest.rs", &source)],
+        );
+        assert!(rule_check(&rules::test_usage_shape::TestUsageShape, &project).is_empty());
+    }
+
+    #[test]
+    fn test_usage_shape_outside_no_tests_folders_still_checks() {
+        let source = format!("{GUEST}{BAD_TEST_USAGE}");
+        let project = testing::parsed_project(
+            Project {
+                no_tests_folders: vec![PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[("logic/guest.rs", &source)],
+        );
+        let violations = rule_check(&rules::test_usage_shape::TestUsageShape, &project);
+        assert!(violations
+            .iter()
+            .any(|violation| violation.message == "test_usage never calls Guest"));
     }
 }

@@ -1,0 +1,3 @@
+[[violations]]
+file = "src/logic/other.rs"
+code = "LELECORE006"

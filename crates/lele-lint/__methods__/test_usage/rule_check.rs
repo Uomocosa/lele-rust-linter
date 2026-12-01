@@ -14,6 +14,11 @@ pub fn rule_check(_self: &rules::test_usage::TestUsage, project: &Project) -> Ve
             continue;
         }
         let rel_path = source.relative_path;
+        if matches!(source.origin, Origin::Src)
+            && project.is_in_rule_folders(&project.no_tests_folders, rel_path)
+        {
+            continue;
+        }
         if rules::test_usage::TestUsage::needs_no_test_usage(
             source.origin,
             rel_path,
@@ -64,6 +69,7 @@ pub fn rule_check(_self: &rules::test_usage::TestUsage, project: &Project) -> Ve
 mod tests {
     use super::rule_check;
     use crate::rules;
+    use crate::testing;
     use crate::DunderPath;
     use crate::Origin;
     use crate::ParsedSource;
@@ -99,6 +105,40 @@ mod tests {
             file: &file
         }
         .has_test_usage());
+    }
+
+    #[test]
+    fn test_usage_skips_a_file_under_no_tests_folders() {
+        let rule = rules::test_usage::TestUsage;
+        let project = testing::parsed_project(
+            Project {
+                no_tests_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[(
+                "terms/value.rs",
+                "pub struct Value(pub u32);\n\n#[rustfmt::skip]\nimpl Value {\n    pub fn doubled(&self) -> u32 { **self * 2 }\n}\n",
+            )],
+        );
+        assert!(rule_check(&rule, &project).is_empty());
+    }
+
+    #[test]
+    fn test_usage_outside_no_tests_folders_still_needs_a_test() {
+        let rule = rules::test_usage::TestUsage;
+        let project = testing::parsed_project(
+            Project {
+                no_tests_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[(
+                "logic/other.rs",
+                "pub struct Other(pub u32);\n\n#[rustfmt::skip]\nimpl Other {\n    pub fn doubled(&self) -> u32 { **self * 2 }\n}\n",
+            )],
+        );
+        let violations = rule_check(&rule, &project);
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].message.contains("has no `test_usage`"));
     }
 
     #[test]

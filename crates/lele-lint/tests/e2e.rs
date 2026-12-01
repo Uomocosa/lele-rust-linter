@@ -74,6 +74,34 @@ fn test_crate_matches_expected(#[case] name: &str) -> Result<(), Box<dyn std::er
     Err(format!("{name}:\nmissing: {missing:#?}\nunexpected: {unexpected:#?}").into())
 }
 
+#[test]
+fn companion_workspace_counts_users_from_other_members() -> Result<(), Box<dyn std::error::Error>> {
+    let root = test_crate_path("companion_workspace").join("vocabulary");
+    let mut project = Project::try_from_start_dir_and_scan_folders(Some(&root), None)?;
+    let config = project.load_config().unwrap_or_default();
+    project.apply_layout(&config)?;
+    let messages: Vec<String> = Linter::default()
+        .rules
+        .iter()
+        .flat_map(|rule| rule.check(&project))
+        .filter(|violation| violation.code == "LELE048")
+        .map(|violation| violation.message)
+        .collect();
+    if messages
+        .iter()
+        .any(|message| message.contains("move `Orphan`"))
+    {
+        return Err(format!("Orphan has a user in rule_engine: {messages:#?}").into());
+    }
+    if !messages
+        .iter()
+        .any(|message| message.contains("split `Stray`"))
+    {
+        return Err(format!("Stray has a user in rule_engine: {messages:#?}").into());
+    }
+    Ok(())
+}
+
 fn interactions_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../lele-lint-test-crates/lele-lint/interactions")

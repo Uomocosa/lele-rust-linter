@@ -18,7 +18,7 @@ every **Good** example reports nothing at all.
 - [LELE041 `trait_placement`](#lele041-trait_placement): Every trait in `src/` lives in `<domain>/__traits__/<trait_snake>.rs` (crate-root traits in `__traits__/`), one trait per file named after it; a trait never repeats the `Trait` suffix.
 - [LELE042 `trait_impl_co_location`](#lele042-trait_impl_co_location): Every `impl Trait for Type` in `src/` lives in the file that defines `Type` when `Type` is a crate type (last path segment, generics ignored, references and parens unwrapped); blanket impls and impls whose `Type` is not defined in the crate live in the file that defines `Trait`; when several files define a type or trait of that name, the impl is only clean in a file that defines it — otherwise the impl's own qualified path or a matching `use` import in its file selects the defining file (relative `super::`/`self::` qualifiers resolve against the impl file's own module, and dunder-mounted modules match by their code name, `stock::traits` → `stock/__traits__/`), and an unresolved ambiguity lists every defining file.
 - [LELE044 `flat_dir`](#lele044-flat_dir): A `[[lele.project.flat_dir]]` dir holds only files, no subdirectories.
-- [LELE048 `companion_colocation`](#lele048-companion_colocation): A type whose only user is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.
+- [LELE048 `companion_colocation`](#lele048-companion_colocation): A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.
 - [LELECORE001 `atomic_file`](#lelecore001-atomic_file): One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds `pub struct Guest`). Files under `__bevy_systems__/` are exempt from method-file inference (a Bevy system file may start with a type's stem).
 - [LELECORE002 `snake_case_files`](#lelecore002-snake_case_files): File and folder names are snake_case.
 - [LELECORE003 `method_file_co_location`](#lelecore003-method_file_co_location): A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`. Files under `__bevy_systems__/` are exempt (a Bevy system file may start with a type's stem).
@@ -688,11 +688,11 @@ pub use entry::Entry;
 
 ### LELE048 `companion_colocation`
 
-A type whose only user is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.
+A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.
 
-**Why:** One public item per file keeps lookup by name working; the companion is the one exception — a type used by exactly one same-crate type belongs with its user, in field-mention order, re-exported from the folder.
+**Why:** One public item per file keeps lookup by name working; the companion is the one exception — a type used by exactly one same-crate type belongs with its user, in field-mention order, re-exported from the folder. A `[workspace]` above the crate makes the user count workspace-wide; without one the count is single-crate.
 
-**Fix:** Move a sole-user type into its user's file (companions follow the user's field-mention order; public companions are re-exported from the folder `mod.rs`); split a companion with a second user out to its own file. A `[rules.lint.companion_colocation]` entry (`folders`, `level`, no `mode`) lists the active folders.
+**Fix:** Move a sole-user type into its user's file (companions follow the user's field-mention order; public companions are re-exported from the folder `mod.rs`); split a companion with a second user out to its own file. Users in other workspace members count as extra users; an ambiguous same-name use whose crate cannot be resolved also counts, so a collision can request a split but never a move. A `[rules.lint.companion_colocation]` entry (`folders`, `level`, no `mode`) lists the active folders.
 
 **Bad** (reports LELE048):
 

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use crate::common;
 use crate::rules;
 use crate::CompanionGraph;
+use crate::MemberUseCache;
 use crate::Project;
 use crate::RuleViolation;
 
@@ -15,7 +16,8 @@ pub fn rule_check(
     if project.companion_colocation_folders.is_empty() {
         return violations;
     }
-    let graph = CompanionGraph::from(project);
+    let mut graph = CompanionGraph::from(project);
+    MemberUseCache::process_wide().add_foreign_users(&mut graph, &project.root);
     let mut file_of: BTreeMap<String, PathBuf> = BTreeMap::new();
     let mut primary_of: BTreeMap<PathBuf, String> = BTreeMap::new();
     for (rel_path, file) in &project.parsed_files {

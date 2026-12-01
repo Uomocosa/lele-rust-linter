@@ -8,6 +8,8 @@ pub mod traits;
 pub use common_args::CommonArgs;
 pub mod companion_graph;
 pub use companion_graph::CompanionGraph;
+pub mod member_use_cache;
+pub use member_use_cache::MemberUseCache;
 pub mod config;
 pub use config::Config;
 pub mod workspace_config;

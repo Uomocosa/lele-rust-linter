@@ -15,9 +15,9 @@ impl CompanionColocation {
     pub const CODE: &'static str = "LELE048";
     pub const DOC: RuleDoc = RuleDoc {
         category: Category::Layout,
-        summary: "A type whose only user is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.",
-        why: "One public item per file keeps lookup by name working; the companion is the one exception — a type used by exactly one same-crate type belongs with its user, in field-mention order, re-exported from the folder.",
-        fix: "Move a sole-user type into its user's file (companions follow the user's field-mention order; public companions are re-exported from the folder `mod.rs`); split a companion with a second user out to its own file. A `[rules.lint.companion_colocation]` entry (`folders`, `level`, no `mode`) lists the active folders.",
+        summary: "A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.",
+        why: "One public item per file keeps lookup by name working; the companion is the one exception — a type used by exactly one same-crate type belongs with its user, in field-mention order, re-exported from the folder. A `[workspace]` above the crate makes the user count workspace-wide; without one the count is single-crate.",
+        fix: "Move a sole-user type into its user's file (companions follow the user's field-mention order; public companions are re-exported from the folder `mod.rs`); split a companion with a second user out to its own file. Users in other workspace members count as extra users; an ambiguous same-name use whose crate cannot be resolved also counts, so a collision can request a split but never a move. A `[rules.lint.companion_colocation]` entry (`folders`, `level`, no `mode`) lists the active folders.",
         bad: rule_examples!("companion_colocation/bad"),
         good: rule_examples!("companion_colocation/good"),
     };

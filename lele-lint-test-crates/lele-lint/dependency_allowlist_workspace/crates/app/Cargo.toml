@@ -1,0 +1,8 @@
+[package]
+name = "app"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+external-macros = { workspace = true }
+member-lib = { workspace = true }

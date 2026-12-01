@@ -73,6 +73,7 @@ pub fn rule_check(
         workspace_deps,
         &project.root,
         &workspace_root,
+        &member_dirs,
     );
     let lele_path = project.config_base().join("lele.toml");
     let own_depends: Vec<String> = Config::try_from_crate_path(&lele_path)
@@ -323,6 +324,41 @@ mod tests {
                 .collect();
         assert_eq!(messages.len(), 1);
         assert!(messages[0].contains("depends on `shared`"));
+    }
+
+    #[test]
+    fn test_usage_workspace_true_path_outside_root_is_external() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("workspace");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(dir.path().join("external")).unwrap();
+        std::fs::write(
+            root.join("lele.toml"),
+            "[workspace]\nmembers = [\"crates/app\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("Cargo.toml"),
+            "[workspace]\n[workspace.dependencies]\nexternal = { path = \"../external\" }\n",
+        )
+        .unwrap();
+        testing::write_workspace_member(
+            &root,
+            "crates/app",
+            "app",
+            &[],
+            "[dependencies]\nexternal = { workspace = true }\n",
+        );
+        let project = Project {
+            root: root.join("crates/app"),
+            ..Project::default()
+        };
+        let messages: Vec<String> =
+            rule_check(&rules::dependency_allowlist::DependencyAllowlist, &project)
+                .into_iter()
+                .map(|violation| violation.message)
+                .collect();
+        assert!(messages.is_empty(), "{messages:#?}");
     }
 
     #[test]

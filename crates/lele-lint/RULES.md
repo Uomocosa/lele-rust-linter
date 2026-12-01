@@ -6003,17 +6003,17 @@ pub use guest::Guest;
 
 ## Crate config
 
-- [LELE047 `dependency_allowlist`](#lele047-dependency_allowlist): `Cargo.toml` workspace dependencies are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member.
+- [LELE047 `dependency_allowlist`](#lele047-dependency_allowlist): `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member; a `workspace = true` path outside the workspace root is external and ignored.
 - [LELECORE012 `clippy_config_cargo`](#lelecore012-clippy_config_cargo): `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace).
 - [LELECORE013 `clippy_config_clippy`](#lelecore013-clippy_config_clippy): `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.
 
 ### LELE047 `dependency_allowlist`
 
-`Cargo.toml` workspace dependencies are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member.
+`Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member; a `workspace = true` path outside the workspace root is external and ignored.
 
-**Why:** A crate's workspace dependencies are its reviewed external surface; `depends_on` is the declared list, so an unlisted path dependency is either a missing declaration or a dependency that should not exist.
+**Why:** A crate's workspace dependencies are its reviewed external surface; `depends_on` is the declared list, so an unlisted path dependency is either a missing declaration or a dependency that should not exist. A `workspace = true` entry whose root `path` resolves outside the workspace root belongs to another workspace and is not part of this surface.
 
-**Fix:** Add the missing member to `[package] depends_on` in the crate's `lele.toml` (its package name or its directory name), or drop the `Cargo.toml` dependency; remove `depends_on` names that match no workspace member. A `[rules.lint.dependency_allowlist]` entry (`level`, no `mode`/`folders`) turns the check on.
+**Fix:** Add the missing member to `[package] depends_on` in the crate's `lele.toml` (its package name or its directory name), or drop the `Cargo.toml` dependency; remove `depends_on` names that match no workspace member. A `workspace = true` dep only counts when its root `path` resolves to a workspace member; outside-root paths need no `depends_on` entry. A `[rules.lint.dependency_allowlist]` entry (`level`, no `mode`/`folders`) turns the check on.
 
 **Bad** (reports LELE047):
 

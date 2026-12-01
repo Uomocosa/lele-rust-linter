@@ -162,8 +162,8 @@ A fix for one rule must not break another. Before saving, check the file against
 
 ## Crate config
 
-- **LELE047 `dependency_allowlist`**: `Cargo.toml` workspace dependencies are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member.
-  - Fix: Add the missing member to `[package] depends_on` in the crate's `lele.toml` (its package name or its directory name), or drop the `Cargo.toml` dependency; remove `depends_on` names that match no workspace member. A `[rules.lint.dependency_allowlist]` entry (`level`, no `mode`/`folders`) turns the check on.
+- **LELE047 `dependency_allowlist`**: `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member; a `workspace = true` path outside the workspace root is external and ignored.
+  - Fix: Add the missing member to `[package] depends_on` in the crate's `lele.toml` (its package name or its directory name), or drop the `Cargo.toml` dependency; remove `depends_on` names that match no workspace member. A `workspace = true` dep only counts when its root `path` resolves to a workspace member; outside-root paths need no `depends_on` entry. A `[rules.lint.dependency_allowlist]` entry (`level`, no `mode`/`folders`) turns the check on.
 - **LELECORE012 `clippy_config_cargo`**: `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace).
   - Fix: Add the `[lints.clippy]` block shown by `lele-lint --explain LELECORE012` to `Cargo.toml`, or `[lints] workspace = true` in a workspace that defines it.
 - **LELECORE013 `clippy_config_clippy`**: `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.

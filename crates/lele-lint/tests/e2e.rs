@@ -510,3 +510,22 @@ fn test_layout_extra_roots_are_linted() -> Result<(), Box<dyn std::error::Error>
     }
     Ok(())
 }
+
+#[test]
+fn workspace_dep_outside_root_is_external() -> Result<(), Box<dyn std::error::Error>> {
+    let root = test_crate_path("dependency_allowlist_workspace").join("crates/app");
+    let mut project = Project::try_from_start_dir_and_scan_folders(Some(&root), None)?;
+    let config = project.load_config().unwrap_or_default();
+    project.apply_layout(&config)?;
+    let messages: Vec<String> = Linter::default()
+        .rules
+        .iter()
+        .flat_map(|rule| rule.check(&project))
+        .filter(|violation| violation.code == "LELE047")
+        .map(|violation| violation.message)
+        .collect();
+    if !messages.is_empty() {
+        return Err(format!("outside-root workspace dep must be external: {messages:#?}").into());
+    }
+    Ok(())
+}

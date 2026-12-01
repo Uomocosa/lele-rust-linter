@@ -1,0 +1,6 @@
+[package]
+inherit_all = true
+depends_on = ["member-lib"]
+
+[rules.lint.dependency_allowlist]
+level = "deny"

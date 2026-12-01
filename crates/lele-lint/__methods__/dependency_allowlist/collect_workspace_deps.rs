@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::path::PathBuf;
 
 use crate::Project;
 
@@ -8,6 +9,7 @@ pub fn collect_workspace_deps(
     workspace_deps: Option<&toml::value::Table>,
     crate_dir: &Path,
     workspace_root: &Path,
+    member_dirs: &[PathBuf],
 ) -> Vec<String> {
     let mut tables: Vec<&toml::value::Table> = Vec::new();
     if let Some(root) = cargo.as_table() {
@@ -44,11 +46,18 @@ pub fn collect_workspace_deps(
                 .get("workspace")
                 .is_some_and(|value| value.as_bool() == Some(true))
             {
-                let resolves_to_path = workspace_deps
+                let resolves_to_member = workspace_deps
                     .and_then(|deps| deps.get(&name).or_else(|| deps.get(key)))
                     .and_then(|entry| entry.as_table())
-                    .is_some_and(|entry| entry.contains_key("path"));
-                if resolves_to_path {
+                    .and_then(|entry| entry.get("path"))
+                    .and_then(|value| value.as_str())
+                    .is_some_and(|path| {
+                        let resolved = Project::lexical_absolute(&workspace_root.join(path));
+                        member_dirs
+                            .iter()
+                            .any(|member| Project::lexical_absolute(member) == resolved)
+                    });
+                if resolves_to_member {
                     names.insert(name);
                 }
                 continue;
@@ -80,6 +89,7 @@ mod tests {
             None,
             dir.path(),
             dir.path(),
+            &[],
         );
         assert_eq!(deps, vec![String::from("local")]);
     }
@@ -96,6 +106,7 @@ mod tests {
             None,
             &dir.path().join("crates").join("demo"),
             &dir.path().join("crates"),
+            &[],
         );
         assert_eq!(deps, Vec::<String>::new());
     }
@@ -115,6 +126,7 @@ mod tests {
             None,
             dir.path(),
             dir.path(),
+            &[],
         );
         assert_eq!(
             deps,
@@ -146,6 +158,7 @@ mod tests {
             workspace_deps,
             dir.path(),
             dir.path(),
+            &[dir.path().join("crates").join("shared")],
         );
         assert_eq!(deps, vec![String::from("shared")]);
     }
@@ -162,6 +175,33 @@ mod tests {
             None,
             dir.path(),
             dir.path(),
+            &[],
+        );
+        assert_eq!(deps, vec![String::from("shared")]);
+    }
+
+    #[test]
+    fn test_usage_workspace_true_resolves_member_not_outside_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("workspace");
+        let cargo: toml::Value = "[package]\nname = \"demo\"\n\
+             [dependencies]\nexternal = { workspace = true }\nshared = { workspace = true }\n"
+            .parse()
+            .unwrap();
+        let workspace: toml::Value = "[workspace]\n[workspace.dependencies]\n\
+             external = { path = \"../external-macros\" }\nshared = { path = \"crates/shared\" }\n"
+            .parse()
+            .unwrap();
+        let workspace_deps = workspace
+            .get("workspace")
+            .and_then(|value| value.get("dependencies"))
+            .and_then(|value| value.as_table());
+        let deps = rules::dependency_allowlist::DependencyAllowlist::collect_workspace_deps(
+            &cargo,
+            workspace_deps,
+            &root.join("crates/demo"),
+            &root,
+            &[root.join("crates/shared")],
         );
         assert_eq!(deps, vec![String::from("shared")]);
     }

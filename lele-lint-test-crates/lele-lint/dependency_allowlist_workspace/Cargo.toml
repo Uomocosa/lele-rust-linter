@@ -1,0 +1,5 @@
+[workspace]
+
+[workspace.dependencies]
+external-macros = { path = "../external_macros" }
+member-lib = { path = "crates/member-lib" }

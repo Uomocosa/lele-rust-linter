@@ -10,11 +10,9 @@ pub struct PathExemption {
 
 impl PathExemption {
     pub(crate) fn matches(&self, violation: &RuleViolation, project: &Project) -> bool {
-        let is_under_root = violation
-            .file
-            .starts_with(project.config_base().join(&self.root))
-            || violation.file.starts_with(&self.root);
-        violation.code == self.code && is_under_root
+        let file = Project::lexical_absolute(&violation.file);
+        let base = Project::lexical_absolute(&project.config_base());
+        violation.code == self.code && file.starts_with(base.join(&self.root))
     }
 }
 
@@ -59,7 +57,11 @@ mod tests {
             String::from("m"),
         );
         assert!(exemption.matches(&under, &project));
-        assert!(exemption.matches(&relative, &Project::default()));
+        let cwd_project = Project {
+            root: std::env::current_dir().unwrap(),
+            ..Project::default()
+        };
+        assert!(exemption.matches(&relative, &cwd_project));
         assert!(!exemption.matches(&elsewhere, &project));
         assert!(!exemption.matches(&other_code, &project));
         let via_config_base = Project {
@@ -79,5 +81,40 @@ mod tests {
             replaced_by: Some(String::from("test_usage")),
         };
         assert!(config_exemption.matches(&via_config, &via_config_base));
+    }
+
+    #[test]
+    fn crate_relative_exempt_matches_cwd_relative_violation() {
+        let cwd = std::env::current_dir().unwrap();
+        let project = Project {
+            root: PathBuf::from("crates/demo"),
+            config_dir: cwd.join("crates/demo"),
+            ..Project::default()
+        };
+        let exemption = PathExemption {
+            code: String::from("LELE012"),
+            root: PathBuf::from("src/generated"),
+            reason: String::from("generated"),
+            replaced_by: None,
+        };
+        let relative = RuleViolation::from_file(
+            PathBuf::from("crates/demo/src/generated/x.rs"),
+            "LELE012",
+            String::from("probe"),
+        );
+        assert!(exemption.matches(&relative, &project));
+        let absolute = RuleViolation::from_file(
+            cwd.join("crates/demo/src/generated/x.rs"),
+            "LELE012",
+            String::from("probe"),
+        );
+        assert!(exemption.matches(&absolute, &project));
+        let prefixed = PathExemption {
+            code: String::from("LELE012"),
+            root: PathBuf::from("crates/demo/src/generated"),
+            reason: String::from("workspace-root style"),
+            replaced_by: None,
+        };
+        assert!(!prefixed.matches(&relative, &project));
     }
 }

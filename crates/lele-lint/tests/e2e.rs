@@ -61,6 +61,7 @@ fn expected(name: &str) -> Result<BTreeSet<(String, String)>, Box<dyn std::error
 #[case("methods_crate")]
 #[case("methods_violation_crate")]
 #[case("stale_methods_crate")]
+#[case("knobs_crate")]
 fn test_crate_matches_expected(#[case] name: &str) -> Result<(), Box<dyn std::error::Error>> {
     let found = findings(name)?;
     let wanted = expected(name)?;

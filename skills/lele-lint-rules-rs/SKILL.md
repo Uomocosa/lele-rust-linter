@@ -132,10 +132,12 @@ A fix for one rule must not break another. Before saving, check the file against
 
 ## Tests
 
+- **LELE045 `no_tests`**: Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
+  - Fix: Delete the `#[cfg(test)]` block or `#[test]` from the file under the listed folder and cover the behaviour in the test of the method or function that uses the type. A `[rules.lint.no_tests]` entry (`folders`, `level`, no `mode`) lists the folders.
 - **LELECORE004 `test_inline`**: Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs` files, no unlisted crate-level `tests/` dirs).
   - Fix: Move the test into a `#[cfg(test)] mod tests` at the bottom of the file it tests and delete the separate file or folder. A crate-level `tests/` dir holding integration/e2e tests must be listed in `[lele.project] e2e_test_dirs` (paths relative to the config file); unit tests go colocated.
 - **LELECORE006 `test_usage`**: Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need neither a test nor the opt-out.
-  - Fix: Add `#[cfg(test)] mod tests { #[test] fn test_usage() { .. } }` that calls the file's item and asserts its result; only a file with nothing to test ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need no test and no opt-out — delete a stray opt-out there.
+  - Fix: Add `#[cfg(test)] mod tests { #[test] fn test_usage() { .. } }` that calls the file's item and asserts its result; only a file with nothing to test ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need no test and no opt-out — delete a stray opt-out there. A `[rules.lint.test_usage]` entry with `mode = "branching-only"` and `folders` requires a test in those folders only when the file's primary type has a branching (`if`/`match`/`?`/loop) body.
 - **LELECORE007 `test_usage_shape`**: A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that call produced.
   - Fix: Keep one `test_usage`: construct the type / call the method / add the plugin, bind the result and `assert*!` on it (or on its receiver/arguments when it returns `()`). Rename the other tests for their corner case; `#[rstest]` for honest ones.
 - **LELETEST001 `no_dunder_tests`**: No `#[cfg(test)]` inside `__basic__/` containers.
@@ -149,10 +151,12 @@ A fix for one rule must not break another. Before saving, check the file against
 
 ## Style
 
+- **LELE046 `docs`**: Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a `///` doc comment.
+  - Fix: Add a `///` doc comment stating what one value of the item is. A `[rules.lint.docs]` entry (`folders`, `level`, no `mode`) lists the folders; `no_comments` allows `///` there.
 - **LELECORE011 `no_allow_attributes`**: No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and a reason (the file is relative to that lele.toml).
   - Fix: Remove the `#[allow]`/`#[expect]` and fix the code the lint points at; a whitelist entry in `lele.toml` is the user's decision, never yours.
-- **LELECORE015 `no_comments`**: No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and a final `// no test_usage necessary`.
-  - Fix: Delete the comment and move its meaning into names, types or the `test_usage` test; in a file named exactly `constants.rs` keep `///` history notes and delete `//` and `/* */`.
+- **LELECORE015 `no_comments`**: No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a `docs` folder, and a final `// no test_usage necessary`.
+  - Fix: Delete the comment and move its meaning into names, types or the `test_usage` test; in a file named exactly `constants.rs` keep `///` history notes, under a `[rules.lint.docs]` folder keep `///` item docs, and delete `//` and `/* */`.
 
 ## Crate config
 

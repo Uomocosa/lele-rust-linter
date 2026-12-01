@@ -2,6 +2,7 @@ use crate::rules;
 use crate::Origin;
 use crate::Project;
 use crate::RuleViolation;
+use crate::TestUsageMode;
 
 const OPT_OUT: &str = "// no test_usage necessary";
 
@@ -29,6 +30,17 @@ pub fn rule_check(_self: &rules::test_usage::TestUsage, project: &Project) -> Ve
             continue;
         }
         if rules::test_usage::TestUsage::is_exempt(source.origin, rel_path, source.file, project) {
+            continue;
+        }
+        let branching_only_skip = project.test_usage_mode == Some(TestUsageMode::BranchingOnly)
+            && rules::test_usage::TestUsage::in_test_usage_folders(project, rel_path)
+            && !rules::test_usage::TestUsage::file_has_branching(
+                rel_path,
+                source.file,
+                project,
+                source.origin,
+            );
+        if branching_only_skip {
             continue;
         }
 

@@ -70,6 +70,7 @@ impl Config {
         names: &BTreeSet<String>,
     ) -> Result<LeleSection, Error> {
     }
+    pub(crate) fn validate_rule_knobs(section: &LeleSection) -> Result<(), Error> {}
 }
 
 // no test_usage necessary

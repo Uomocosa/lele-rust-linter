@@ -4621,6 +4621,7 @@ pub use config_text::ConfigText;
 
 ## Tests
 
+- [LELE045 `no_tests`](#lele045-no_tests): Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
 - [LELECORE004 `test_inline`](#lelecore004-test_inline): Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs` files, no unlisted crate-level `tests/` dirs).
 - [LELECORE006 `test_usage`](#lelecore006-test_usage): Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need neither a test nor the opt-out.
 - [LELECORE007 `test_usage_shape`](#lelecore007-test_usage_shape): A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that call produced.
@@ -4628,6 +4629,103 @@ pub use config_text::ConfigText;
 - [LELETEST004 `no_tests_in_plain_data`](#leletest004-no_tests_in_plain_data): No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
 - [LELETEST005 `test_module_items`](#leletest005-test_module_items): A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`.
 - [LELETEST006 `testing_layout`](#leletest006-testing_layout): `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`, `__fixtures__/`, `__fakes__/`.
+
+### LELE045 `no_tests`
+
+Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
+
+**Why:** Data and generated-mirror folders are covered where their types are used; tests there duplicate that coverage and rot with the mirror.
+
+**Fix:** Delete the `#[cfg(test)]` block or `#[test]` from the file under the listed folder and cover the behaviour in the test of the method or function that uses the type. A `[rules.lint.no_tests]` entry (`folders`, `level`, no `mode`) lists the folders.
+
+**Bad** (reports LELE045):
+
+`lele.toml`
+
+```toml
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.no_tests]
+level = "deny"
+folders = ["src/terms"]
+```
+
+`src/lib.rs`
+
+```rust
+pub mod terms;
+```
+
+`src/terms/amount.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Deref)]
+pub struct Amount(pub u32);
+
+#[cfg(test)]
+mod tests {
+    use super::Amount;
+
+    #[test]
+    fn mirrors_amount() {
+        assert_eq!(*Amount(1), 1);
+    }
+}
+```
+
+`src/terms/mod.rs`
+
+```rust
+pub mod amount;
+```
+
+**Good:**
+
+`lele.toml`
+
+```toml
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.no_tests]
+level = "deny"
+folders = ["src/terms"]
+```
+
+`src/lib.rs`
+
+```rust
+pub mod terms;
+```
+
+`src/terms/mod.rs`
+
+```rust
+#[path = "__basic__/mod.rs"]
+mod basic;
+
+pub use basic::newtypes::Amount;
+```
+
+`src/terms/__basic__/mod.rs`
+
+```rust
+pub mod newtypes;
+```
+
+`src/terms/__basic__/newtypes.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Deref)]
+pub struct Amount(pub u32);
+```
 
 ### LELECORE004 `test_inline`
 
@@ -4736,7 +4834,7 @@ Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, 
 
 **Why:** The usage test is the function's documentation: it shows how to call it and proves it works.
 
-**Fix:** Add `#[cfg(test)] mod tests { #[test] fn test_usage() { .. } }` that calls the file's item and asserts its result; only a file with nothing to test ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need no test and no opt-out — delete a stray opt-out there.
+**Fix:** Add `#[cfg(test)] mod tests { #[test] fn test_usage() { .. } }` that calls the file's item and asserts its result; only a file with nothing to test ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need no test and no opt-out — delete a stray opt-out there. A `[rules.lint.test_usage]` entry with `mode = "branching-only"` and `folders` requires a test in those folders only when the file's primary type has a branching (`if`/`match`/`?`/loop) body.
 
 **Bad** (reports LELECORE006):
 
@@ -5322,8 +5420,118 @@ pub mod lobby_row;
 
 ## Style
 
+- [LELE046 `docs`](#lele046-docs): Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a `///` doc comment.
 - [LELECORE011 `no_allow_attributes`](#lelecore011-no_allow_attributes): No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and a reason (the file is relative to that lele.toml).
-- [LELECORE015 `no_comments`](#lelecore015-no_comments): No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and a final `// no test_usage necessary`.
+- [LELECORE015 `no_comments`](#lelecore015-no_comments): No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a `docs` folder, and a final `// no test_usage necessary`.
+
+### LELE046 `docs`
+
+Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a `///` doc comment.
+
+**Why:** In vocabulary-style folders the public surface is the product; a doc comment states the domain meaning where the item is defined.
+
+**Fix:** Add a `///` doc comment stating what one value of the item is. A `[rules.lint.docs]` entry (`folders`, `level`, no `mode`) lists the folders; `no_comments` allows `///` there.
+
+**Bad** (reports LELE046):
+
+`lele.toml`
+
+```toml
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.docs]
+level = "deny"
+folders = ["src/logic"]
+```
+
+`src/lib.rs`
+
+```rust
+pub mod logic;
+```
+
+`src/logic/count.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Deref)]
+pub struct Count(pub u32);
+
+#[rustfmt::skip]
+impl Count {
+    pub fn doubled(&self) -> u32 { **self * 2 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Count;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Count(21).doubled(), 42);
+    }
+}
+```
+
+`src/logic/mod.rs`
+
+```rust
+pub mod count;
+```
+
+**Good:**
+
+`lele.toml`
+
+```toml
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.docs]
+level = "deny"
+folders = ["src/logic"]
+```
+
+`src/lib.rs`
+
+```rust
+pub mod logic;
+```
+
+`src/logic/count.rs`
+
+```rust
+use derive_more::Deref;
+
+/// A counted thing.
+#[derive(Deref)]
+pub struct Count(pub u32);
+
+#[rustfmt::skip]
+impl Count {
+    pub fn doubled(&self) -> u32 { **self * 2 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Count;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Count(21).doubled(), 42);
+    }
+}
+```
+
+`src/logic/mod.rs`
+
+```rust
+pub mod count;
+```
 
 ### LELECORE011 `no_allow_attributes`
 
@@ -5418,11 +5626,11 @@ pub use guest::Guest;
 
 ### LELECORE015 `no_comments`
 
-No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and a final `// no test_usage necessary`.
+No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a `docs` folder, and a final `// no test_usage necessary`.
 
 **Why:** Names, signatures and the usage test carry the meaning; comments drift from the code they describe. A constant's name cannot say why its value holds, so `constants.rs` may keep `///` history notes recording where a value came from and what was measured.
 
-**Fix:** Delete the comment and move its meaning into names, types or the `test_usage` test; in a file named exactly `constants.rs` keep `///` history notes and delete `//` and `/* */`.
+**Fix:** Delete the comment and move its meaning into names, types or the `test_usage` test; in a file named exactly `constants.rs` keep `///` history notes, under a `[rules.lint.docs]` folder keep `///` item docs, and delete `//` and `/* */`.
 
 **Bad** (reports LELECORE015):
 

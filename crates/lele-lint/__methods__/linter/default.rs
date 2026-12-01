@@ -53,6 +53,8 @@ pub fn default() -> Linter {
     rules::trait_impl_co_location::TraitImplCoLocation::register(&mut rules);
     rules::inline_trait_methods::InlineTraitMethods::register(&mut rules);
     rules::flat_dir::FlatDir::register(&mut rules);
+    rules::no_tests::NoTests::register(&mut rules);
+    rules::docs::Docs::register(&mut rules);
     Linter {
         rules,
         error_format: ErrorFormat::Clippy,

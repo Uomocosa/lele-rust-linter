@@ -1,0 +1,7 @@
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.docs]
+level = "deny"
+folders = ["src/logic"]

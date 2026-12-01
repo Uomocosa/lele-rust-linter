@@ -19,7 +19,7 @@ impl TestUsage {
         category: Category::Tests,
         summary: "Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need neither a test nor the opt-out.",
         why: "The usage test is the function's documentation: it shows how to call it and proves it works.",
-        fix: "Add `#[cfg(test)] mod tests { #[test] fn test_usage() { .. } }` that calls the file's item and asserts its result; only a file with nothing to test ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need no test and no opt-out — delete a stray opt-out there.",
+        fix: "Add `#[cfg(test)] mod tests { #[test] fn test_usage() { .. } }` that calls the file's item and asserts its result; only a file with nothing to test ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need no test and no opt-out — delete a stray opt-out there. A `[rules.lint.test_usage]` entry with `mode = \"branching-only\"` and `folders` requires a test in those folders only when the file's primary type has a branching (`if`/`match`/`?`/loop) body.",
         bad: rule_examples!("test_usage/bad"),
         good: rule_examples!("test_usage/good"),
     };
@@ -66,6 +66,15 @@ impl TestUsage {
     pub(crate) fn is_default_only_impl(impl_block: &syn::ItemImpl) -> bool {}
     pub(crate) fn is_atomic_delegate_only(file: &syn::File) -> bool {}
     pub(crate) fn is_likely_delegate_impl(impl_block: &syn::ItemImpl) -> bool {}
+    pub(crate) fn in_test_usage_folders(project: &Project, rel_path: &Path) -> bool {}
+    pub(crate) fn block_has_branching(block: &syn::Block) -> bool {}
+    pub(crate) fn file_has_branching(
+        rel_path: &Path,
+        file: &syn::File,
+        project: &Project,
+        origin: Origin,
+    ) -> bool {
+    }
 }
 
 // no test_usage necessary

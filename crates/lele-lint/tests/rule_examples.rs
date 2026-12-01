@@ -165,7 +165,7 @@ fn codes_are_contiguous_in_registration_order() {
     const RETIRED_LELE: [u32; 19] = [
         1, 2, 3, 6, 7, 8, 9, 10, 17, 22, 24, 28, 29, 30, 31, 34, 35, 38, 39,
     ];
-    const MAX_LELE: u32 = 44;
+    const MAX_LELE: u32 = 46;
     const RETIRED_LETEST: [u32; 3] = [2, 3, 7];
     const MAX_LETEST: u32 = 7;
     const MAX_CORE: u32 = 19;

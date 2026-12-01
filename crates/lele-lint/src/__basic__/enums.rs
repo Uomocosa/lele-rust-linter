@@ -72,6 +72,11 @@ pub(crate) enum DunderKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TestUsageMode {
+    BranchingOnly,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodeDunderRole {
     Traits,
     BevySystems,

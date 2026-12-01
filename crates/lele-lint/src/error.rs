@@ -76,6 +76,9 @@ pub enum Error {
     #[error("lele.toml: `{name}` has an exemption without a `reason`")]
     ExemptWithoutReason { name: String },
 
+    #[error("lele.toml: rule `{rule}`: {message}")]
+    BadRuleSetting { rule: String, message: String },
+
     #[error("lele.toml sync failed")]
     SyncParse {
         #[source]

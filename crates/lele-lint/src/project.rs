@@ -27,6 +27,7 @@ use crate::ParsedSource;
 use crate::PreludeEntry;
 use crate::RustfmtKey;
 use crate::ScannedDir;
+use crate::TestUsageMode;
 
 #[derive(Default)]
 pub struct Project {
@@ -54,6 +55,10 @@ pub struct Project {
     pub flat_dirs: Vec<FlatDirEntry>,
     pub glob_imports: Vec<GlobImportEntry>,
     pub preludes: Vec<PreludeEntry>,
+    pub test_usage_mode: Option<TestUsageMode>,
+    pub test_usage_folders: Vec<PathBuf>,
+    pub no_tests_folders: Vec<PathBuf>,
+    pub docs_folders: Vec<PathBuf>,
     pub parse_failures: Vec<ParseFailure>,
     pub rustfmt_one_liners: BTreeMap<RustfmtKey, bool>,
 }
@@ -71,6 +76,7 @@ impl Project {
 #[atomic_delegates]
 impl Project {
     pub fn apply_layout(&mut self, config: &Config) -> Result<(), Error> {}
+    pub fn apply_rule_knobs(project: &mut Project, config: &Config) -> Result<(), Error> {}
     pub fn load_config(&self) -> Result<Config, Error> {}
     pub fn find_cargo_root(start: &Path) -> Result<PathBuf, Error> {}
     pub fn sources(&self) -> impl Iterator<Item = ParsedSource<'_>> {}
@@ -175,6 +181,7 @@ impl Project {
 #[atomic_delegates]
 impl Project {
     pub(crate) fn file_cfgs(map: &common::ModuleCfgMap, rel_path: &Path) -> Vec<String> {}
+    pub(crate) fn is_in_rule_folders(&self, folders: &[PathBuf], rel_path: &Path) -> bool {}
     pub(crate) fn lexical_absolute(path: &Path) -> PathBuf {}
     pub(crate) fn scan_examples(root: &Path) -> Result<ScannedDir, Error> {}
     pub(crate) fn src_index_for_rel(&self, rel_path: &Path) -> usize {}

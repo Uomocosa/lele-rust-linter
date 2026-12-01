@@ -53,6 +53,10 @@ pub struct RuleTable {
     pub exempt: Vec<toml::Table>,
     #[serde(default)]
     pub workspace: Option<bool>,
+    #[serde(default)]
+    pub mode: Option<String>,
+    #[serde(default)]
+    pub folders: Vec<std::path::PathBuf>,
     #[serde(skip, default)]
     pub synthesized_off: bool,
 }

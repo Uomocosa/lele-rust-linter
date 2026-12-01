@@ -36,6 +36,8 @@ pub fn merge_rules(
                 reason: table.reason.clone(),
                 exempt: Vec::new(),
                 workspace: None,
+                mode: table.mode.clone(),
+                folders: table.folders.clone(),
                 synthesized_off: false,
             };
             rules
@@ -63,6 +65,8 @@ pub fn merge_rules(
                     reason: base.reason.clone(),
                     exempt: Vec::new(),
                     workspace: None,
+                    mode: base.mode.clone(),
+                    folders: base.folders.clone(),
                     synthesized_off: false,
                 };
                 if table.level.is_some() {
@@ -74,6 +78,12 @@ pub fn merge_rules(
                 if !table.exempt.is_empty() {
                     merged.exempt.clone_from(&table.exempt);
                 }
+                if table.mode.is_some() {
+                    merged.mode.clone_from(&table.mode);
+                }
+                if !table.folders.is_empty() {
+                    merged.folders.clone_from(&table.folders);
+                }
                 merged
             } else {
                 RuleTable {
@@ -81,6 +91,8 @@ pub fn merge_rules(
                     reason: table.reason.clone(),
                     exempt: table.exempt.clone(),
                     workspace: None,
+                    mode: table.mode.clone(),
+                    folders: table.folders.clone(),
                     synthesized_off: table.synthesized_off,
                 }
             };

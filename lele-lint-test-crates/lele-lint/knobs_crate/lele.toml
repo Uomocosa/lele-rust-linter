@@ -1,0 +1,23 @@
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[rules.lint.test_usage]
+mode = "branching-only"
+folders = ["src/logic"]
+
+[rules.lint.no_tests]
+folders = ["src/terms"]
+
+[rules.lint.docs]
+folders = ["src/logic"]
+
+[[prelude]]
+path = "src/prelude.rs"
+reason = "knob fixture: crate prelude as a file"
+
+[[prelude]]
+path = "src/testing/prelude.rs"
+reason = "knob fixture: testing prelude as a file"

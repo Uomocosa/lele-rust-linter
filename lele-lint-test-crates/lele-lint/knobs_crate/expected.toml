@@ -1,0 +1,11 @@
+[[violations]]
+file = "src/terms/label.rs"
+code = "LELE020"
+
+[[violations]]
+file = "src/terms/label.rs"
+code = "LELE045"
+
+[[violations]]
+file = "src/terms/label.rs"
+code = "LELETEST004"

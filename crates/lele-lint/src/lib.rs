@@ -28,6 +28,7 @@ pub use basic::enums::PlacementKind;
 pub use basic::enums::Requirement;
 pub use basic::enums::RuleGroup;
 pub use basic::enums::RuleLevel;
+pub use basic::enums::TestUsageMode;
 pub use basic::enums::TestingRole;
 pub use basic::newtypes::IsChanged;
 pub use basic::structs::{

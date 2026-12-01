@@ -133,16 +133,18 @@ pub fn rule_check(
     if let Some(cycle) =
         rules::dependency_allowlist::DependencyAllowlist::find_depends_cycle(&graph)
     {
-        let chain = cycle
-            .iter()
-            .map(|name| format!("`{name}`"))
-            .collect::<Vec<_>>()
-            .join(" -> ");
-        violations.push(RuleViolation::from_file(
-            lele_path,
-            rules::dependency_allowlist::DependencyAllowlist::CODE,
-            format!("depends_on cycle detected: {chain}"),
-        ));
+        if cycle.contains(&self_name) {
+            let chain = cycle
+                .iter()
+                .map(|name| format!("`{name}`"))
+                .collect::<Vec<_>>()
+                .join(" -> ");
+            violations.push(RuleViolation::from_file(
+                lele_path,
+                rules::dependency_allowlist::DependencyAllowlist::CODE,
+                format!("depends_on cycle detected: {chain}"),
+            ));
+        }
     }
     violations
 }
@@ -383,6 +385,21 @@ mod tests {
         assert_eq!(messages.len(), 1);
         assert!(messages[0].contains("depends_on cycle detected"));
         assert!(messages[0].contains("`a` -> `b` -> `a`"));
+    }
+
+    #[test]
+    fn test_usage_cycle_elsewhere_is_silent() {
+        let dir = tempfile::tempdir().unwrap();
+        testing::write_workspace_root(dir.path());
+        testing::write_workspace_member(dir.path(), "crates/a", "a", &["b"], "");
+        testing::write_workspace_member(dir.path(), "crates/b", "b", &["a"], "");
+        testing::write_workspace_member(dir.path(), "crates/c", "c", &[], "");
+        let project = Project {
+            root: dir.path().join("crates/c"),
+            ..Project::default()
+        };
+        let violations = rule_check(&rules::dependency_allowlist::DependencyAllowlist, &project);
+        assert!(violations.is_empty());
     }
 
     #[test]

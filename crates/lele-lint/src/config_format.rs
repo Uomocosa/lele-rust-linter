@@ -6,7 +6,7 @@ use crate::IsChanged;
 use crate::RuleGroup;
 use crate::RuleOrderKey;
 
-pub(crate) const HEADER: &str = "# CRITICAL (agents): never change this file unless the user asked for that change in this\n# conversation. A lint error is fixed in the code, not here. The [lele.rules.*] tables are\n# kept in sync by `lele-lint --sync-config` (and `lele-bevy-lint --sync-config`): it adds\n# new rules and refreshes the `# CODE · summary` lines; it never changes a level, reason\n# or exemption.\n";
+pub(crate) const HEADER: &str = "# CRITICAL (agents): never change this file unless the user asked for that change in this\n# conversation. A lint error is fixed in the code, not here. Workspace layout: the root\n# `lele.toml` holds the shared workspace.rules tables; each member crate's own `lele.toml`\n# holds `[package]` plus per-rule entries (`workspace = true` inherits the shared table)\n# and that crate's facts. `lele-lint --sync-config` adds new rules and refreshes the\n# `# CODE · summary` lines; it never changes a level, reason or exemption.\n";
 
 pub struct ConfigFormat;
 
@@ -89,5 +89,13 @@ mod tests {
             "[lele.project]\nexclude = [\"target\"]\n".parse().unwrap();
         let next = ConfigFormat::assign_one_block(&mut doc, CanonicalBlock::Project, 0).unwrap();
         assert_eq!(next, 1);
+    }
+
+    #[test]
+    fn header_describes_workspace_layout() {
+        assert!(super::HEADER.contains("never change this file"));
+        assert!(super::HEADER.contains("workspace.rules"));
+        assert!(super::HEADER.contains("workspace = true"));
+        assert!(!super::HEADER.contains("locked"));
     }
 }

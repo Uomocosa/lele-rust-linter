@@ -76,3 +76,4 @@ pub mod testing_layout;
 pub mod trait_impl_co_location;
 pub mod trait_placement;
 pub mod trait_visitor;
+pub mod workspace_config;

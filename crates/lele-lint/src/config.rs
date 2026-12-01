@@ -6,10 +6,12 @@ use serde::Deserialize;
 
 use derive_more::Deref;
 
+use crate::CrateToml;
 use crate::DunderPath;
 use crate::Error;
 use crate::LeleSection;
 use crate::Project;
+use crate::WorkspaceToml;
 
 pub const CONFIG_FILENAME: &str = "lele.toml";
 
@@ -30,6 +32,8 @@ impl Config {
     pub fn load_at(path: &Path, fallback: &Path) -> Result<(Config, PathBuf), Error> {}
     pub fn layout_roots(&self) -> Vec<PathBuf> {}
     pub fn layout_methods_root(&self) -> PathBuf {}
+    pub fn try_from_workspace_path(path: &Path) -> Result<WorkspaceToml, Error> {}
+    pub fn try_from_crate_path(path: &Path) -> Result<CrateToml, Error> {}
 }
 
 // no test_usage necessary

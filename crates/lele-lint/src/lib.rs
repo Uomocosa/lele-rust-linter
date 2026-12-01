@@ -8,6 +8,8 @@ pub mod traits;
 pub use common_args::CommonArgs;
 pub mod config;
 pub use config::Config;
+pub mod workspace_config;
+pub use workspace_config::WorkspaceConfig;
 pub mod config_sync;
 pub use config_sync::ConfigSync;
 pub mod config_format;
@@ -29,11 +31,12 @@ pub use basic::enums::RuleLevel;
 pub use basic::enums::TestingRole;
 pub use basic::newtypes::IsChanged;
 pub use basic::structs::{
-    AllowWhitelistEntry, BoundaryEntry, CollectionWrapperEntry, ConfigReportRow, DirFacts,
-    EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry, GlobImportEntry,
-    InlineTraitMethodsEntry, LayoutSection, LeleSection, LeleToml, ModDecl, NoDelegatesEntry,
-    ParseFailure, PreludeEntry, ProjectSection, Reexport, RuleDoc, RuleOrderKey, RuleRelation,
-    RuleSnapshot, RuleTable, ScannedDir, SyncOutcome,
+    AllowWhitelistEntry, BoundaryEntry, CollectionWrapperEntry, ConfigReportRow, CrateToml,
+    DirFacts, EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry, GlobImportEntry,
+    HonestySection, InlineTraitMethodsEntry, LayoutSection, LeleSection, LeleToml, LinterEntry,
+    ModDecl, NoDelegatesEntry, PackageSection, ParseFailure, PreludeEntry, ProjectSection,
+    Reexport, RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot, RuleTable, ScannedDir,
+    SyncOutcome, WorkspaceSection, WorkspaceToml,
 };
 pub use basic::type_aliases::ModuleInfoMap;
 pub use basic::type_aliases::RustfmtKey;

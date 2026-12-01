@@ -51,6 +51,10 @@ pub struct RuleTable {
     pub reason: Option<String>,
     #[serde(default)]
     pub exempt: Vec<toml::Table>,
+    #[serde(default)]
+    pub workspace: Option<bool>,
+    #[serde(skip, default)]
+    pub synthesized_off: bool,
 }
 
 #[derive(Deserialize, Debug, Clone, Default)]
@@ -66,6 +70,75 @@ pub struct LayoutSection {
 pub struct LeleToml {
     #[serde(default)]
     pub lele: LeleSection,
+}
+
+#[derive(Deserialize, Debug, Default)]
+#[serde(deny_unknown_fields)]
+pub struct WorkspaceToml {
+    pub workspace: WorkspaceSection,
+}
+
+#[derive(Deserialize, Debug, Default)]
+#[serde(deny_unknown_fields)]
+pub struct WorkspaceSection {
+    #[serde(default)]
+    pub members: Vec<String>,
+    #[serde(default)]
+    pub exclude: Vec<std::path::PathBuf>,
+    #[serde(default)]
+    pub rules: std::collections::BTreeMap<String, std::collections::BTreeMap<String, RuleTable>>,
+    #[serde(default)]
+    pub honesty: HonestySection,
+    #[serde(default)]
+    pub linter: Vec<LinterEntry>,
+}
+
+#[derive(Deserialize, Debug, Default)]
+#[serde(deny_unknown_fields)]
+pub struct HonestySection {
+    #[serde(default)]
+    pub declared_dishonest: Vec<String>,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct LinterEntry {
+    pub name: String,
+    pub command: Vec<String>,
+}
+
+#[derive(Deserialize, Debug, Default)]
+#[serde(deny_unknown_fields)]
+pub struct PackageSection {
+    #[serde(default)]
+    pub inherit_all: bool,
+    #[serde(default)]
+    pub depends_on: Vec<String>,
+}
+
+#[derive(Deserialize, Debug, Default)]
+#[serde(deny_unknown_fields)]
+pub struct CrateToml {
+    #[serde(default)]
+    pub package: PackageSection,
+    #[serde(default)]
+    pub rules: std::collections::BTreeMap<String, std::collections::BTreeMap<String, RuleTable>>,
+    #[serde(default)]
+    pub boundary: Vec<BoundaryEntry>,
+    #[serde(default)]
+    pub flat_dir: Vec<FlatDirEntry>,
+    #[serde(default)]
+    pub glob_import: Vec<GlobImportEntry>,
+    #[serde(default)]
+    pub prelude: Vec<PreludeEntry>,
+    #[serde(default)]
+    pub entry_points: Vec<EntryPoint>,
+    #[serde(default)]
+    pub inline_trait_methods: Vec<InlineTraitMethodsEntry>,
+    #[serde(default)]
+    pub e2e_test_dirs: Vec<std::path::PathBuf>,
+    #[serde(default)]
+    pub layout: LayoutSection,
 }
 
 #[derive(Deserialize, Debug, Clone)]

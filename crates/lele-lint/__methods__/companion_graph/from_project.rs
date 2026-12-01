@@ -1,0 +1,108 @@
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
+
+use lele_snake_case::traits::ToLeleSnakeCase;
+use syn::visit::Visit;
+
+use crate::common;
+use crate::CompanionGraph;
+use crate::Origin;
+use crate::Project;
+use crate::TypeUseVisitor;
+
+pub fn from_project(project: &Project) -> CompanionGraph {
+    let mut graph = CompanionGraph {
+        users_of: BTreeMap::new(),
+        non_type_users_of: BTreeMap::new(),
+        defined: BTreeSet::new(),
+    };
+    let mut snake_to_name: BTreeMap<String, String> = BTreeMap::new();
+    for (rel_path, file) in &project.parsed_files {
+        let Some(stem) = rel_path.file_stem().and_then(|stem| stem.to_str()) else {
+            continue;
+        };
+        if let Some(name) = common::SourceFile(file).primary_type_name(stem) {
+            snake_to_name.insert(name.to_snake_case(), name.clone());
+            graph.defined.insert(name);
+        }
+    }
+    for source in project.content_sources() {
+        let enclosing = match source.origin {
+            Origin::Src => {
+                let stem = source
+                    .relative_path
+                    .file_stem()
+                    .and_then(|stem| stem.to_str())
+                    .unwrap_or("");
+                common::SourceFile(source.file).primary_type_name(stem)
+            }
+            Origin::Methods => {
+                let snake = source
+                    .relative_path
+                    .components()
+                    .next()
+                    .and_then(|component| component.as_os_str().to_str())
+                    .map(str::to_owned);
+                snake.and_then(|snake| snake_to_name.get(&snake).cloned())
+            }
+            Origin::Examples => None,
+        };
+        let mut visitor = TypeUseVisitor {
+            users_of: &mut graph.users_of,
+            non_type_users_of: &mut graph.non_type_users_of,
+            enclosing,
+            context: source.relative_path.display().to_string(),
+            is_inside_use_item: false,
+        };
+        visitor.visit_file(source.file);
+    }
+    graph
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::from_project;
+    use crate::testing;
+    use crate::Project;
+
+    #[test]
+    fn test_usage() {
+        let project = testing::parsed_project(
+            Project::default(),
+            &[
+                ("host.rs", "pub struct Host { companion: Companion }"),
+                ("companion.rs", "pub struct Companion(pub u8);"),
+            ],
+        );
+        let graph = from_project(&project);
+        assert!(graph.users_of["Companion"].contains("Host"));
+        assert!(graph.non_type_users_of.is_empty());
+    }
+
+    #[test]
+    fn test_usage_methods_file_counts_as_owner_use() {
+        let mut project =
+            testing::parsed_project(Project::default(), &[("host.rs", "pub struct Host;")]);
+        project.methods_parsed_files.insert(
+            PathBuf::from("host/render.rs"),
+            syn::parse_str("pub fn render(host: &Host, companion: Companion) {}").unwrap(),
+        );
+        let graph = from_project(&project);
+        assert!(graph.users_of["Companion"].contains("Host"));
+        assert!(!graph.users_of.contains_key("Host"));
+    }
+
+    #[test]
+    fn test_usage_orphan_methods_file_is_a_non_type_use() {
+        let mut project = Project::default();
+        project.methods_parsed_files.insert(
+            PathBuf::from("ghost/render.rs"),
+            syn::parse_str("pub fn render(companion: Companion) {}").unwrap(),
+        );
+        let graph = from_project(&project);
+        assert!(graph.users_of.is_empty());
+        assert!(graph.non_type_users_of["Companion"].contains("ghost/render.rs"));
+    }
+}

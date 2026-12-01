@@ -1,6 +1,7 @@
 pub(crate) mod allow_whitelist_entry;
 pub(crate) mod blanket_impl_hit;
 pub(crate) mod collection_wrapper_project;
+pub(crate) mod companion_graph;
 pub(crate) mod constant_user_source;
 pub(crate) mod crate_project;
 pub(crate) mod deck_collection_wrapper_entry;
@@ -30,6 +31,7 @@ pub(crate) mod stock_definitions;
 pub(crate) mod string_set;
 pub(crate) mod strings;
 pub(crate) mod trait_hit;
+pub(crate) mod type_use_maps;
 pub(crate) mod unnamed_impl_hit;
 pub(crate) mod violation_lines;
 pub(crate) mod violation_messages;

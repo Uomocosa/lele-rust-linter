@@ -6,6 +6,8 @@ pub use sync_args::SyncArgs;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
 pub use common_args::CommonArgs;
+pub mod companion_graph;
+pub use companion_graph::CompanionGraph;
 pub mod config;
 pub use config::Config;
 pub mod workspace_config;
@@ -84,3 +86,5 @@ pub use rule_violation::RuleViolation;
 
 #[cfg(test)]
 pub(crate) mod testing;
+mod type_use_visitor;
+pub(crate) use type_use_visitor::TypeUseVisitor;

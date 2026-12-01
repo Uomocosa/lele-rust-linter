@@ -25,7 +25,7 @@ pub fn run(
         return code;
     }
 
-    let config = match session.load_config(args, &mut project, prepare_project) {
+    let config = match session.load_config(linter, args, &mut project, prepare_project) {
         Ok(config) => config,
         Err(code) => return code,
     };
@@ -75,6 +75,7 @@ pub fn run(
     let relaxed: Vec<RelaxedRule> = relaxed
         .into_iter()
         .filter(|entry| entry.applies_to(&project))
+        .filter(|entry| !entry.is_unlisted())
         .collect();
     eprint!("{}", Linter::render_relaxed_banner(&relaxed));
 

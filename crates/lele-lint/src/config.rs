@@ -11,6 +11,7 @@ use crate::CrateToml;
 use crate::DunderPath;
 use crate::Error;
 use crate::LeleSection;
+use crate::Linter;
 use crate::Project;
 use crate::RuleTable;
 use crate::WorkspaceConfig;
@@ -31,7 +32,11 @@ impl TryFrom<&Path> for Config {
 #[atomic_delegates]
 impl Config {
     pub fn dunder_paths(&self) -> Vec<DunderPath> {}
-    pub fn resolve(explicit: Option<&Path>, project: &Project) -> Result<(Config, PathBuf), Error> {
+    pub fn resolve(
+        linter: &Linter,
+        explicit: Option<&Path>,
+        project: &Project,
+    ) -> Result<(Config, PathBuf), Error> {
     }
     pub fn load_at(path: &Path, fallback: &Path) -> Result<(Config, PathBuf), Error> {}
     pub fn layout_roots(&self) -> Vec<PathBuf> {}
@@ -39,6 +44,7 @@ impl Config {
     pub fn try_from_workspace_path(path: &Path) -> Result<WorkspaceToml, Error> {}
     pub fn try_from_crate_path(path: &Path) -> Result<CrateToml, Error> {}
     pub fn resolve_for_crate(
+        linter: &Linter,
         workspace: &WorkspaceConfig,
         crate_dir: &Path,
     ) -> Result<(Config, PathBuf), Error> {

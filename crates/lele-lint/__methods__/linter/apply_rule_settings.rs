@@ -32,6 +32,16 @@ pub fn apply_rule_settings(
         for (name, table) in tables {
             if Config::is_synthesized_off(table) {
                 removed.insert((namespace.clone(), name.clone()));
+                let unlisted = linter
+                    .rules
+                    .iter()
+                    .find(|rule| rule.name() == name && rule.namespace() == namespace)
+                    .map(|rule| RelaxedRule::Off {
+                        name: name.clone(),
+                        code: rule.code().to_owned(),
+                        reason: String::from("unlisted"),
+                    });
+                relaxed.extend(unlisted);
                 continue;
             }
             let found = linter
@@ -332,7 +342,7 @@ mod tests {
     }
 
     #[test]
-    fn synthesized_off_removes_rule_without_reason_or_banner() {
+    fn synthesized_off_reports_unlisted_without_a_reason() {
         let mut linter = Linter::default();
         let before = linter.rules.len();
         let section = LeleSection {
@@ -350,7 +360,12 @@ mod tests {
             ..LeleSection::default()
         };
         let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
-        assert_eq!(relaxed.len(), 0);
+        assert_eq!(relaxed.len(), 1);
+        let RelaxedRule::Off { name, reason, .. } = &relaxed[0] else {
+            panic!("expected an Off entry");
+        };
+        assert_eq!(name, "domain_import");
+        assert_eq!(reason, "unlisted");
         assert_eq!(linter.rules.len(), before - 1);
         assert!(linter
             .rules

@@ -112,6 +112,22 @@ mod tests {
     }
 
     #[test]
+    fn unlisted_off_rule_shows_off_and_unlisted() {
+        let snapshot = vec![RuleSnapshot {
+            name: String::from("no_comments"),
+            code: String::from("LELECORE015"),
+            namespace: String::from("lint"),
+        }];
+        let relaxed = vec![RelaxedRule::Off {
+            name: String::from("no_comments"),
+            code: String::from("LELECORE015"),
+            reason: String::from("unlisted"),
+        }];
+        let report = render_config_report(&snapshot, &relaxed);
+        assert!(report.contains("LELECORE015  no_comments  lint       off    0        unlisted\n"));
+    }
+
+    #[test]
     fn exempt_rule_shows_count_and_first_reason() {
         let snapshot = vec![RuleSnapshot {
             name: String::from("no_comments"),

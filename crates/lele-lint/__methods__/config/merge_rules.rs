@@ -317,6 +317,29 @@ mod tests {
     }
 
     #[test]
+    fn bevy_namespaced_rule_merges_when_in_names() {
+        let workspace: WorkspaceSection = toml::from_str(
+            "[rules.bevy.bevy_ui]\nlevel = \"deny\"\nreason = \"workspace baseline\"\n",
+        )
+        .unwrap();
+        let crate_file: CrateToml =
+            toml::from_str("[rules.bevy.bevy_ui]\nworkspace = true\n").unwrap();
+        let section = merge_rules(
+            &workspace,
+            &crate_file,
+            &BTreeSet::from([
+                String::from("lint.test_usage"),
+                String::from("bevy.bevy_ui"),
+            ]),
+        )
+        .unwrap();
+        let table = &section.rules["bevy"]["bevy_ui"];
+        assert_eq!(table.level, Some(RuleLevel::Deny));
+        assert_eq!(table.reason.as_deref(), Some("workspace baseline"));
+        assert!(!Config::is_synthesized_off(table));
+    }
+
+    #[test]
     fn crate_facts_are_copied_into_the_section() {
         let crate_file: CrateToml = toml::from_str(
             "[[boundary]]\nname = \"headless\"\nwhy = \"pure\"\nfolders = [\"src\"]\n\

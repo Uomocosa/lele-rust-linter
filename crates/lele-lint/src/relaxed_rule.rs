@@ -23,6 +23,11 @@ impl RelaxedRule {
     pub fn applies_to(&self, project: &Project) -> bool {}
 }
 
+#[rustfmt::skip]
+impl RelaxedRule {
+    pub(crate) fn is_unlisted(&self) -> bool { matches!(self, RelaxedRule::Off { reason, .. } if reason == "unlisted") }
+}
+
 #[cfg(test)]
 mod tests {
     use super::RelaxedRule;
@@ -66,5 +71,13 @@ mod tests {
             replaced_by: None,
         };
         assert!(covering.applies_to(&project));
+        let unlisted = RelaxedRule::Off {
+            name: String::from("no_comments"),
+            code: String::from("LELECORE015"),
+            reason: String::from("unlisted"),
+        };
+        assert!(unlisted.is_unlisted());
+        assert!(!off.is_unlisted());
+        assert!(!under.is_unlisted());
     }
 }

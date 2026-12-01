@@ -4,15 +4,17 @@ use crate::CommonArgs;
 use crate::Config;
 use crate::Error;
 use crate::LintSession;
+use crate::Linter;
 use crate::Project;
 
 pub fn load_config(
     session: &LintSession,
+    linter: &Linter,
     args: &CommonArgs,
     project: &mut Project,
     prepare_project: impl FnOnce(&mut Project, &Path) -> Result<(), Error>,
 ) -> Result<Config, i32> {
-    let (config, config_dir) = match Config::resolve(args.config.as_deref(), project) {
+    let (config, config_dir) = match Config::resolve(linter, args.config.as_deref(), project) {
         Ok(resolved) => resolved,
         Err(error) => {
             eprintln!(
@@ -37,6 +39,7 @@ mod tests {
     use crate::testing;
     use crate::Error;
     use crate::LintSession;
+    use crate::Linter;
     use crate::Project;
     use crate::RuleLevel;
 
@@ -48,9 +51,10 @@ mod tests {
         let session = LintSession {
             binary: "lele_lint",
         };
+        let linter = Linter::default();
         let mut project = Project::default();
         let args = testing::lint_session_args(None, Some(path), None);
-        let config = load_config(&session, &args, &mut project, |_, _| Ok(()));
+        let config = load_config(&session, &linter, &args, &mut project, |_, _| Ok(()));
         assert!(config.is_ok());
         assert_eq!(project.config_dir, dir.path().to_path_buf());
     }
@@ -74,12 +78,13 @@ mod tests {
         let session = LintSession {
             binary: "lele_lint",
         };
+        let linter = Linter::default();
         let mut project = Project {
             root: crate_dir.clone(),
             ..Project::default()
         };
         let args = testing::lint_session_args(None, Some(workspace_path), None);
-        let config = load_config(&session, &args, &mut project, |_, _| Ok(())).unwrap();
+        let config = load_config(&session, &linter, &args, &mut project, |_, _| Ok(())).unwrap();
         assert_eq!(project.config_dir, crate_dir.canonicalize().unwrap());
         assert_eq!(
             config.as_ref().unwrap().rules["lint"]["test_usage"].level,
@@ -95,9 +100,10 @@ mod tests {
         let session = LintSession {
             binary: "lele_lint",
         };
+        let linter = Linter::default();
         let mut project = Project::default();
         let args = testing::lint_session_args(None, Some(path), None);
-        let result = load_config(&session, &args, &mut project, |_, _| {
+        let result = load_config(&session, &linter, &args, &mut project, |_, _| {
             Err(Error::Prepare(Box::new(std::io::Error::other("boom"))))
         });
         assert_eq!(result.map(|_| ()), Err(1));

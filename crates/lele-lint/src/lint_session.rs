@@ -40,6 +40,7 @@ impl LintSession {
     }
     pub(crate) fn load_config(
         &self,
+        linter: &Linter,
         args: &CommonArgs,
         project: &mut Project,
         prepare_project: impl FnOnce(&mut Project, &Path) -> Result<(), Error>,

@@ -5,6 +5,7 @@ use lele_snake_case::traits::ToLeleSnakeCase;
 use syn::visit::Visit;
 
 use crate::common;
+use crate::rules;
 use crate::CompanionGraph;
 use crate::Origin;
 use crate::Project;
@@ -25,6 +26,10 @@ pub fn from_project(project: &Project) -> CompanionGraph {
             snake_to_name.insert(name.to_snake_case(), name.clone());
             graph.defined.insert(name);
         }
+        let mut declared = Vec::new();
+        let mut declared_visitor = rules::trait_impl_co_location::TypeVisitor(&mut declared);
+        declared_visitor.visit_file(file);
+        graph.defined.extend(declared);
     }
     for source in project.content_sources() {
         let enclosing = match source.origin {

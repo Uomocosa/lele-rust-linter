@@ -1,0 +1,11 @@
+[[violations]]
+file = "src/terms/host.rs"
+code = "LELECORE001"
+
+[[violations]]
+file = "src/terms/host.rs"
+code = "LELE048"
+
+[[violations]]
+file = "src/terms/orphan.rs"
+code = "LELE048"

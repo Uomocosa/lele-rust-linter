@@ -3,6 +3,7 @@ pub(crate) mod atomic_file;
 pub(crate) mod boundary_imports;
 pub(crate) mod clippy_config_cargo;
 pub(crate) mod clippy_config_clippy;
+pub(crate) mod companion_colocation;
 pub(crate) mod constants_placement;
 pub(crate) mod constructor_naming;
 pub(crate) mod constructor_no_skip;

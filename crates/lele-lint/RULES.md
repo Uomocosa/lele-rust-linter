@@ -18,6 +18,7 @@ every **Good** example reports nothing at all.
 - [LELE041 `trait_placement`](#lele041-trait_placement): Every trait in `src/` lives in `<domain>/__traits__/<trait_snake>.rs` (crate-root traits in `__traits__/`), one trait per file named after it; a trait never repeats the `Trait` suffix.
 - [LELE042 `trait_impl_co_location`](#lele042-trait_impl_co_location): Every `impl Trait for Type` in `src/` lives in the file that defines `Type` when `Type` is a crate type (last path segment, generics ignored, references and parens unwrapped); blanket impls and impls whose `Type` is not defined in the crate live in the file that defines `Trait`; when several files define a type or trait of that name, the impl is only clean in a file that defines it — otherwise the impl's own qualified path or a matching `use` import in its file selects the defining file (relative `super::`/`self::` qualifiers resolve against the impl file's own module, and dunder-mounted modules match by their code name, `stock::traits` → `stock/__traits__/`), and an unresolved ambiguity lists every defining file.
 - [LELE044 `flat_dir`](#lele044-flat_dir): A `[[lele.project.flat_dir]]` dir holds only files, no subdirectories.
+- [LELE048 `companion_colocation`](#lele048-companion_colocation): A type whose only user is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.
 - [LELECORE001 `atomic_file`](#lelecore001-atomic_file): One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds `pub struct Guest`). Files under `__bevy_systems__/` are exempt from method-file inference (a Bevy system file may start with a type's stem).
 - [LELECORE002 `snake_case_files`](#lelecore002-snake_case_files): File and folder names are snake_case.
 - [LELECORE003 `method_file_co_location`](#lelecore003-method_file_co_location): A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`. Files under `__bevy_systems__/` are exempt (a Bevy system file may start with a type's stem).
@@ -683,6 +684,274 @@ mod tests {
 ```rust
 mod entry;
 pub use entry::Entry;
+```
+
+### LELE048 `companion_colocation`
+
+A type whose only user is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.
+
+**Why:** One public item per file keeps lookup by name working; the companion is the one exception — a type used by exactly one same-crate type belongs with its user, in field-mention order, re-exported from the folder.
+
+**Fix:** Move a sole-user type into its user's file (companions follow the user's field-mention order; public companions are re-exported from the folder `mod.rs`); split a companion with a second user out to its own file. A `[rules.lint.companion_colocation]` entry (`folders`, `level`, no `mode`) lists the active folders.
+
+**Bad** (reports LELE048):
+
+`lele.toml`
+
+```toml
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.companion_colocation]
+level = "deny"
+folders = ["src/terms"]
+```
+
+`src/lib.rs`
+
+```rust
+pub mod terms;
+```
+
+`src/terms/host.rs`
+
+```rust
+use derive_more::Deref;
+
+use crate::terms;
+
+pub struct Host {
+    alpha: Alpha,
+    beta: Beta,
+    stray: Stray,
+    orphan: terms::Orphan,
+}
+
+#[derive(Deref)]
+pub struct Beta(pub u8);
+
+#[derive(Deref)]
+pub struct Alpha(pub u8);
+
+#[derive(Deref)]
+pub struct Stray(pub u8);
+
+#[rustfmt::skip]
+impl Host {
+    pub fn alpha_value(&self) -> u8 { self.alpha.value() }
+}
+
+#[rustfmt::skip]
+impl Beta {
+    pub fn value(&self) -> u8 { **self }
+}
+
+#[rustfmt::skip]
+impl Alpha {
+    pub fn value(&self) -> u8 { **self }
+}
+
+#[rustfmt::skip]
+impl Stray {
+    pub fn value(&self) -> u8 { **self }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Alpha;
+    use super::Beta;
+    use super::Host;
+    use super::Stray;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        let host = Host {
+            alpha: Alpha(1),
+            beta: Beta(2),
+            stray: Stray(3),
+            orphan: terms::Orphan(4),
+        };
+        assert_eq!(host.alpha_value(), 1);
+        assert_eq!(host.beta.value(), 2);
+        assert_eq!(host.stray.value(), 3);
+    }
+}
+```
+
+`src/terms/mod.rs`
+
+```rust
+pub mod host;
+pub mod orphan;
+pub mod other;
+pub use host::Stray;
+pub use orphan::Orphan;
+```
+
+`src/terms/orphan.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Deref)]
+pub struct Orphan(pub u8);
+
+#[rustfmt::skip]
+impl Orphan {
+    pub fn value(&self) -> u8 { **self }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Orphan;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Orphan(4).value(), 4);
+    }
+}
+```
+
+`src/terms/other.rs`
+
+```rust
+use derive_more::Deref;
+
+use crate::terms;
+
+pub struct Other {
+    stray: terms::Stray,
+}
+
+#[rustfmt::skip]
+impl Other {
+    pub fn stray_value(&self) -> u8 { self.stray.value() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Other;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        let other = Other {
+            stray: terms::Stray(3),
+        };
+        assert_eq!(other.stray_value(), 3);
+    }
+}
+```
+
+**Good:**
+
+`lele.toml`
+
+```toml
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.companion_colocation]
+level = "deny"
+folders = ["src/terms"]
+```
+
+`src/lib.rs`
+
+```rust
+pub mod terms;
+```
+
+`src/terms/host.rs`
+
+```rust
+use derive_more::Deref;
+
+use crate::terms;
+
+#[derive(Deref)]
+pub struct Host(pub terms::Shared);
+
+#[rustfmt::skip]
+impl Host {
+    pub fn shared_value(&self) -> u8 { self.value() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Host;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        let host = Host(terms::Shared(1));
+        assert_eq!(host.shared_value(), 1);
+    }
+}
+```
+
+`src/terms/mod.rs`
+
+```rust
+pub mod host;
+pub mod other;
+pub mod shared;
+pub use shared::Shared;
+```
+
+`src/terms/other.rs`
+
+```rust
+use derive_more::Deref;
+
+use crate::terms;
+
+#[derive(Deref)]
+pub struct Other(pub terms::Shared);
+
+#[rustfmt::skip]
+impl Other {
+    pub fn shared_value(&self) -> u8 { self.value() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Other;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        let other = Other(terms::Shared(2));
+        assert_eq!(other.shared_value(), 2);
+    }
+}
+```
+
+`src/terms/shared.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Deref)]
+pub struct Shared(pub u8);
+
+#[rustfmt::skip]
+impl Shared {
+    pub fn value(&self) -> u8 { **self }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Shared;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Shared(1).value(), 1);
+    }
+}
 ```
 
 ### LELECORE001 `atomic_file`

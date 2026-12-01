@@ -5,6 +5,7 @@ pub mod boundary_imports;
 pub mod caught_error_scan;
 pub mod clippy_config_cargo;
 pub mod clippy_config_clippy;
+pub mod companion_colocation;
 pub mod companion_graph;
 pub mod config;
 pub mod config_format;

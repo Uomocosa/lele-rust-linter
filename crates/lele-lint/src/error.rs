@@ -43,6 +43,18 @@ pub enum Error {
         source: toml::de::Error,
     },
 
+    #[error("workspace member has no lele.toml: {}", .0.display())]
+    MissingCrateConfig(std::path::PathBuf),
+
+    #[error("workspace rule `{rule}` has an `exempt`; exemptions are crate-local")]
+    WorkspaceRuleExempt { rule: String },
+
+    #[error("unsupported workspace member pattern `{pattern}`; only a trailing `/*` is supported")]
+    UnsupportedMemberPattern { pattern: String },
+
+    #[error("crate rule `{rule}` uses `workspace = true` but has no `[workspace.rules]` entry")]
+    MissingWorkspaceRule { rule: String },
+
     #[error("rustfmt output could not be parsed")]
     RustfmtOutput(#[source] syn::Error),
 

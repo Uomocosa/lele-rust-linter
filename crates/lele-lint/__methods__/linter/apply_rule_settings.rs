@@ -30,6 +30,10 @@ pub fn apply_rule_settings(
             continue;
         }
         for (name, table) in tables {
+            if Config::is_synthesized_off(table) {
+                removed.insert((namespace.clone(), name.clone()));
+                continue;
+            }
             let found = linter
                 .rules
                 .iter()
@@ -158,12 +162,16 @@ pub fn apply_rule_settings(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::apply_rule_settings;
     use crate::Config;
     use crate::Error;
     use crate::LeleSection;
     use crate::Linter;
     use crate::RelaxedRule;
+    use crate::RuleLevel;
+    use crate::RuleTable;
 
     #[test]
     fn test_usage() {
@@ -321,6 +329,33 @@ mod tests {
         .unwrap();
         let error = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap_err();
         assert!(matches!(error, Error::BadRuleExempt { .. }));
+    }
+
+    #[test]
+    fn synthesized_off_removes_rule_without_reason_or_banner() {
+        let mut linter = Linter::default();
+        let before = linter.rules.len();
+        let section = LeleSection {
+            rules: BTreeMap::from([(
+                String::from("lint"),
+                BTreeMap::from([(
+                    String::from("domain_import"),
+                    RuleTable {
+                        level: Some(RuleLevel::Off),
+                        synthesized_off: true,
+                        ..RuleTable::default()
+                    },
+                )]),
+            )]),
+            ..LeleSection::default()
+        };
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        assert_eq!(relaxed.len(), 0);
+        assert_eq!(linter.rules.len(), before - 1);
+        assert!(linter
+            .rules
+            .iter()
+            .all(|rule| rule.name() != "domain_import"));
     }
 
     #[test]

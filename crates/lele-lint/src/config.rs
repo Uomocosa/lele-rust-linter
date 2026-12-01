@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -11,6 +12,9 @@ use crate::DunderPath;
 use crate::Error;
 use crate::LeleSection;
 use crate::Project;
+use crate::RuleTable;
+use crate::WorkspaceConfig;
+use crate::WorkspaceSection;
 use crate::WorkspaceToml;
 
 pub const CONFIG_FILENAME: &str = "lele.toml";
@@ -34,6 +38,26 @@ impl Config {
     pub fn layout_methods_root(&self) -> PathBuf {}
     pub fn try_from_workspace_path(path: &Path) -> Result<WorkspaceToml, Error> {}
     pub fn try_from_crate_path(path: &Path) -> Result<CrateToml, Error> {}
+    pub fn resolve_for_crate(
+        workspace: &WorkspaceConfig,
+        crate_dir: &Path,
+    ) -> Result<(Config, PathBuf), Error> {
+    }
+}
+
+#[rustfmt::skip]
+impl Config {
+    pub(crate) fn is_synthesized_off(table: &RuleTable) -> bool { table.synthesized_off }
+}
+
+#[atomic_delegates]
+impl Config {
+    pub(crate) fn merge_rules(
+        workspace: &WorkspaceSection,
+        crate_file: &CrateToml,
+        names: &BTreeSet<String>,
+    ) -> Result<LeleSection, Error> {
+    }
 }
 
 // no test_usage necessary

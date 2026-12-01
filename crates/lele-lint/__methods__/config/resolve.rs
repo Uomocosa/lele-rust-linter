@@ -4,10 +4,21 @@ use std::path::PathBuf;
 use crate::Config;
 use crate::Error;
 use crate::Project;
+use crate::WorkspaceConfig;
 
 pub fn resolve(explicit: Option<&Path>, project: &Project) -> Result<(Config, PathBuf), Error> {
     let project_root = project.root.as_path();
     if let Some(path) = explicit {
+        match WorkspaceConfig::try_from_path(path) {
+            Ok(workspace) => return Config::resolve_for_crate(&workspace, project_root),
+            Err(Error::Config(source))
+                if {
+                    let message = source.to_string();
+                    message.contains("missing field `workspace`")
+                        || message.contains("expected `workspace`")
+                } => {}
+            Err(error) => return Err(error),
+        }
         return Config::load_at(path, project_root);
     }
     let cwd = std::env::current_dir()
@@ -20,4 +31,107 @@ pub fn resolve(explicit: Option<&Path>, project: &Project) -> Result<(Config, Pa
     }
 }
 
-// no test_usage necessary
+#[cfg(test)]
+mod tests {
+    use super::resolve;
+    use crate::Config;
+    use crate::Error;
+    use crate::Project;
+    use crate::RuleLevel;
+    use crate::WorkspaceConfig;
+
+    #[test]
+    fn test_usage() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(&path, "[lele.project]\n").unwrap();
+        let project = Project {
+            root: dir.path().to_path_buf(),
+            ..Project::default()
+        };
+        let (config, config_dir) = resolve(Some(&path), &project).unwrap();
+        assert!(config.as_ref().is_some());
+        assert_eq!(config_dir, dir.path().canonicalize().unwrap());
+    }
+
+    #[test]
+    fn workspace_explicit_config_resolves_the_crate_file() {
+        let root = tempfile::tempdir().unwrap();
+        let crate_dir = root.path().join("crates").join("demo");
+        std::fs::create_dir_all(&crate_dir).unwrap();
+        let workspace_path = root.path().join("lele.toml");
+        std::fs::write(
+            &workspace_path,
+            "[workspace]\nmembers = [\"crates/demo\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            crate_dir.join("lele.toml"),
+            "[rules.lint.test_usage]\nlevel = \"off\"\nreason = \"local choice\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: crate_dir.clone(),
+            ..Project::default()
+        };
+        let (config, config_dir) = resolve(Some(&workspace_path), &project).unwrap();
+        assert_eq!(config_dir, crate_dir.canonicalize().unwrap());
+        let section = config.as_ref().unwrap();
+        assert_eq!(
+            section.rules["lint"]["test_usage"].level,
+            Some(RuleLevel::Off)
+        );
+        assert!(Config::is_synthesized_off(
+            &section.rules["lint"]["no_comments"]
+        ));
+    }
+
+    #[test]
+    fn workspace_file_without_crate_file_errors() {
+        let root = tempfile::tempdir().unwrap();
+        let crate_dir = root.path().join("crates").join("demo");
+        std::fs::create_dir_all(&crate_dir).unwrap();
+        let workspace_path = root.path().join("lele.toml");
+        std::fs::write(
+            &workspace_path,
+            "[workspace]\nmembers = [\"crates/demo\"]\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: crate_dir,
+            ..Project::default()
+        };
+        assert!(resolve(Some(&workspace_path), &project).is_err());
+    }
+
+    #[test]
+    fn workspace_exempt_error_is_propagated() {
+        let root = tempfile::tempdir().unwrap();
+        let crate_dir = root.path().join("crates").join("demo");
+        std::fs::create_dir_all(&crate_dir).unwrap();
+        let workspace_path = root.path().join("lele.toml");
+        std::fs::write(
+            &workspace_path,
+            "[workspace]\n\
+             [workspace.rules.lint.test_usage]\n\
+             level = \"deny\"\n\
+             [[workspace.rules.lint.test_usage.exempt]]\n\
+             path = \"src/x\"\nreason = \"legacy\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: crate_dir,
+            ..Project::default()
+        };
+        let error = resolve(Some(&workspace_path), &project).unwrap_err();
+        assert!(matches!(error, Error::WorkspaceRuleExempt { .. }));
+    }
+
+    #[test]
+    fn workspace_config_is_detected_from_the_explicit_path() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace_path = root.path().join("lele.toml");
+        std::fs::write(&workspace_path, "[workspace]\nmembers = []\n").unwrap();
+        assert!(WorkspaceConfig::try_from_path(&workspace_path).is_ok());
+    }
+}

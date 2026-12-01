@@ -1,7 +1,5 @@
 use std::path::Path;
 
-use serde::de::Error as _;
-
 use crate::Error;
 use crate::WorkspaceToml;
 
@@ -11,11 +9,8 @@ pub fn try_from_workspace_path(path: &Path) -> Result<WorkspaceToml, Error> {
     for (namespace, rules) in &parsed.workspace.rules {
         for (name, table) in rules {
             if !table.exempt.is_empty() {
-                let rule = format!("{namespace}.{name}");
-                let message = format!("`exempt` is not allowed in `[workspace.rules.{rule}]`");
-                return Err(Error::BadRuleExempt {
-                    rule,
-                    source: toml::de::Error::custom(message),
+                return Err(Error::WorkspaceRuleExempt {
+                    rule: format!("{namespace}.{name}"),
                 });
             }
         }
@@ -28,6 +23,7 @@ mod tests {
     use std::path::PathBuf;
 
     use crate::Config;
+    use crate::Error;
 
     #[test]
     fn test_usage() {
@@ -159,10 +155,12 @@ mod tests {
         )
         .unwrap();
         let error = Config::try_from_workspace_path(&path).unwrap_err();
-        assert!(error.to_string().contains("lint.no_comments"), "{error}");
-        let source = std::error::Error::source(&error)
-            .map(ToString::to_string)
-            .unwrap_or_default();
-        assert!(source.contains("exempt"), "{source}");
+        assert!(matches!(
+            error,
+            Error::WorkspaceRuleExempt {
+                ref rule
+            } if rule == "lint.no_comments"
+        ));
+        assert!(error.to_string().contains("exempt"), "{error}");
     }
 }

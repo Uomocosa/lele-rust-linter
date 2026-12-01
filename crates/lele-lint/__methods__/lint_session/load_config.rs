@@ -38,6 +38,7 @@ mod tests {
     use crate::Error;
     use crate::LintSession;
     use crate::Project;
+    use crate::RuleLevel;
 
     #[test]
     fn test_usage() {
@@ -52,6 +53,38 @@ mod tests {
         let config = load_config(&session, &args, &mut project, |_, _| Ok(()));
         assert!(config.is_ok());
         assert_eq!(project.config_dir, dir.path().to_path_buf());
+    }
+
+    #[test]
+    fn workspace_config_resolves_the_crate_config_dir() {
+        let root = tempfile::tempdir().unwrap();
+        let crate_dir = root.path().join("crates").join("demo");
+        std::fs::create_dir_all(&crate_dir).unwrap();
+        let workspace_path = root.path().join("lele.toml");
+        std::fs::write(
+            &workspace_path,
+            "[workspace]\nmembers = [\"crates/demo\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            crate_dir.join("lele.toml"),
+            "[rules.lint.test_usage]\nlevel = \"off\"\nreason = \"local choice\"\n",
+        )
+        .unwrap();
+        let session = LintSession {
+            binary: "lele_lint",
+        };
+        let mut project = Project {
+            root: crate_dir.clone(),
+            ..Project::default()
+        };
+        let args = testing::lint_session_args(None, Some(workspace_path), None);
+        let config = load_config(&session, &args, &mut project, |_, _| Ok(())).unwrap();
+        assert_eq!(project.config_dir, crate_dir.canonicalize().unwrap());
+        assert_eq!(
+            config.as_ref().unwrap().rules["lint"]["test_usage"].level,
+            Some(RuleLevel::Off)
+        );
     }
 
     #[test]

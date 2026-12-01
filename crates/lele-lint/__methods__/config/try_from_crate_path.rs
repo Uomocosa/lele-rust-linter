@@ -104,4 +104,18 @@ mod tests {
             .unwrap_or_default();
         assert!(source.contains("unknown"), "{source}");
     }
+
+    #[test]
+    fn foreign_top_level_table_is_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(
+            &path,
+            "[package]\n\
+              [verdigris]\nlevel = \"deny\"\n",
+        )
+        .unwrap();
+        let parsed = Config::try_from_crate_path(&path).unwrap();
+        assert!(!parsed.package.inherit_all);
+    }
 }

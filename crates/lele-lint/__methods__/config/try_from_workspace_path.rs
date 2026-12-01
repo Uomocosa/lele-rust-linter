@@ -163,4 +163,18 @@ mod tests {
         ));
         assert!(error.to_string().contains("exempt"), "{error}");
     }
+
+    #[test]
+    fn foreign_top_level_table_is_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(
+            &path,
+            "[workspace]\nmembers = []\n\
+              [verdigris.lint]\nlevel = \"deny\"\n",
+        )
+        .unwrap();
+        let parsed = Config::try_from_workspace_path(&path).unwrap();
+        assert_eq!(parsed.workspace.members, Vec::<String>::new());
+    }
 }

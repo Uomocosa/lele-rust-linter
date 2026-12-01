@@ -118,4 +118,14 @@ mod tests {
         assert!(!updated.contains("# LELE016 old words"));
         assert!(updated.contains("# LELE016 ·"));
     }
+
+    #[test]
+    fn foreign_table_is_preserved() {
+        let linter = Linter::default();
+        let original =
+            "[rules.lint.domain_import]\nlevel = \"deny\"\n\n[verdigris]\nlevel = \"deny\"\n";
+        let (updated, _) = sync_member_text(&linter.rules, original).unwrap();
+        assert!(updated.contains("[verdigris]"));
+        assert!(updated.contains("level = \"deny\""));
+    }
 }

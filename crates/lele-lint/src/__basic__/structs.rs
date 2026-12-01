@@ -73,7 +73,6 @@ pub struct LeleToml {
 }
 
 #[derive(Deserialize, Debug, Default)]
-#[serde(deny_unknown_fields)]
 pub struct WorkspaceToml {
     pub workspace: WorkspaceSection,
 }
@@ -117,7 +116,6 @@ pub struct PackageSection {
 }
 
 #[derive(Deserialize, Debug, Default)]
-#[serde(deny_unknown_fields)]
 pub struct CrateToml {
     #[serde(default)]
     pub package: PackageSection,

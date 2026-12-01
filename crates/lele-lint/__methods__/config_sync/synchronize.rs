@@ -15,12 +15,14 @@ pub fn synchronize(
     match WorkspaceConfig::try_from_path(path) {
         Ok(workspace) => {
             let root = path.parent().unwrap_or(Path::new("."));
-            let member_paths = workspace
-                .member_dirs(root)?
-                .into_iter()
-                .map(|dir| dir.join(config::CONFIG_FILENAME))
-                .filter(|member| member.is_file())
-                .collect::<Vec<_>>();
+            let mut member_paths = Vec::new();
+            for dir in workspace.member_dirs(root)? {
+                let member = dir.join(config::CONFIG_FILENAME);
+                if !member.is_file() {
+                    return Err(Error::MissingCrateConfig(member));
+                }
+                member_paths.push(member);
+            }
             return ConfigSync::synchronize_workspace(rules, path, &member_paths, check);
         }
         Err(Error::Config(source))
@@ -105,5 +107,22 @@ mod tests {
         let rerun = synchronize(&linter.rules, &workspace_path, true).unwrap();
         assert_eq!(rerun.missing, Vec::<String>::new());
         assert_eq!(rerun.refreshed, Vec::<String>::new());
+    }
+
+    #[test]
+    fn missing_member_file_is_a_hard_error() {
+        use crate::Error;
+        let linter = Linter::default();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("crates").join("demo")).unwrap();
+        let workspace_path = dir.path().join("lele.toml");
+        std::fs::write(
+            &workspace_path,
+            "[workspace]\nmembers = [\"crates/demo\"]\n",
+        )
+        .unwrap();
+        let error = synchronize(&linter.rules, &workspace_path, false).unwrap_err();
+        assert!(matches!(error, Error::MissingCrateConfig(_)));
+        assert!(error.to_string().contains("lele.toml"));
     }
 }

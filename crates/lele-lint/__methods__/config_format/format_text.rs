@@ -127,4 +127,17 @@ mod tests {
         let error = format_text("[lele.project\n").unwrap_err();
         assert!(matches!(error, Error::FormatParse { .. }));
     }
+
+    #[test]
+    fn foreign_table_is_preserved() {
+        let input = concat!(
+            "[workspace]\nmembers = []\n\n",
+            "[verdigris.lint]\nlevel = \"deny\"\n",
+        );
+        let output = format_text(input).unwrap();
+        assert!(output.contains("[verdigris.lint]"));
+        assert!(output.contains("level = \"deny\""));
+        let twice = format_text(&output).unwrap();
+        assert_eq!(twice, output);
+    }
 }

@@ -1,15 +1,37 @@
 use std::path::Path;
 
+use crate::config;
 use crate::traits::Rule;
 use crate::ConfigSync;
 use crate::Error;
 use crate::SyncOutcome;
+use crate::WorkspaceConfig;
 
 pub fn synchronize(
     rules: &[Box<dyn Rule>],
     path: &Path,
     check: bool,
 ) -> Result<SyncOutcome, Error> {
+    match WorkspaceConfig::try_from_path(path) {
+        Ok(workspace) => {
+            let root = path.parent().unwrap_or(Path::new("."));
+            let member_paths = workspace
+                .member_dirs(root)?
+                .into_iter()
+                .map(|dir| dir.join(config::CONFIG_FILENAME))
+                .filter(|member| member.is_file())
+                .collect::<Vec<_>>();
+            return ConfigSync::synchronize_workspace(rules, path, &member_paths, check);
+        }
+        Err(Error::Config(source))
+            if {
+                let message = source.to_string();
+                message.contains("missing field `workspace`")
+                    || message.contains("expected `workspace`")
+            } => {}
+        Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
     let original = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
@@ -52,5 +74,36 @@ mod tests {
         assert_ne!(outcome.missing, Vec::<String>::new());
         assert!(outcome.is_header_added);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "[lele.project]\n");
+    }
+
+    #[test]
+    fn workspace_file_syncs_members_too() {
+        let linter = Linter::default();
+        let dir = tempfile::tempdir().unwrap();
+        let workspace_path = dir.path().join("lele.toml");
+        std::fs::write(
+            &workspace_path,
+            "[workspace]\nmembers = [\"crates/demo\"]\n",
+        )
+        .unwrap();
+        let member_dir = dir.path().join("crates").join("demo");
+        std::fs::create_dir_all(&member_dir).unwrap();
+        let member_path = member_dir.join("lele.toml");
+        std::fs::write(
+            &member_path,
+            "[rules.lint.test_usage]\nlevel = \"deny\"\nreason = \"local baseline\"\n",
+        )
+        .unwrap();
+        let outcome = synchronize(&linter.rules, &workspace_path, false).unwrap();
+        assert!(outcome
+            .missing
+            .iter()
+            .any(|name| name.contains("test_usage")));
+        assert!(std::fs::read_to_string(&member_path)
+            .unwrap()
+            .contains("# LELE"));
+        let rerun = synchronize(&linter.rules, &workspace_path, true).unwrap();
+        assert_eq!(rerun.missing, Vec::<String>::new());
+        assert_eq!(rerun.refreshed, Vec::<String>::new());
     }
 }

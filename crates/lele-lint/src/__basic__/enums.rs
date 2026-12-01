@@ -106,8 +106,14 @@ pub enum RuleGroup {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CanonicalBlock {
+    Workspace,
+    WorkspaceRules,
+    WorkspaceHonesty,
+    WorkspaceLinter,
+    Package,
+    Rules,
+    CrateFacts,
     Project,
     Honesty,
     Local,
-    Rules,
 }

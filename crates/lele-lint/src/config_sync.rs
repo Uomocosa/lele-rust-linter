@@ -22,6 +22,13 @@ impl ConfigSync {
         check: bool,
     ) -> Result<SyncOutcome, Error> {
     }
+    pub fn synchronize_workspace(
+        rules: &[Box<dyn Rule>],
+        workspace_path: &Path,
+        member_paths: &[PathBuf],
+        check: bool,
+    ) -> Result<SyncOutcome, Error> {
+    }
     pub fn render_sync_check(outcome: &SyncOutcome, binary: &str) -> String {}
     pub fn render_config_report(snapshot: &[RuleSnapshot], relaxed: &[RelaxedRule]) -> String {}
 }
@@ -33,7 +40,23 @@ impl ConfigSync {
         original: &str,
     ) -> Result<(String, SyncOutcome), Error> {
     }
+    pub(crate) fn sync_member_text(
+        rules: &[Box<dyn Rule>],
+        original: &str,
+    ) -> Result<(String, SyncOutcome), Error> {
+    }
+    pub(crate) fn sync_workspace_text(
+        rules: &[Box<dyn Rule>],
+        original: &str,
+    ) -> Result<(String, SyncOutcome), Error> {
+    }
     pub(crate) fn ensure_rule_table(
+        doc: &mut toml_edit::DocumentMut,
+        rule: &dyn Rule,
+        outcome: &mut SyncOutcome,
+    ) {
+    }
+    pub(crate) fn ensure_workspace_rule_table(
         doc: &mut toml_edit::DocumentMut,
         rule: &dyn Rule,
         outcome: &mut SyncOutcome,

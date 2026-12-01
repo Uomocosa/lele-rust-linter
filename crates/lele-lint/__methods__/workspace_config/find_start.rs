@@ -13,9 +13,16 @@ pub fn find_start(start: &Path) -> Result<(WorkspaceConfig, PathBuf), Error> {
         if !path.is_file() {
             continue;
         }
-        if let Ok(config) = WorkspaceConfig::try_from_path(&path) {
-            return Ok((config, dir.to_path_buf()));
+        let content = std::fs::read_to_string(&path).map_err(Error::Io)?;
+        let skips = match toml::from_str::<toml::Value>(&content) {
+            Ok(value) => value.get("workspace").is_none(),
+            Err(_) => false,
+        };
+        if skips {
+            continue;
         }
+        let found = WorkspaceConfig::try_from_path(&path)?;
+        return Ok((found, dir.to_path_buf()));
     }
     Err(toml::de::Error::custom(format!(
         "no [workspace] section found in {} or any parent directory",
@@ -62,5 +69,22 @@ mod tests {
             .map(ToString::to_string)
             .unwrap_or_default();
         assert!(source.contains("no [workspace] section found"), "{source}");
+    }
+
+    #[test]
+    fn malformed_workspace_above_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let member = dir.path().join("crates").join("demo");
+        std::fs::create_dir_all(&member).unwrap();
+        std::fs::write(dir.path().join("lele.toml"), "[workspace]\nmembers = [\n").unwrap();
+        assert!(WorkspaceConfig::find_start(&member).is_err());
+    }
+
+    #[test]
+    fn workspace_table_with_bad_field_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("lele.toml"), "[workspace]\nunknown = 1\n").unwrap();
+        let error = WorkspaceConfig::find_start(dir.path()).unwrap_err();
+        assert!(error.to_string().contains("config error"), "{error}");
     }
 }

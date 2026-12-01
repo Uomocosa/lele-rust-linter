@@ -24,10 +24,18 @@ impl ConfigFormat {
         next: usize,
     ) -> Result<usize, Error> {
         match block {
+            CanonicalBlock::Workspace => Ok(ConfigFormat::assign_workspace(doc, next)),
+            CanonicalBlock::WorkspaceRules => ConfigFormat::assign_workspace_rules(doc, next),
+            CanonicalBlock::WorkspaceHonesty => {
+                Ok(ConfigFormat::assign_workspace_honesty(doc, next))
+            }
+            CanonicalBlock::WorkspaceLinter => Ok(ConfigFormat::assign_workspace_linter(doc, next)),
+            CanonicalBlock::Package => Ok(ConfigFormat::assign_named(doc, "package", next)),
+            CanonicalBlock::Rules => ConfigFormat::assign_rules(doc, next),
+            CanonicalBlock::CrateFacts => Ok(ConfigFormat::assign_crate_facts(doc, next)),
             CanonicalBlock::Project => Ok(ConfigFormat::assign_project(doc, next)),
             CanonicalBlock::Honesty => Ok(ConfigFormat::assign_named(doc, "honesty", next)),
             CanonicalBlock::Local => Ok(ConfigFormat::assign_locals(doc, next)),
-            CanonicalBlock::Rules => ConfigFormat::assign_rules(doc, next),
         }
     }
 }
@@ -36,6 +44,16 @@ impl ConfigFormat {
 impl ConfigFormat {
     pub(crate) fn assign_block(table: &mut toml_edit::Table, next: usize) -> usize {}
     pub(crate) fn assign_project(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}
+    pub(crate) fn assign_workspace(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}
+    pub(crate) fn assign_workspace_rules(
+        doc: &mut toml_edit::DocumentMut,
+        next: usize,
+    ) -> Result<usize, Error> {
+    }
+    pub(crate) fn assign_workspace_honesty(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {
+    }
+    pub(crate) fn assign_workspace_linter(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}
+    pub(crate) fn assign_crate_facts(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}
     pub(crate) fn assign_named(doc: &mut toml_edit::DocumentMut, name: &str, next: usize) -> usize {
     }
     pub(crate) fn assign_locals(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}

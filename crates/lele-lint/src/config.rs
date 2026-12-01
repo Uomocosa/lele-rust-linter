@@ -49,6 +49,12 @@ impl Config {
         crate_dir: &Path,
     ) -> Result<(Config, PathBuf), Error> {
     }
+    pub fn resolve_standalone(
+        linter: &Linter,
+        path: &Path,
+        fallback: &Path,
+    ) -> Result<(Config, PathBuf), Error> {
+    }
 }
 
 #[rustfmt::skip]

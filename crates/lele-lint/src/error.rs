@@ -52,7 +52,7 @@ pub enum Error {
     #[error("unsupported workspace member pattern `{pattern}`; only a trailing `/*` is supported")]
     UnsupportedMemberPattern { pattern: String },
 
-    #[error("crate rule `{rule}` uses `workspace = true` but has no `[workspace.rules]` entry")]
+    #[error("crate rule `{rule}` uses `workspace = true` but no workspace provides it")]
     MissingWorkspaceRule { rule: String },
 
     #[error("rustfmt output could not be parsed")]
@@ -60,6 +60,9 @@ pub enum Error {
 
     #[error("rustfmt output lacks a placement answer for a method")]
     RustfmtMissing,
+
+    #[error("lele.toml mixes `[lele]` with crate-level keys; use one shape")]
+    MixedConfigShape,
 
     #[error("lele.toml: no rule `{name}` in namespace `{namespace}`")]
     UnknownRule { namespace: String, name: String },

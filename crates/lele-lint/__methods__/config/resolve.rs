@@ -26,7 +26,7 @@ pub fn resolve(
                 } => {}
             Err(error) => return Err(error),
         }
-        return Config::load_at(path, project_root);
+        return Config::resolve_standalone(linter, path, project_root);
     }
     if let Ok((workspace, _)) = WorkspaceConfig::find_start(project_root) {
         return Config::resolve_for_crate(linter, &workspace, project_root);
@@ -129,6 +129,33 @@ mod tests {
             section.rules["lint"]["test_usage"].level,
             Some(RuleLevel::Deny)
         );
+    }
+
+    #[test]
+    fn explicit_standalone_config_resolves_the_crate_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(
+            &path,
+            "[package]\ninherit_all = false\n\
+             [rules.lint.test_usage]\nlevel = \"deny\"\nreason = \"local baseline\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: dir.path().to_path_buf(),
+            ..Project::default()
+        };
+        let linter = Linter::default();
+        let (config, config_dir) = resolve(&linter, Some(&path), &project).unwrap();
+        assert_eq!(config_dir, dir.path().canonicalize().unwrap());
+        let section = config.as_ref().unwrap();
+        assert_eq!(
+            section.rules["lint"]["test_usage"].level,
+            Some(RuleLevel::Deny)
+        );
+        assert!(Config::is_synthesized_off(
+            &section.rules["lint"]["no_comments"]
+        ));
     }
 
     #[test]

@@ -2,12 +2,14 @@ use std::path::Path;
 
 use crate::Config;
 use crate::Error;
-use crate::LeleToml;
+use crate::Linter;
 
 pub fn try_from_path(path: &Path) -> Result<Config, Error> {
-    let content = std::fs::read_to_string(path).map_err(Error::Io)?;
-    let parsed: LeleToml = toml::from_str(&content)?;
-    Ok(Config(Some(parsed.lele)))
+    let fallback = path
+        .parent()
+        .map_or_else(|| Path::new("").to_path_buf(), std::path::Path::to_path_buf);
+    let (config, _) = Config::resolve_standalone(&Linter::default(), path, &fallback)?;
+    Ok(config)
 }
 
 #[cfg(test)]
@@ -174,5 +176,33 @@ mod tests {
             .unwrap()
             .as_ref()
             .is_some());
+    }
+
+    #[test]
+    fn standalone_crate_file_resolves_against_empty_workspace() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[package]\ninherit_all = true\n",
+        )
+        .unwrap();
+        let config = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap();
+        let section = config.as_ref().unwrap();
+        assert_eq!(
+            section.rules["lint"]["test_usage"].level,
+            Some(crate::RuleLevel::Deny)
+        );
+    }
+
+    #[test]
+    fn mixed_lele_and_crate_keys_are_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[lele.project]\n[package]\ninherit_all = true\n",
+        )
+        .unwrap();
+        let error = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap_err();
+        assert!(matches!(error, Error::MixedConfigShape), "{error:?}");
     }
 }

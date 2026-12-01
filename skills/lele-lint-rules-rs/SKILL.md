@@ -61,7 +61,7 @@ A fix for one rule must not break another. Before saving, check the file against
 - **LELE048 `companion_colocation`**: A type whose only user is one same-crate type lives in that user's file; a companion that gains a second user moves back out. Only files under the listed `folders` are checked, and both files must be inside.
   - Fix: Move a sole-user type into its user's file (companions follow the user's field-mention order; public companions are re-exported from the folder `mod.rs`); split a companion with a second user out to its own file. A `[rules.lint.companion_colocation]` entry (`folders`, `level`, no `mode`) lists the active folders.
 - **LELECORE001 `atomic_file`**: One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds `pub struct Guest`). Files under `__bevy_systems__/` are exempt from method-file inference (a Bevy system file may start with a type's stem).
-  - Fix: Give each extra public item its own file named after it (`pub struct Guest` → `guest.rs`), or rename the file to match its single item; then update the `mod`/`pub use` lines.
+  - Fix: Give each extra public item its own file named after it (`pub struct Guest` → `guest.rs`), or rename the file to match its single item; then update the `mod`/`pub use` lines. Companions of the file's main type may stay when `companion_colocation` is active for the folder.
 - **LELECORE002 `snake_case_files`**: File and folder names are snake_case.
   - Fix: Rename the file or folder to snake_case and update the `mod` line that declares it.
 - **LELECORE003 `method_file_co_location`**: A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`. Files under `__bevy_systems__/` are exempt (a Bevy system file may start with a type's stem).

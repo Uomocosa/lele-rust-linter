@@ -872,23 +872,38 @@ use derive_more::Deref;
 
 use crate::terms;
 
+pub struct Host {
+    shared: terms::Shared,
+    label: Label,
+}
+
 #[derive(Deref)]
-pub struct Host(pub terms::Shared);
+pub struct Label(pub u8);
 
 #[rustfmt::skip]
 impl Host {
-    pub fn shared_value(&self) -> u8 { self.value() }
+    pub fn shared_value(&self) -> u8 { self.shared.value() }
+}
+
+#[rustfmt::skip]
+impl Label {
+    pub fn value(&self) -> u8 { **self }
 }
 
 #[cfg(test)]
 mod tests {
     use super::Host;
+    use super::Label;
     use crate::terms;
 
     #[test]
     fn test_usage() {
-        let host = Host(terms::Shared(1));
+        let host = Host {
+            shared: terms::Shared(1),
+            label: Label(2),
+        };
         assert_eq!(host.shared_value(), 1);
+        assert_eq!(host.label.value(), 2);
     }
 }
 ```
@@ -899,6 +914,7 @@ mod tests {
 pub mod host;
 pub mod other;
 pub mod shared;
+pub use host::Label;
 pub use shared::Shared;
 ```
 
@@ -960,7 +976,7 @@ One public (`pub` or `pub(crate)`) item per file, and the file is named after it
 
 **Why:** A file name tells you exactly what is inside; finding code means finding a file, and every unit gets its own test.
 
-**Fix:** Give each extra public item its own file named after it (`pub struct Guest` → `guest.rs`), or rename the file to match its single item; then update the `mod`/`pub use` lines.
+**Fix:** Give each extra public item its own file named after it (`pub struct Guest` → `guest.rs`), or rename the file to match its single item; then update the `mod`/`pub use` lines. Companions of the file's main type may stay when `companion_colocation` is active for the folder.
 
 **Defers to:** `bevy_folder` (files in `__bevy_systems__/` are not method files (no method-file inference))
 

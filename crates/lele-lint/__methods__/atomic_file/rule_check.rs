@@ -1,4 +1,6 @@
+use crate::common;
 use crate::rules;
+use crate::CompanionGraph;
 use crate::Project;
 use crate::RuleViolation;
 
@@ -6,6 +8,11 @@ pub fn rule_check(_self: &rules::atomic_file::AtomicFile, project: &Project) -> 
     let mut violations = Vec::new();
     let known_stems = rules::atomic_file::AtomicFile::known_type_stems(project);
     let declared = project.collect_declared();
+    let companion_graph = if project.companion_colocation_folders.is_empty() {
+        None
+    } else {
+        Some(CompanionGraph::from(project))
+    };
 
     for (rel_path, file) in &project.parsed_files {
         if project.is_exempt_source_path(rel_path) {
@@ -18,11 +25,20 @@ pub fn rule_check(_self: &rules::atomic_file::AtomicFile, project: &Project) -> 
             &known_stems,
             &declared,
         ));
+        let companions = companion_graph.as_ref().and_then(|graph| {
+            if !project.is_in_rule_folders(&project.companion_colocation_folders, rel_path) {
+                return None;
+            }
+            let stem = rel_path.file_stem().and_then(|stem| stem.to_str())?;
+            let primary = common::SourceFile(file).primary_type_name(stem)?;
+            Some(graph.companions_of(&primary))
+        });
         violations.extend(rules::atomic_file::AtomicFile::check_atomic_file(
             file,
             rel_path,
             project,
             &known_stems,
+            companions.as_ref(),
         ));
     }
 
@@ -278,6 +294,72 @@ mod tests {
                 .iter()
                 .any(|d| d.message.contains("looks like a method file")),
             "expected method-file diagnostic, got {violations:?}"
+        );
+    }
+
+    #[test]
+    fn test_usage_companions_stay_under_active_folders() {
+        let project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![PathBuf::from("src/terms")],
+                ..testing::relative_project()
+            },
+            &[
+                (
+                    "terms/host.rs",
+                    "pub struct Host { helper: Helper }\npub struct Helper(pub u8);\n",
+                ),
+                ("terms/mod.rs", "pub mod host;\n"),
+            ],
+        );
+        let violations = rule_check(&AtomicFile, &project);
+        assert!(
+            !violations
+                .iter()
+                .any(|d| d.message.contains("only one public item per file")),
+            "companions stay, got {violations:?}"
+        );
+    }
+
+    #[test]
+    fn test_usage_colocation_still_fires_without_folders() {
+        let project = testing::parsed_project(
+            testing::relative_project(),
+            &[(
+                "terms/host.rs",
+                "pub struct Host { helper: Helper }\npub struct Helper(pub u8);\n",
+            )],
+        );
+        let violations = rule_check(&AtomicFile, &project);
+        assert!(
+            violations
+                .iter()
+                .any(|d| d.message.contains("move `pub struct Helper`")),
+            "expected atomic diagnostic, got {violations:?}"
+        );
+    }
+
+    #[test]
+    fn test_usage_shared_extra_still_fires_under_active_folders() {
+        let project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![PathBuf::from("src/terms")],
+                ..testing::relative_project()
+            },
+            &[
+                (
+                    "terms/host.rs",
+                    "pub struct Host { helper: Helper }\npub struct Helper(pub u8);\n",
+                ),
+                ("terms/other.rs", "pub struct Other { helper: Helper }\n"),
+            ],
+        );
+        let violations = rule_check(&AtomicFile, &project);
+        assert!(
+            violations
+                .iter()
+                .any(|d| d.message.contains("move `pub struct Helper`")),
+            "expected atomic diagnostic, got {violations:?}"
         );
     }
 }

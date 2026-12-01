@@ -18,12 +18,7 @@ pub fn ensure_rule_table(
         return;
     };
     let code = rule.code();
-    let locked = rule.is_locked();
-    let head = if locked {
-        format!("# {code} · locked · ")
-    } else {
-        format!("# {code} · ")
-    };
+    let head = format!("# {code} · ");
     let max_summary = 119usize.saturating_sub(head.chars().count()).min(100);
     let summary = ConfigSync::first_sentence(rule.doc().summary, max_summary);
     let comment = format!("{head}{summary}");

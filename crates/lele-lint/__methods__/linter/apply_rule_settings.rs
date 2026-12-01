@@ -44,12 +44,6 @@ pub fn apply_rule_settings(
                 continue;
             }
             if matches!(table.level, Some(RuleLevel::Off)) {
-                if rule.is_locked() {
-                    return Err(Error::LockedRuleTurnedOff {
-                        name: name.clone(),
-                        code: rule.code().to_owned(),
-                    });
-                }
                 let has_reason = table
                     .reason
                     .as_ref()
@@ -203,14 +197,23 @@ mod tests {
     }
 
     #[test]
-    fn off_on_locked_rule_is_rejected() {
+    fn off_on_lelecore_rule_succeeds_with_reason() {
         let mut linter = Linter::default();
+        let before = linter.rules.len();
         let section: LeleSection = toml::from_str(
             "[rules.lint.no_comments]\nlevel = \"off\"\nreason = \"want comments\"\n",
         )
         .unwrap();
-        let error = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap_err();
-        assert!(matches!(error, Error::LockedRuleTurnedOff { .. }));
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        assert_eq!(relaxed.len(), 1);
+        let RelaxedRule::Off { name, code, reason } = &relaxed[0] else {
+            panic!("expected an Off entry");
+        };
+        assert_eq!(name, "no_comments");
+        assert_eq!(code, "LELECORE015");
+        assert_eq!(reason, "want comments");
+        assert_eq!(linter.rules.len(), before - 1);
+        assert!(linter.rules.iter().all(|rule| rule.name() != "no_comments"));
     }
 
     #[test]

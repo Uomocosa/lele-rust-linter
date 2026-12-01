@@ -20,9 +20,6 @@ pub trait Rule {
             "local"
         }
     }
-    fn is_locked(&self) -> bool {
-        self.code().starts_with("LELECORE")
-    }
 }
 
 // no test_usage necessary

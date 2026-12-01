@@ -9,7 +9,6 @@ pub fn collect_snapshot(linter: &Linter) -> Vec<RuleSnapshot> {
             name: rule.name().to_owned(),
             code: rule.code().to_owned(),
             namespace: rule.namespace().to_owned(),
-            is_locked: rule.is_locked(),
         })
         .collect()
 }

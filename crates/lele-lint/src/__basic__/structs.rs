@@ -184,7 +184,6 @@ pub struct RuleSnapshot {
     pub name: String,
     pub code: String,
     pub namespace: String,
-    pub is_locked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -206,7 +205,6 @@ pub struct ConfigReportRow {
     pub code: String,
     pub name: String,
     pub namespace: String,
-    pub locked: String,
     pub level: String,
     pub exempts: String,
     pub reason: String,

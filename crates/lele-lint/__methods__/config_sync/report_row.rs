@@ -25,11 +25,6 @@ pub fn report_row(entry: &RuleSnapshot, relaxed: &[RelaxedRule]) -> ConfigReport
         code: entry.code.clone(),
         name: entry.name.clone(),
         namespace: entry.namespace.clone(),
-        locked: if entry.is_locked {
-            String::from("locked")
-        } else {
-            String::new()
-        },
         level: String::from(level),
         exempts: exempt_reasons.len().to_string(),
         reason: String::from(reason),
@@ -48,11 +43,9 @@ mod tests {
             name: String::from("domain_import"),
             code: String::from("LELE016"),
             namespace: String::from("lint"),
-            is_locked: false,
         };
         let row = report_row(&entry, &[]);
         assert_eq!(row.code, "LELE016");
-        assert_eq!(row.locked, "");
         assert_eq!(row.level, "deny");
         assert_eq!(row.exempts, "0");
         assert_eq!(row.reason, "");

@@ -9,6 +9,7 @@ pub(crate) mod constructor_no_skip;
 pub(crate) mod container_placement;
 pub(crate) mod conversion_is_from;
 pub(crate) mod delegate_macro;
+pub(crate) mod dependency_allowlist;
 pub(crate) mod docs;
 pub(crate) mod domain_import;
 pub mod dunder_module_name;

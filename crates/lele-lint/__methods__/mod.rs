@@ -16,6 +16,7 @@ pub mod conversion_is_from;
 pub mod crate_path_visitor;
 pub mod declared_type;
 pub mod delegate_macro;
+pub mod dependency_allowlist;
 pub mod docs;
 pub mod domain_import;
 pub mod dunder_module_name;

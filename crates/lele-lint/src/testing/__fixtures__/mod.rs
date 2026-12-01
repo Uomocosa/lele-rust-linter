@@ -35,3 +35,5 @@ pub(crate) mod violation_lines;
 pub(crate) mod violation_messages;
 pub(crate) mod workspace_project;
 pub(crate) mod write_source_file;
+pub(crate) mod write_workspace_member;
+pub(crate) mod write_workspace_root;

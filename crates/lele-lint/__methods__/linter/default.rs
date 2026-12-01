@@ -55,6 +55,7 @@ pub fn default() -> Linter {
     rules::flat_dir::FlatDir::register(&mut rules);
     rules::no_tests::NoTests::register(&mut rules);
     rules::docs::Docs::register(&mut rules);
+    rules::dependency_allowlist::DependencyAllowlist::register(&mut rules);
     Linter {
         rules,
         error_format: ErrorFormat::Clippy,

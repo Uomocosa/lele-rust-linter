@@ -5718,8 +5718,85 @@ pub use guest::Guest;
 
 ## Crate config
 
+- [LELE047 `dependency_allowlist`](#lele047-dependency_allowlist): `Cargo.toml` workspace dependencies are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member.
 - [LELECORE012 `clippy_config_cargo`](#lelecore012-clippy_config_cargo): `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace).
 - [LELECORE013 `clippy_config_clippy`](#lelecore013-clippy_config_clippy): `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.
+
+### LELE047 `dependency_allowlist`
+
+`Cargo.toml` workspace dependencies are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member.
+
+**Why:** A crate's workspace dependencies are its reviewed external surface; `depends_on` is the declared list, so an unlisted path dependency is either a missing declaration or a dependency that should not exist.
+
+**Fix:** Add the missing member to `[package] depends_on` in the crate's `lele.toml` (its package name or its directory name), or drop the `Cargo.toml` dependency; remove `depends_on` names that match no workspace member. A `[rules.lint.dependency_allowlist]` entry (`level`, no `mode`/`folders`) turns the check on.
+
+**Bad** (reports LELE047):
+
+`Cargo.toml`
+
+```toml
+[package]
+name = "example"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+vocabulary = { path = "vendor/vocabulary" }
+```
+
+`lele.toml`
+
+```toml
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.dependency_allowlist]
+level = "deny"
+```
+
+**Good:**
+
+`lele.toml`
+
+```toml
+[package]
+inherit_all = true
+depends_on = []
+
+[rules.lint.dependency_allowlist]
+level = "deny"
+```
+
+`src/lib.rs`
+
+```rust
+pub mod terms;
+```
+
+`src/terms/mod.rs`
+
+```rust
+#[path = "__basic__/mod.rs"]
+mod basic;
+
+pub use basic::newtypes::Amount;
+```
+
+`src/terms/__basic__/mod.rs`
+
+```rust
+pub mod newtypes;
+```
+
+`src/terms/__basic__/newtypes.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Deref)]
+pub struct Amount(pub u32);
+```
 
 ### LELECORE012 `clippy_config_cargo`
 

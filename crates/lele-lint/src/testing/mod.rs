@@ -40,6 +40,8 @@ pub(crate) use fixtures::violation_lines::violation_lines;
 pub(crate) use fixtures::violation_messages::violation_messages;
 pub(crate) use fixtures::workspace_project::workspace_project;
 pub(crate) use fixtures::write_source_file::write_source_file;
+pub(crate) use fixtures::write_workspace_member::write_workspace_member;
+pub(crate) use fixtures::write_workspace_root::write_workspace_root;
 pub(crate) use queries::atomic_delegates_inline_violations::atomic_delegates_inline_violations;
 pub(crate) use queries::atomic_delegates_violations::atomic_delegates_violations;
 pub(crate) use queries::collect_reexport_suggestions::collect_reexport_suggestions;

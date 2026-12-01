@@ -23,6 +23,11 @@ pub fn apply_rule_knobs(project: &mut Project, config: &Config) -> Result<(), Er
     if let Some(table) = tables.get("docs") {
         project.docs_folders.clone_from(&table.folders);
     }
+    if let Some(table) = tables.get("companion_colocation") {
+        project
+            .companion_colocation_folders
+            .clone_from(&table.folders);
+    }
     Ok(())
 }
 
@@ -39,7 +44,8 @@ mod tests {
         let section: LeleSection = toml::from_str(
             "[rules.lint.test_usage]\nmode = \"branching-only\"\nfolders = [\"src/logic\"]\n\
              [rules.lint.no_tests]\nfolders = [\"src/terms\"]\n\
-             [rules.lint.docs]\nfolders = [\"src/logic\"]\n",
+             [rules.lint.docs]\nfolders = [\"src/logic\"]\n\
+             [rules.lint.companion_colocation]\nfolders = [\"src/terms\"]\n",
         )
         .unwrap();
         let mut project = Project::default();
@@ -56,6 +62,10 @@ mod tests {
         assert_eq!(
             project.docs_folders,
             vec![std::path::PathBuf::from("src/logic")]
+        );
+        assert_eq!(
+            project.companion_colocation_folders,
+            vec![std::path::PathBuf::from("src/terms")]
         );
     }
 
@@ -78,6 +88,11 @@ mod tests {
             project.docs_folders.is_empty(),
             "{}",
             project.docs_folders.len()
+        );
+        assert!(
+            project.companion_colocation_folders.is_empty(),
+            "{}",
+            project.companion_colocation_folders.len()
         );
     }
 

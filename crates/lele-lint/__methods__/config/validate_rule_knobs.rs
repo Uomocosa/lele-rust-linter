@@ -19,7 +19,7 @@ pub fn validate_rule_knobs(section: &LeleSection) -> Result<(), Error> {
             }
             continue;
         }
-        if name == "no_tests" || name == "docs" {
+        if name == "no_tests" || name == "docs" || name == "companion_colocation" {
             if table.mode.is_some() {
                 return Err(Error::BadRuleSetting {
                     rule: format!("lint.{name}"),
@@ -32,7 +32,7 @@ pub fn validate_rule_knobs(section: &LeleSection) -> Result<(), Error> {
             return Err(Error::BadRuleSetting {
                 rule: format!("lint.{name}"),
                 message: String::from(
-                    "only `test_usage`, `no_tests` and `docs` take `mode`/`folders`",
+                    "only `test_usage`, `no_tests`, `docs` and `companion_colocation` take `mode`/`folders`",
                 ),
             });
         }
@@ -83,6 +83,23 @@ mod tests {
     fn test_usage_mode_on_no_tests_is_rejected() {
         let section: LeleSection =
             toml::from_str("[rules.lint.no_tests]\nmode = \"branching-only\"\n").unwrap();
+        let error = validate_rule_knobs(&section).unwrap_err();
+        assert!(matches!(error, Error::BadRuleSetting { .. }));
+    }
+
+    #[test]
+    fn test_usage_folders_on_companion_colocation_are_allowed() {
+        let section: LeleSection =
+            toml::from_str("[rules.lint.companion_colocation]\nfolders = [\"src/terms\"]\n")
+                .unwrap();
+        assert!(validate_rule_knobs(&section).is_ok());
+    }
+
+    #[test]
+    fn test_usage_mode_on_companion_colocation_is_rejected() {
+        let section: LeleSection =
+            toml::from_str("[rules.lint.companion_colocation]\nmode = \"branching-only\"\n")
+                .unwrap();
         let error = validate_rule_knobs(&section).unwrap_err();
         assert!(matches!(error, Error::BadRuleSetting { .. }));
     }

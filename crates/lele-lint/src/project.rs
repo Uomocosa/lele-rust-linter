@@ -59,6 +59,7 @@ pub struct Project {
     pub test_usage_folders: Vec<PathBuf>,
     pub no_tests_folders: Vec<PathBuf>,
     pub docs_folders: Vec<PathBuf>,
+    pub companion_colocation_folders: Vec<PathBuf>,
     pub parse_failures: Vec<ParseFailure>,
     pub rustfmt_one_liners: BTreeMap<RustfmtKey, bool>,
 }

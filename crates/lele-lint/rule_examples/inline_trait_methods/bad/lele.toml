@@ -1,4 +1,10 @@
-[[lele.project.inline_trait_methods]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[inline_trait_methods]]
 trait = "bevy::app::Plugin"
 methods = ["build"]
 reason = "the framework reads build in the impl"

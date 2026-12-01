@@ -552,7 +552,13 @@ A `[[lele.project.flat_dir]]` dir holds only files, no subdirectories.
 `lele.toml`
 
 ```toml
-[[lele.project.flat_dir]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[flat_dir]]
 path = "src/flat"
 reason = "one file per item"
 ```
@@ -631,7 +637,13 @@ mod tests {
 `lele.toml`
 
 ```toml
-[[lele.project.flat_dir]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[flat_dir]]
 path = "src/flat"
 reason = "one file per item"
 ```
@@ -1939,7 +1951,13 @@ A trait method listed in `[[lele.project.inline_trait_methods]]` (trait path plu
 `lele.toml`
 
 ```toml
-[[lele.project.inline_trait_methods]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[inline_trait_methods]]
 trait = "bevy::app::Plugin"
 methods = ["build"]
 reason = "the framework reads build in the impl"
@@ -1977,7 +1995,13 @@ impl bevy::app::Plugin for StarboardPlugin {
 `lele.toml`
 
 ```toml
-[[lele.project.inline_trait_methods]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[inline_trait_methods]]
 trait = "bevy::app::Plugin"
 methods = ["build"]
 reason = "the framework reads build in the impl"
@@ -3531,7 +3555,13 @@ A `[[lele.project.boundary]]` folder may not use any path from its `cannot_use` 
 `lele.toml`
 
 ```toml
-[[lele.project.boundary]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[boundary]]
 name = "session is pure"
 why = "no io"
 folders = ["src/session"]
@@ -3595,7 +3625,13 @@ impl Ui {
 `lele.toml`
 
 ```toml
-[[lele.project.boundary]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[boundary]]
 name = "session is pure"
 why = "no io"
 folders = ["src/session"]
@@ -3921,9 +3957,15 @@ pub struct Rooms(pub Vec<String>);
 `lele.toml`
 
 ```toml
-[lele.rules.lint.no_collection_newtype]
+[package]
 
-[[lele.rules.lint.no_collection_newtype.exempt]]
+inherit_all = true
+
+depends_on = []
+
+[rules.lint.no_collection_newtype]
+
+[[rules.lint.no_collection_newtype.exempt]]
 type = "Deck"
 file = "src/lobby/deck.rs"
 reason = "at most 52 cards"
@@ -5330,7 +5372,13 @@ pub use guest::Guest;
 `lele.toml`
 
 ```toml
-[[lele.rules.lint.no_allow_attributes.exempt]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[rules.lint.no_allow_attributes.exempt]]
 allow = "clippy::needless_pass_by_value"
 file = "src/guest.rs"
 reason = "example: the signature is fixed by a trait in another crate"

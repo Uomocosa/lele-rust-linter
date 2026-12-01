@@ -1,6 +1,12 @@
-[lele.rules.lint.no_collection_newtype]
+[package]
 
-[[lele.rules.lint.no_collection_newtype.exempt]]
+inherit_all = true
+
+depends_on = []
+
+[rules.lint.no_collection_newtype]
+
+[[rules.lint.no_collection_newtype.exempt]]
 type = "Deck"
 file = "src/lobby/deck.rs"
 reason = "at most 52 cards"

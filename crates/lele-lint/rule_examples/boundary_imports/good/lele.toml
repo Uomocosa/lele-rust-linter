@@ -1,4 +1,10 @@
-[[lele.project.boundary]]
+[package]
+
+inherit_all = true
+
+depends_on = []
+
+[[boundary]]
 name = "session is pure"
 why = "no io"
 folders = ["src/session"]

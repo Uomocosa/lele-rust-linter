@@ -1,1 +1,5 @@
-[lele.project]
+[package]
+
+inherit_all = true
+
+depends_on = []

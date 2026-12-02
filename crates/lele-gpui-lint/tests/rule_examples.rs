@@ -98,6 +98,123 @@ fn check_rule(rule: &dyn Rule) -> Result<Vec<String>, Box<dyn std::error::Error>
     Ok(problems)
 }
 
+const CROSS_RULE_ALLOW: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cross_rule_allow.toml");
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CrossRuleAllowFile {
+    #[serde(default)]
+    allow: Vec<CrossRuleAllowEntry>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CrossRuleAllowEntry {
+    example_of: String,
+    flagged_by: String,
+    reason: String,
+}
+
+fn cross_rule_allow_entries() -> Result<Vec<CrossRuleAllowEntry>, Box<dyn std::error::Error>> {
+    let text = std::fs::read_to_string(CROSS_RULE_ALLOW)?;
+    let file: CrossRuleAllowFile = toml::from_str(&text)?;
+    Ok(file.allow)
+}
+
+fn cross_rule_allow_problems(
+    allow: &[CrossRuleAllowEntry],
+    rules: &[Box<dyn Rule>],
+) -> Vec<String> {
+    let known = |code: &str| rules.iter().any(|rule| rule.code() == code);
+    let mut problems = Vec::new();
+    let mut seen = BTreeSet::new();
+    for entry in allow {
+        if !known(&entry.example_of) {
+            problems.push(format!(
+                "allowlist: unknown example_of `{}`",
+                entry.example_of
+            ));
+        }
+        if !known(&entry.flagged_by) {
+            problems.push(format!(
+                "allowlist: unknown flagged_by `{}`",
+                entry.flagged_by
+            ));
+        }
+        if entry.reason.trim().is_empty() {
+            problems.push(format!(
+                "allowlist: {} flagged by {} needs a reason",
+                entry.example_of, entry.flagged_by
+            ));
+        }
+        if !seen.insert((&entry.example_of, &entry.flagged_by)) {
+            problems.push(format!(
+                "allowlist: duplicate {} flagged by {}",
+                entry.example_of, entry.flagged_by
+            ));
+        }
+    }
+    problems
+}
+
+fn cross_rule_problems(
+    example_code: &str,
+    findings: &[String],
+    allow: &[CrossRuleAllowEntry],
+    rules: &[Box<dyn Rule>],
+) -> Vec<String> {
+    let mut used = vec![false; allow.len()];
+    let mut problems = Vec::new();
+    let example_name = rules
+        .iter()
+        .find(|rule| rule.code() == example_code)
+        .map_or(example_code, |rule| rule.name());
+    for finding in findings {
+        let Some((code, rest)) = finding.split_once(' ') else {
+            problems.push(format!("unparseable finding: {finding}"));
+            continue;
+        };
+        let Some((at, message)) = rest.split_once(' ') else {
+            problems.push(format!("unparseable finding: {finding}"));
+            continue;
+        };
+        let Some(flagged) = rules.iter().find(|rule| rule.code() == code) else {
+            problems.push(format!("unknown finding code `{code}`: {finding}"));
+            continue;
+        };
+        let matching: Vec<usize> = allow
+            .iter()
+            .enumerate()
+            .filter(|(_, entry)| {
+                entry.example_of == example_code && entry.flagged_by == flagged.code()
+            })
+            .map(|(index, _)| index)
+            .collect();
+        let suppressed = !matching.is_empty();
+        for index in matching {
+            if let Some(slot) = used.get_mut(index) {
+                *slot = true;
+            }
+        }
+        if !suppressed {
+            problems.push(format!(
+                "good example of {example_code} ({example_name}) is flagged by {} ({}): {at} {message}",
+                flagged.code(),
+                flagged.name()
+            ));
+        }
+    }
+    for (entry, is_used) in allow.iter().zip(used) {
+        if !is_used {
+            problems.push(format!(
+                "stale allowlist entry: example_of={} flagged_by={} matches no finding; remove it",
+                entry.example_of, entry.flagged_by
+            ));
+        }
+    }
+    problems
+}
+
 /// Every rule's bad example triggers its own code and its good example lints clean.
 #[test]
 fn every_rule_example_is_correct() -> Result<(), Box<dyn std::error::Error>> {
@@ -110,6 +227,62 @@ fn every_rule_example_is_correct() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
     Err(problems.join("\n").into())
+}
+
+/// Every rule's GOOD example is linted with every rule of this linter enabled:
+/// a finding from any rule is a cross-rule conflict unless explicitly allowlisted.
+#[test]
+fn good_examples_have_no_cross_rule_conflicts() -> Result<(), Box<dyn std::error::Error>> {
+    let linter = GpuiLinter::default();
+    let allow = cross_rule_allow_entries()?;
+    let mut problems = cross_rule_allow_problems(&allow, &linter.rules);
+    for rule in &linter.rules {
+        let findings = lint(rule.doc().good)?;
+        problems.extend(cross_rule_problems(
+            rule.code(),
+            &findings,
+            &allow,
+            &linter.rules,
+        ));
+    }
+    problems.sort();
+    problems.dedup();
+    if problems.is_empty() {
+        return Ok(());
+    }
+    Err(problems.join("\n").into())
+}
+
+#[test]
+fn cross_rule_allowlist_suppresses_and_detects_stale_entries() {
+    let linter = GpuiLinter::default();
+    let rules = &linter.rules;
+    let example_code = rules.first().expect("rules exist").code().to_owned();
+    let flagged_code = rules.get(1).expect("two rules exist").code().to_owned();
+    let entry = CrossRuleAllowEntry {
+        example_of: example_code.clone(),
+        flagged_by: flagged_code.clone(),
+        reason: String::from("synthetic probe entry"),
+    };
+    let finding = vec![format!("{flagged_code} src/x.rs:3 synthetic finding")];
+    let suppressed =
+        cross_rule_problems(&example_code, &finding, std::slice::from_ref(&entry), rules);
+    assert!(suppressed.is_empty(), "{suppressed:?}");
+    let conflict = cross_rule_problems(&example_code, &finding, &[], rules);
+    assert!(
+        conflict.iter().any(|problem| problem
+            .starts_with(&format!("good example of {example_code} ("))
+            && problem.contains(&format!("is flagged by {flagged_code} ("))
+            && problem.contains("synthetic finding")),
+        "{conflict:?}"
+    );
+    let stale = cross_rule_problems(&example_code, &[], std::slice::from_ref(&entry), rules);
+    assert!(
+        stale
+            .iter()
+            .any(|problem| problem.starts_with("stale allowlist entry")),
+        "{stale:?}"
+    );
 }
 
 /// Every rule file is registered in `GpuiLinter`, and codes are unique.

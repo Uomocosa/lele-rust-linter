@@ -1,0 +1,7 @@
+# Cross-rule conflicts observed when a rule's GOOD example is linted with every rule enabled.
+# example_of  = code of the rule whose good example was linted (e.g. "LELEBEVY001")
+# flagged_by  = code of the rule that reported a finding on it (e.g. "LELEBEVY002")
+# reason      = why this is not a real conflict; a real one starts with "REAL CONFLICT: "
+# An entry that matches no finding is a stale entry and fails the test.
+
+allow = []

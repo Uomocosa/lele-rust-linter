@@ -18,7 +18,7 @@ impl NoCrossDomainReexport {
         category: Category::Imports,
         summary: "A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.",
         why: "Each domain's `mod.rs` then describes only that domain, and the crate's public surface is in one file.",
-        fix: "Delete the `pub use` of another domain's item from this `mod.rs` and add it to `lib.rs` instead. A `[[lele.project.prelude]]` entry (`path`, `reason`) allows exactly that dir's `mod.rs` to hold only `pub use` lines.",
+        fix: "Delete the `pub use` of another domain's item from this `mod.rs` and add it to `lib.rs` instead. A `[[prelude]]` entry (`path`, `reason`) allows exactly that dir's `mod.rs` to hold only `pub use` lines.",
         bad: rule_examples!("no_cross_domain_reexport/bad"),
         good: rule_examples!("no_cross_domain_reexport/good"),
     };

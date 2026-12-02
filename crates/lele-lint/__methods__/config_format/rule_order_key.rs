@@ -27,15 +27,15 @@ mod tests {
         table
             .decor_mut()
             .set_prefix("\n# LELEBEVYTEST001 · Bevy test rules.\n");
-        let key = rule_order_key("lele.rules.bevy.some_rule", &table).unwrap();
+        let key = rule_order_key("rules.bevy.some_rule", &table).unwrap();
         assert_eq!(key.group, RuleGroup::BevyTest);
         assert_eq!(key.number, 1);
         assert_eq!(key.code, "LELEBEVYTEST001");
 
         let plain = toml_edit::Table::new();
         assert!(matches!(
-            rule_order_key("lele.rules.lint.some_rule", &plain),
-            Err(Error::MissingRuleCodeComment { table }) if table == "lele.rules.lint.some_rule"
+            rule_order_key("rules.lint.some_rule", &plain),
+            Err(Error::MissingRuleCodeComment { table }) if table == "rules.lint.some_rule"
         ));
     }
 }

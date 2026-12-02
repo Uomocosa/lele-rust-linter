@@ -13,18 +13,14 @@ pub fn config_violations(project: &Project) -> Vec<RuleViolation> {
             violations.push(RuleViolation::from_file(
                 config_path.clone(),
                 code,
-                format!(
-                    "[[lele.project.inline_trait_methods]] entry for `{trait_path}` has no reason"
-                ),
+                format!("[[inline_trait_methods]] entry for `{trait_path}` has no reason"),
             ));
         }
         if entry.methods.is_empty() {
             violations.push(RuleViolation::from_file(
                 config_path.clone(),
                 code,
-                format!(
-                    "[[lele.project.inline_trait_methods]] entry for `{trait_path}` lists no methods"
-                ),
+                format!("[[inline_trait_methods]] entry for `{trait_path}` lists no methods"),
             ));
         }
         for (index, method) in entry.methods.iter().enumerate() {
@@ -37,7 +33,9 @@ pub fn config_violations(project: &Project) -> Vec<RuleViolation> {
                 violations.push(RuleViolation::from_file(
                     config_path.clone(),
                     code,
-                    format!("[[lele.project.inline_trait_methods]] entry for `{trait_path}` lists `{method}` twice"),
+                    format!(
+                        "[[inline_trait_methods]] entry for `{trait_path}` lists `{method}` twice"
+                    ),
                 ));
             }
         }

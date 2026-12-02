@@ -4,7 +4,7 @@ use crate::RuleRelation;
 pub fn rule_relations(_self: &rules::atomic_delegates::AtomicDelegates) -> &'static [RuleRelation] {
     &[RuleRelation {
         defers_to: "inline_trait_methods",
-        context: "methods listed in `[[lele.project.inline_trait_methods]]` stay inline instead of delegated",
+        context: "methods listed in `[[inline_trait_methods]]` stay inline instead of delegated",
     }]
 }
 

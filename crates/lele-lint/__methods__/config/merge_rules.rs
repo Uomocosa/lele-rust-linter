@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
+use crate::CrateLintConfig;
 use crate::CrateToml;
 use crate::Error;
-use crate::LeleSection;
 use crate::ProjectSection;
 use crate::RuleLevel;
 use crate::RuleTable;
@@ -13,7 +13,7 @@ pub fn merge_rules(
     workspace: &WorkspaceSection,
     crate_file: &CrateToml,
     names: &BTreeSet<String>,
-) -> Result<LeleSection, Error> {
+) -> Result<CrateLintConfig, Error> {
     let namespaces = names
         .iter()
         .filter_map(|qualified| qualified.split_once('.').map(|(namespace, _)| namespace))
@@ -114,7 +114,7 @@ pub fn merge_rules(
         layout: crate_file.layout.clone(),
         ..ProjectSection::default()
     };
-    Ok(LeleSection { project, rules })
+    Ok(CrateLintConfig { project, rules })
 }
 
 #[cfg(test)]
@@ -136,7 +136,7 @@ mod tests {
         .unwrap();
         let crate_file: CrateToml =
             toml::from_str("[rules.lint.test_usage]\nworkspace = true\n").unwrap();
-        let section = merge_rules(
+        let config = merge_rules(
             &workspace,
             &crate_file,
             &BTreeSet::from([
@@ -145,7 +145,7 @@ mod tests {
             ]),
         )
         .unwrap();
-        let table = &section.rules["lint"]["test_usage"];
+        let table = &config.rules["lint"]["test_usage"];
         assert_eq!(table.level, Some(RuleLevel::Deny));
         assert_eq!(table.reason.as_deref(), Some("workspace baseline"));
         assert!(!Config::is_synthesized_off(table));
@@ -161,7 +161,7 @@ mod tests {
             "[rules.lint.test_usage]\nworkspace = true\nlevel = \"off\"\nreason = \"local choice\"\n",
         )
         .unwrap();
-        let section = merge_rules(
+        let config = merge_rules(
             &workspace,
             &crate_file,
             &BTreeSet::from([
@@ -170,7 +170,7 @@ mod tests {
             ]),
         )
         .unwrap();
-        let table = &section.rules["lint"]["test_usage"];
+        let table = &config.rules["lint"]["test_usage"];
         assert_eq!(table.level, Some(RuleLevel::Off));
         assert_eq!(table.reason.as_deref(), Some("local choice"));
     }
@@ -183,7 +183,7 @@ mod tests {
              [[rules.lint.test_usage.exempt]]\npath = \"src/generated\"\nreason = \"generated\"\n",
         )
         .unwrap();
-        let section = merge_rules(
+        let config = merge_rules(
             &workspace,
             &crate_file,
             &BTreeSet::from([
@@ -192,7 +192,7 @@ mod tests {
             ]),
         )
         .unwrap();
-        let table = &section.rules["lint"]["test_usage"];
+        let table = &config.rules["lint"]["test_usage"];
         assert_eq!(table.level, Some(RuleLevel::Off));
         assert_eq!(table.exempt.len(), 1);
     }
@@ -204,7 +204,7 @@ mod tests {
         )
         .unwrap();
         let crate_file: CrateToml = CrateToml::default();
-        let section = merge_rules(
+        let config = merge_rules(
             &workspace,
             &crate_file,
             &BTreeSet::from([
@@ -213,7 +213,7 @@ mod tests {
             ]),
         )
         .unwrap();
-        let table = &section.rules["lint"]["no_comments"];
+        let table = &config.rules["lint"]["no_comments"];
         assert_eq!(table.level, Some(RuleLevel::Off));
         assert!(Config::is_synthesized_off(table));
         assert!(table.reason.is_none());
@@ -267,7 +267,7 @@ mod tests {
              [rules.bevy.bevy_ui]\nlevel = \"off\"\nreason = \"no ui\"\n",
         )
         .unwrap();
-        let section = merge_rules(
+        let config = merge_rules(
             &workspace,
             &crate_file,
             &BTreeSet::from([
@@ -276,9 +276,9 @@ mod tests {
             ]),
         )
         .unwrap();
-        assert!(!section.rules.contains_key("verdigris"));
-        assert!(!section.rules.contains_key("bevy"));
-        assert!(!section.rules.contains_key("lint.test_usage"));
+        assert!(!config.rules.contains_key("verdigris"));
+        assert!(!config.rules.contains_key("bevy"));
+        assert!(!config.rules.contains_key("lint.test_usage"));
     }
 
     #[test]
@@ -289,7 +289,7 @@ mod tests {
         .unwrap();
         let crate_file: CrateToml =
             toml::from_str("[rules.bevy.bevy_ui]\nworkspace = true\n").unwrap();
-        let section = merge_rules(
+        let config = merge_rules(
             &workspace,
             &crate_file,
             &BTreeSet::from([
@@ -298,7 +298,7 @@ mod tests {
             ]),
         )
         .unwrap();
-        let table = &section.rules["bevy"]["bevy_ui"];
+        let table = &config.rules["bevy"]["bevy_ui"];
         assert_eq!(table.level, Some(RuleLevel::Deny));
         assert_eq!(table.reason.as_deref(), Some("workspace baseline"));
         assert!(!Config::is_synthesized_off(table));
@@ -312,7 +312,7 @@ mod tests {
              [layout]\nroots = [\"src\"]\n",
         )
         .unwrap();
-        let section = merge_rules(
+        let config = merge_rules(
             &WorkspaceSection::default(),
             &crate_file,
             &BTreeSet::from([
@@ -321,8 +321,8 @@ mod tests {
             ]),
         )
         .unwrap();
-        assert_eq!(section.project.boundary.len(), 1);
-        assert_eq!(section.project.flat_dir.len(), 1);
-        assert_eq!(section.project.layout.roots.len(), 1);
+        assert_eq!(config.project.boundary.len(), 1);
+        assert_eq!(config.project.flat_dir.len(), 1);
+        assert_eq!(config.project.layout.roots.len(), 1);
     }
 }

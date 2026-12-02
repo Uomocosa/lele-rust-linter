@@ -7,10 +7,10 @@ use serde::Deserialize;
 
 use derive_more::Deref;
 
+use crate::CrateLintConfig;
 use crate::CrateToml;
 use crate::DunderPath;
 use crate::Error;
-use crate::LeleSection;
 use crate::Linter;
 use crate::Project;
 use crate::RuleTable;
@@ -21,7 +21,7 @@ use crate::WorkspaceToml;
 pub const CONFIG_FILENAME: &str = "lele.toml";
 
 #[derive(Deserialize, Debug, Default, Deref)]
-pub struct Config(pub Option<LeleSection>);
+pub struct Config(pub Option<CrateLintConfig>);
 
 #[atomic_delegates]
 impl TryFrom<&Path> for Config {
@@ -68,9 +68,9 @@ impl Config {
         workspace: &WorkspaceSection,
         crate_file: &CrateToml,
         names: &BTreeSet<String>,
-    ) -> Result<LeleSection, Error> {
+    ) -> Result<CrateLintConfig, Error> {
     }
-    pub(crate) fn validate_rule_knobs(section: &LeleSection) -> Result<(), Error> {}
+    pub(crate) fn validate_rule_knobs(config: &CrateLintConfig) -> Result<(), Error> {}
 }
 
 // no test_usage necessary

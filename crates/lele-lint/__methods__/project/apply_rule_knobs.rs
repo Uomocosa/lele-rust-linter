@@ -4,11 +4,11 @@ use crate::Project;
 use crate::TestUsageMode;
 
 pub fn apply_rule_knobs(project: &mut Project, config: &Config) -> Result<(), Error> {
-    let Some(section) = config.as_ref() else {
+    let Some(config) = config.as_ref() else {
         return Ok(());
     };
-    Config::validate_rule_knobs(section)?;
-    let Some(tables) = section.rules.get("lint") else {
+    Config::validate_rule_knobs(config)?;
+    let Some(tables) = config.rules.get("lint") else {
         return Ok(());
     };
     if let Some(table) = tables.get("test_usage") {
@@ -35,13 +35,13 @@ pub fn apply_rule_knobs(project: &mut Project, config: &Config) -> Result<(), Er
 mod tests {
     use super::apply_rule_knobs;
     use crate::Config;
-    use crate::LeleSection;
+    use crate::CrateLintConfig;
     use crate::Project;
     use crate::TestUsageMode;
 
     #[test]
     fn test_usage() {
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[rules.lint.test_usage]\nmode = \"branching-only\"\nfolders = [\"src/logic\"]\n\
              [rules.lint.no_tests]\nfolders = [\"src/terms\"]\n\
              [rules.lint.docs]\nfolders = [\"src/logic\"]\n\
@@ -49,7 +49,7 @@ mod tests {
         )
         .unwrap();
         let mut project = Project::default();
-        apply_rule_knobs(&mut project, &Config(Some(section))).unwrap();
+        apply_rule_knobs(&mut project, &Config(Some(config))).unwrap();
         assert_eq!(project.test_usage_mode, Some(TestUsageMode::BranchingOnly));
         assert_eq!(
             project.test_usage_folders,
@@ -98,9 +98,9 @@ mod tests {
 
     #[test]
     fn test_usage_bad_knob_is_rejected() {
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.no_comments]\nmode = \"branching-only\"\n").unwrap();
         let mut project = Project::default();
-        assert!(apply_rule_knobs(&mut project, &Config(Some(section))).is_err());
+        assert!(apply_rule_knobs(&mut project, &Config(Some(config))).is_err());
     }
 }

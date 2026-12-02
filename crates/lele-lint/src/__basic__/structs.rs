@@ -12,7 +12,7 @@ use crate::Entry;
 
 #[derive(Deserialize, Debug, Default)]
 #[serde(deny_unknown_fields)]
-pub struct LeleSection {
+pub struct CrateLintConfig {
     #[serde(default)]
     pub project: ProjectSection,
     #[serde(default)]

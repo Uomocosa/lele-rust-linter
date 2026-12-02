@@ -20,13 +20,13 @@ pub fn apply_rule_settings(
         .iter()
         .map(|rule| rule.namespace().to_owned())
         .collect::<BTreeSet<_>>();
-    let Some(section) = config.as_ref() else {
+    let Some(config) = config.as_ref() else {
         linter.rules.clear();
         return Ok(Vec::new());
     };
     let mut relaxed = Vec::new();
     let mut removed = BTreeSet::new();
-    for (namespace, tables) in &section.rules {
+    for (namespace, tables) in &config.rules {
         if !owned.contains(namespace.as_str()) {
             continue;
         }
@@ -177,8 +177,8 @@ mod tests {
 
     use super::apply_rule_settings;
     use crate::Config;
+    use crate::CrateLintConfig;
     use crate::Error;
-    use crate::LeleSection;
     use crate::Linter;
     use crate::RelaxedRule;
     use crate::RuleLevel;
@@ -188,11 +188,11 @@ mod tests {
     fn test_usage() {
         let mut linter = Linter::default();
         let before = linter.rules.len();
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[rules.lint.domain_import]\nlevel = \"off\"\nreason = \"legacy file\"\n",
         )
         .unwrap();
-        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 1);
         let RelaxedRule::Off { name, reason, .. } = &relaxed[0] else {
             panic!("expected an Off entry");
@@ -218,9 +218,9 @@ mod tests {
     #[test]
     fn off_without_reason_is_rejected() {
         let mut linter = Linter::default();
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.domain_import]\nlevel = \"off\"\n").unwrap();
-        let error = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap_err();
+        let error = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap_err();
         assert!(matches!(error, Error::SettingWithoutReason { .. }));
     }
 
@@ -228,11 +228,11 @@ mod tests {
     fn off_on_lelecore_rule_succeeds_with_reason() {
         let mut linter = Linter::default();
         let before = linter.rules.len();
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[rules.lint.no_comments]\nlevel = \"off\"\nreason = \"want comments\"\n",
         )
         .unwrap();
-        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 1);
         let RelaxedRule::Off { name, code, reason } = &relaxed[0] else {
             panic!("expected an Off entry");
@@ -247,21 +247,21 @@ mod tests {
     #[test]
     fn unknown_name_in_owned_namespace_is_rejected() {
         let mut linter = Linter::default();
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.no_such_rule]\nlevel = \"off\"\nreason = \"typo\"\n")
                 .unwrap();
-        let error = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap_err();
+        let error = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap_err();
         assert!(matches!(error, Error::UnknownRule { .. }));
     }
 
     #[test]
     fn unknown_exempt_only_name_is_rejected() {
         let mut linter = Linter::default();
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[[rules.lint.no_such_rule.exempt]]\npath = \"src/legacy\"\nreason = \"typo\"\n",
         )
         .unwrap();
-        let error = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap_err();
+        let error = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap_err();
         assert!(matches!(error, Error::UnknownRule { .. }));
     }
 
@@ -269,9 +269,9 @@ mod tests {
     fn unowned_namespace_is_ignored() {
         let mut linter = Linter::default();
         let before = linter.rules.len();
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.bevy.bevy_ui]\nlevel = \"off\"\nreason = \"no ui\"\n").unwrap();
-        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 0);
         assert_eq!(linter.rules.len(), before);
     }
@@ -280,9 +280,9 @@ mod tests {
     fn deny_level_keeps_the_rule() {
         let mut linter = Linter::default();
         let before = linter.rules.len();
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.domain_import]\nlevel = \"deny\"\n").unwrap();
-        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 0);
         assert_eq!(linter.rules.len(), before);
     }
@@ -290,11 +290,11 @@ mod tests {
     #[test]
     fn generic_exempt_pushes_exemption_and_banner_entry() {
         let mut linter = Linter::default();
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[[rules.lint.no_comments.exempt]]\npath = \"crates/rule-engine/__rules__\"\nreason = \"generated mirror\"\nreplaced_by = \"test_usage\"\n",
         )
         .unwrap();
-        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 1);
         let RelaxedRule::Exempt {
             name,
@@ -321,33 +321,33 @@ mod tests {
     #[test]
     fn exempt_with_unknown_replacement_is_rejected() {
         let mut linter = Linter::default();
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[[rules.lint.no_comments.exempt]]\npath = \"src/legacy\"\nreason = \"mirror\"\nreplaced_by = \"no_such_rule\"\n",
         )
         .unwrap();
-        let error = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap_err();
+        let error = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap_err();
         assert!(matches!(error, Error::UnknownReplacement { .. }));
     }
 
     #[test]
     fn exempt_without_reason_is_rejected() {
         let mut linter = Linter::default();
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[[rules.lint.no_comments.exempt]]\npath = \"src/legacy\"\nreason = \"\"\n",
         )
         .unwrap();
-        let error = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap_err();
+        let error = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap_err();
         assert!(matches!(error, Error::ExemptWithoutReason { .. }));
     }
 
     #[test]
     fn bad_generic_exempt_table_is_rejected() {
         let mut linter = Linter::default();
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[[rules.lint.no_comments.exempt]]\npath = \"src/legacy\"\nreason = \"mirror\"\ntypo = 1\n",
         )
         .unwrap();
-        let error = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap_err();
+        let error = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap_err();
         assert!(matches!(error, Error::BadRuleExempt { .. }));
     }
 
@@ -355,7 +355,7 @@ mod tests {
     fn synthesized_off_reports_unlisted_without_a_reason() {
         let mut linter = Linter::default();
         let before = linter.rules.len();
-        let section = LeleSection {
+        let config = CrateLintConfig {
             rules: BTreeMap::from([(
                 String::from("lint"),
                 BTreeMap::from([(
@@ -367,9 +367,9 @@ mod tests {
                     },
                 )]),
             )]),
-            ..LeleSection::default()
+            ..CrateLintConfig::default()
         };
-        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 1);
         let RelaxedRule::Off { name, reason, .. } = &relaxed[0] else {
             panic!("expected an Off entry");
@@ -386,10 +386,10 @@ mod tests {
     #[test]
     fn only_flag_with_unrelated_table_succeeds() {
         let mut linter = Linter::default();
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.domain_import]\nlevel = \"off\"\nreason = \"legacy\"\n")
                 .unwrap();
-        let relaxed = apply_rule_settings(&mut linter, &Config(Some(section))).unwrap();
+        let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 1);
         let unknown = linter.retain_codes(&[String::from("no_comments")]);
         assert_eq!(unknown, Vec::<String>::new());

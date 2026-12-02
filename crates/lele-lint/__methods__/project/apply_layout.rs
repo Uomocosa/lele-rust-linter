@@ -124,7 +124,7 @@ pub fn apply_layout(project: &mut Project, config: &Config) -> Result<(), Error>
 mod tests {
     use super::apply_layout;
     use crate::Config;
-    use crate::LeleSection;
+    use crate::CrateLintConfig;
     use crate::Project;
 
     #[test]
@@ -164,9 +164,9 @@ mod tests {
             src_dir: dir.path().join("src"),
             ..Project::default()
         };
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[project.layout]\nroots = [\"src\", \"ui\"]\n").unwrap();
-        apply_layout(&mut project, &Config(Some(section))).unwrap();
+        apply_layout(&mut project, &Config(Some(config))).unwrap();
         assert!(project
             .parsed_files
             .contains_key(&std::path::PathBuf::from("ui/discovery.rs")));
@@ -188,9 +188,9 @@ mod tests {
             src_dir: dir.path().join("src"),
             ..Project::default()
         };
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[project.layout]\nmethods_root = \"custom_methods\"\n").unwrap();
-        apply_layout(&mut project, &Config(Some(section))).unwrap();
+        apply_layout(&mut project, &Config(Some(config))).unwrap();
         assert!(project
             .methods_dir
             .is_some_and(|dir| dir.ends_with("custom_methods")));
@@ -208,8 +208,8 @@ mod tests {
             src_dir: dir.path().join("src"),
             ..Project::default()
         };
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[project.layout]\nroots = [\"src\", \"missing\"]\n").unwrap();
-        assert!(apply_layout(&mut project, &Config(Some(section))).is_err());
+        assert!(apply_layout(&mut project, &Config(Some(config))).is_err());
     }
 }

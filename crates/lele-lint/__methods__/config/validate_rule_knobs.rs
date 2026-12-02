@@ -1,8 +1,8 @@
+use crate::CrateLintConfig;
 use crate::Error;
-use crate::LeleSection;
 
-pub fn validate_rule_knobs(section: &LeleSection) -> Result<(), Error> {
-    let Some(tables) = section.rules.get("lint") else {
+pub fn validate_rule_knobs(config: &CrateLintConfig) -> Result<(), Error> {
+    let Some(tables) = config.rules.get("lint") else {
         return Ok(());
     };
     for (name, table) in tables {
@@ -43,70 +43,70 @@ pub fn validate_rule_knobs(section: &LeleSection) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::validate_rule_knobs;
+    use crate::CrateLintConfig;
     use crate::Error;
-    use crate::LeleSection;
 
     #[test]
     fn test_usage() {
-        let section: LeleSection = toml::from_str(
+        let config: CrateLintConfig = toml::from_str(
             "[rules.lint.test_usage]\nmode = \"branching-only\"\nfolders = [\"src/logic\"]\n",
         )
         .unwrap();
-        assert!(validate_rule_knobs(&section).is_ok());
+        assert!(validate_rule_knobs(&config).is_ok());
     }
 
     #[test]
     fn test_usage_unknown_mode_is_rejected() {
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.test_usage]\nmode = \"sometimes\"\n").unwrap();
-        let error = validate_rule_knobs(&section).unwrap_err();
+        let error = validate_rule_knobs(&config).unwrap_err();
         assert!(matches!(error, Error::BadRuleSetting { .. }));
     }
 
     #[test]
     fn test_usage_mode_on_another_rule_is_rejected() {
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.no_comments]\nmode = \"branching-only\"\n").unwrap();
-        let error = validate_rule_knobs(&section).unwrap_err();
+        let error = validate_rule_knobs(&config).unwrap_err();
         assert!(matches!(error, Error::BadRuleSetting { .. }));
     }
 
     #[test]
     fn test_usage_folders_on_another_rule_are_rejected() {
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.no_comments]\nfolders = [\"src\"]\n").unwrap();
-        let error = validate_rule_knobs(&section).unwrap_err();
+        let error = validate_rule_knobs(&config).unwrap_err();
         assert!(matches!(error, Error::BadRuleSetting { .. }));
     }
 
     #[test]
     fn test_usage_mode_on_no_tests_is_rejected() {
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.no_tests]\nmode = \"branching-only\"\n").unwrap();
-        let error = validate_rule_knobs(&section).unwrap_err();
+        let error = validate_rule_knobs(&config).unwrap_err();
         assert!(matches!(error, Error::BadRuleSetting { .. }));
     }
 
     #[test]
     fn test_usage_folders_on_companion_colocation_are_allowed() {
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.companion_colocation]\nfolders = [\"src/terms\"]\n")
                 .unwrap();
-        assert!(validate_rule_knobs(&section).is_ok());
+        assert!(validate_rule_knobs(&config).is_ok());
     }
 
     #[test]
     fn test_usage_mode_on_companion_colocation_is_rejected() {
-        let section: LeleSection =
+        let config: CrateLintConfig =
             toml::from_str("[rules.lint.companion_colocation]\nmode = \"branching-only\"\n")
                 .unwrap();
-        let error = validate_rule_knobs(&section).unwrap_err();
+        let error = validate_rule_knobs(&config).unwrap_err();
         assert!(matches!(error, Error::BadRuleSetting { .. }));
     }
 
     #[test]
     fn test_usage_unknown_key_is_rejected() {
-        let result: Result<LeleSection, _> =
+        let result: Result<CrateLintConfig, _> =
             toml::from_str("[rules.lint.test_usage]\nmood = \"branching-only\"\n");
         assert!(result.is_err());
     }

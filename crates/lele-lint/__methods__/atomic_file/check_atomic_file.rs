@@ -14,10 +14,17 @@ pub fn check_atomic_file(
     companions: Option<&BTreeSet<String>>,
 ) -> Vec<RuleViolation> {
     let pub_items = rules::atomic_file::AtomicFile::collect_pub_items(file);
-    let Some(primary) = pub_items.first() else {
+    let file_stem = rel_path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    let primary_index = pub_items
+        .iter()
+        .position(|item| {
+            matches!(item.kind, rules::atomic_file::PubItemKind::Macro)
+                && item.name.to_snake_case() == file_stem
+        })
+        .unwrap_or(0);
+    let Some(primary) = pub_items.get(primary_index) else {
         return Vec::new();
     };
-    let file_stem = rel_path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
 
     let mut violations = rules::atomic_file::AtomicFile::check_filename_match(
         &primary.name,
@@ -26,7 +33,11 @@ pub fn check_atomic_file(
         project,
         known_stems,
     );
-    let extras = pub_items.get(1..).unwrap_or(&[]);
+    let extras: Vec<&rules::atomic_file::PubItem> = pub_items
+        .iter()
+        .enumerate()
+        .filter_map(|(index, item)| (index != primary_index).then_some(item))
+        .collect();
     let companions_cover =
         companions.is_some_and(|names| extras.iter().all(|extra| names.contains(&extra.name)));
     if companions_cover {

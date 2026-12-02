@@ -67,6 +67,14 @@ mod tests {
         assert_eq!(items[0].name, "AtomicFile");
         assert_eq!(items[1].name, "helper");
 
+        let with_macro: syn::File = syn::parse_str(
+            "macro_rules! assert_datalog { () => {} }\npub(crate) use assert_datalog;\npub fn bind_event_arguments() {}\npub fn translate_restrictions() {}\n",
+        )
+        .unwrap();
+        let macro_items = rules::atomic_file::AtomicFile::collect_pub_items(&with_macro);
+        assert_eq!(macro_items.len(), 3, "exported macro was not counted");
+        assert_eq!(macro_items[0].name, "assert_datalog");
+
         let project = Project {
             dunder_paths: DunderPath::defaults(),
             ..Project::default()
@@ -200,6 +208,24 @@ mod tests {
                 .iter()
                 .any(|d| d.message.contains("rename it to `parse_source_files.rs`")),
             "expected rename diagnostic, got {violations:?}"
+        );
+
+        let macro_project = testing::parsed_project(testing::relative_project(), &[(
+            "assert_datalog.rs",
+            "pub fn bind_event_arguments() {}\nmacro_rules! assert_datalog { () => {} }\npub(crate) use assert_datalog;\npub fn translate_restrictions() {}\n",
+        )]);
+        let macro_violations = rule_check(&AtomicFile, &macro_project);
+        assert!(
+            !macro_violations
+                .iter()
+                .any(|d| d.message.contains("filename mismatch")),
+            "a file named after its exported macro was flagged: {macro_violations:?}"
+        );
+        assert!(
+            macro_violations
+                .iter()
+                .any(|d| d.message.contains("only one public item per file")),
+            "the other public items were not reported: {macro_violations:?}"
         );
     }
 

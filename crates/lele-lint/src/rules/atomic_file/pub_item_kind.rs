@@ -2,6 +2,7 @@ pub(crate) enum PubItemKind {
     Struct,
     Enum,
     Fn,
+    Macro,
 }
 
 impl PubItemKind {
@@ -10,6 +11,7 @@ impl PubItemKind {
             PubItemKind::Struct => "struct",
             PubItemKind::Enum => "enum",
             PubItemKind::Fn => "fn",
+            PubItemKind::Macro => "macro",
         }
     }
 }

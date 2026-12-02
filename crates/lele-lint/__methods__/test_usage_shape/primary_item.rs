@@ -49,9 +49,10 @@ pub fn primary_item(
     let pub_items: Vec<rules::atomic_file::PubItem> =
         rules::atomic_file::AtomicFile::collect_pub_items(file)
             .into_iter()
-            .filter(|item| {
-                !(matches!(item.kind, rules::atomic_file::PubItemKind::Fn)
-                    && proc_macro_fns.contains(&item.name))
+            .filter(|item| match item.kind {
+                rules::atomic_file::PubItemKind::Macro => false,
+                rules::atomic_file::PubItemKind::Fn => !proc_macro_fns.contains(&item.name),
+                _ => true,
             })
             .collect();
     let is_plugin_file = rel_path
@@ -73,6 +74,7 @@ pub fn primary_item(
         rules::atomic_file::PubItemKind::Struct => PrimaryKind::Struct,
         rules::atomic_file::PubItemKind::Enum => PrimaryKind::Enum,
         rules::atomic_file::PubItemKind::Fn => PrimaryKind::Fn,
+        rules::atomic_file::PubItemKind::Macro => return None,
     };
     Some(rules::test_usage_shape::PrimaryItem {
         kind,

@@ -23,6 +23,16 @@ pub fn collect_pub_items(file: &syn::File) -> Vec<rules::atomic_file::PubItem> {
                     kind: rules::atomic_file::PubItemKind::Fn,
                 });
             }
+            syn::Item::Macro(m) if rules::atomic_file::AtomicFile::is_exported_macro(m, file) => {
+                items.push(rules::atomic_file::PubItem {
+                    name: m
+                        .ident
+                        .as_ref()
+                        .map(|ident| ident.to_string())
+                        .unwrap_or_default(),
+                    kind: rules::atomic_file::PubItemKind::Macro,
+                });
+            }
             _ => {}
         }
     }

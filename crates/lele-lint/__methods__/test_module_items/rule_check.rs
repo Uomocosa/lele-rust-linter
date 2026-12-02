@@ -59,7 +59,7 @@ pub fn rule_check(
                 0,
                 code,
                 format!(
-                    "`{}` is not a test — a `#[cfg(test)]` module holds only test fns, `use` and `const`; move it to `src/testing/__fixtures__/`",
+                    "`{}` is not a test — a `#[cfg(test)]` module holds only test fns, `use` and `const`; nest a single-use item inside the one `#[test]` fn that uses it, or move a shared item to `src/testing/__fixtures__/`",
                     describe(item)
                 ),
             )
@@ -113,6 +113,18 @@ mod tests {
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("fn make_guest"));
         assert!(violations[0].message.contains("src/testing/__fixtures__/"));
+        assert!(violations[0]
+            .message
+            .contains("nest a single-use item inside the one `#[test]` fn that uses it"));
+    }
+
+    #[test]
+    fn test_usage_allows_single_use_item_nested_in_test_fn() {
+        let project = testing::parsed_project(Project::default(), &[(
+            "stock/guest.rs",
+            "pub struct Guest(pub String);\n#[cfg(test)] mod tests { #[test] fn test_usage() { struct FixedValue; impl FixedValue { fn value(&self) -> u8 { 1 } } assert_eq!(FixedValue.value(), 1); } }",
+        )]);
+        assert!(rule_check(&TestModuleItems, &project).is_empty());
     }
 
     #[test]

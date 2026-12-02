@@ -152,8 +152,8 @@ A fix for one rule must not break another. Before saving, check the file against
   - Fix: Delete the `#[cfg(test)]` block from the `__basic__/` file and test the method or function that uses the type instead.
 - **LELETEST004 `no_tests_in_plain_data`**: No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
   - Fix: Delete the `#[cfg(test)]` block from the plain-data file and test the method or function that uses the type instead.
-- **LELETEST005 `test_module_items`**: A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`.
-  - Fix: Move the item to `src/testing/__fixtures__/` (an app builder → `__app__/`, a world query → `__queries__/`, a fake → `__fakes__/`) and import it, or delete it if the test no longer needs it.
+- **LELETEST005 `test_module_items`**: A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`; an item used by one test may be nested inside that `#[test]` fn, since only the module's direct children are checked.
+  - Fix: Nest a single-use item inside the one `#[test]` fn that uses it, or move a shared item to `src/testing/__fixtures__/` (an app builder → `__app__/`, a world query → `__queries__/`, a fake → `__fakes__/`) and import it, or delete it if the test no longer needs it.
 - **LELETEST006 `testing_layout`**: `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`, `__fixtures__/`, `__fakes__/`.
   - Fix: Move the file into `src/testing/__basic__/` (a behaviour-free item shared by two or more roles), `src/testing/__app__/` (an app builder), `src/testing/__queries__/` (a world query), `src/testing/__fixtures__/` (plain data) or `src/testing/__fakes__/` (a fake), or keep `src/testing/mod.rs` as the re-export. A `[[lele.project.prelude]]` entry (`path`, `reason`) allows exactly that dir inside `src/testing/`.
 

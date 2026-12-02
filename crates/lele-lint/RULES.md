@@ -4920,7 +4920,7 @@ pub use config_text::ConfigText;
 - [LELECORE007 `test_usage_shape`](#lelecore007-test_usage_shape): A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that call produced.
 - [LELETEST001 `no_dunder_tests`](#leletest001-no_dunder_tests): No `#[cfg(test)]` inside `__basic__/` containers.
 - [LELETEST004 `no_tests_in_plain_data`](#leletest004-no_tests_in_plain_data): No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
-- [LELETEST005 `test_module_items`](#leletest005-test_module_items): A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`.
+- [LELETEST005 `test_module_items`](#leletest005-test_module_items): A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`; an item used by one test may be nested inside that `#[test]` fn, since only the module's direct children are checked.
 - [LELETEST006 `testing_layout`](#leletest006-testing_layout): `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`, `__fixtures__/`, `__fakes__/`.
 
 ### LELE045 `no_tests`
@@ -5479,11 +5479,11 @@ mod tests {
 
 ### LELETEST005 `test_module_items`
 
-A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`.
+A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`; an item used by one test may be nested inside that `#[test]` fn, since only the module's direct children are checked.
 
-**Why:** Every other item is a test helper; it belongs in the crate's `src/testing/` (LELETEST006) so the next test reuses it instead of copying it (RATIONALE §17, SMELLS S9).
+**Why:** A module-level helper belongs in the crate's `src/testing/` (LELETEST006) so the next test reuses it instead of copying it (RATIONALE §17, SMELLS S9). An item with a single test as its only user needs no `testing/` tree: it can live inside that test fn, where the reader sees it next to its use.
 
-**Fix:** Move the item to `src/testing/__fixtures__/` (an app builder → `__app__/`, a world query → `__queries__/`, a fake → `__fakes__/`) and import it, or delete it if the test no longer needs it.
+**Fix:** Nest a single-use item inside the one `#[test]` fn that uses it, or move a shared item to `src/testing/__fixtures__/` (an app builder → `__app__/`, a world query → `__queries__/`, a fake → `__fakes__/`) and import it, or delete it if the test no longer needs it.
 
 **Bad** (reports LELETEST005):
 
@@ -5556,7 +5556,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert_eq!(testing::guest().greet(), "Hello, Ada!");
+        struct ExpectedGreeting;
+
+        impl ExpectedGreeting {
+            fn text(&self) -> &'static str {
+                "Hello, Ada!"
+            }
+        }
+
+        assert_eq!(testing::guest().greet(), ExpectedGreeting.text());
     }
 }
 ```

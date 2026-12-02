@@ -14,6 +14,14 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert_eq!(testing::guest().greet(), "Hello, Ada!");
+        struct ExpectedGreeting;
+
+        impl ExpectedGreeting {
+            fn text(&self) -> &'static str {
+                "Hello, Ada!"
+            }
+        }
+
+        assert_eq!(testing::guest().greet(), ExpectedGreeting.text());
     }
 }

@@ -34,8 +34,7 @@ mod tests {
     use super::format_file;
     use crate::IsChanged;
 
-    const UNORDERED: &str =
-        "[honesty]\nrequire_honest = true\n\n[lele.project]\nexclude = [\"target\"]\n";
+    const UNORDERED: &str = "[honesty]\nrequire_honest = true\n\n[package]\n";
 
     #[test]
     fn test_usage() {
@@ -47,7 +46,7 @@ mod tests {
         assert_eq!(first, IsChanged(true));
         let rewritten = std::fs::read_to_string(&path).unwrap();
         assert!(
-            rewritten.find("[lele.project]").unwrap() < rewritten.find("[honesty]").unwrap(),
+            rewritten.find("[package]").unwrap() < rewritten.find("[honesty]").unwrap(),
             "{rewritten}"
         );
 

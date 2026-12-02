@@ -118,7 +118,6 @@ pub enum CanonicalBlock {
     Package,
     Rules,
     CrateFacts,
-    Project,
     Honesty,
     Local,
 }

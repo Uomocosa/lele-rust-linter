@@ -37,7 +37,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let mut doc: toml_edit::DocumentMut = "[verdigris.lint]\nlevel = \"warn\"\n\n[honesty]\nrequire_honest = true\n\n[lele.project]\nexclude = [\"target\"]\n\n[acme.lint]\nlevel = \"deny\"\n"
+        let mut doc: toml_edit::DocumentMut = "[verdigris.lint]\nlevel = \"warn\"\n\n[honesty]\nrequire_honest = true\n\n[acme.lint]\nlevel = \"deny\"\n"
             .parse()
             .unwrap();
         let next = assign_locals(&mut doc, 2);

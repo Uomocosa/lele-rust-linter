@@ -33,7 +33,6 @@ impl ConfigFormat {
             CanonicalBlock::Package => Ok(ConfigFormat::assign_named(doc, "package", next)),
             CanonicalBlock::Rules => ConfigFormat::assign_rules(doc, next),
             CanonicalBlock::CrateFacts => Ok(ConfigFormat::assign_crate_facts(doc, next)),
-            CanonicalBlock::Project => Ok(ConfigFormat::assign_project(doc, next)),
             CanonicalBlock::Honesty => Ok(ConfigFormat::assign_named(doc, "honesty", next)),
             CanonicalBlock::Local => Ok(ConfigFormat::assign_locals(doc, next)),
         }
@@ -43,7 +42,6 @@ impl ConfigFormat {
 #[atomic_delegates]
 impl ConfigFormat {
     pub(crate) fn assign_block(table: &mut toml_edit::Table, next: usize) -> usize {}
-    pub(crate) fn assign_project(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}
     pub(crate) fn assign_workspace(doc: &mut toml_edit::DocumentMut, next: usize) -> usize {}
     pub(crate) fn assign_workspace_rules(
         doc: &mut toml_edit::DocumentMut,
@@ -85,9 +83,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let mut doc: toml_edit::DocumentMut =
-            "[lele.project]\nexclude = [\"target\"]\n".parse().unwrap();
-        let next = ConfigFormat::assign_one_block(&mut doc, CanonicalBlock::Project, 0).unwrap();
+        let mut doc: toml_edit::DocumentMut = "[honesty]\nlevel = \"deny\"\n".parse().unwrap();
+        let next = ConfigFormat::assign_one_block(&mut doc, CanonicalBlock::Honesty, 0).unwrap();
         assert_eq!(next, 1);
     }
 

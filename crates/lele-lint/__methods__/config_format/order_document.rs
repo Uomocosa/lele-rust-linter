@@ -2,14 +2,13 @@ use crate::CanonicalBlock;
 use crate::ConfigFormat;
 use crate::Error;
 
-const BLOCK_ORDER: [CanonicalBlock; 10] = [
+const BLOCK_ORDER: [CanonicalBlock; 9] = [
     CanonicalBlock::Workspace,
     CanonicalBlock::WorkspaceRules,
     CanonicalBlock::WorkspaceHonesty,
     CanonicalBlock::WorkspaceLinter,
     CanonicalBlock::Package,
     CanonicalBlock::CrateFacts,
-    CanonicalBlock::Project,
     CanonicalBlock::Honesty,
     CanonicalBlock::Local,
     CanonicalBlock::Rules,
@@ -30,14 +29,12 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut doc: toml_edit::DocumentMut =
-            "[honesty]\nlevel = \"deny\"\n[lele.project]\nexclude = [\"target\"]\n"
-                .parse()
-                .unwrap();
+            "[honesty]\nlevel = \"deny\"\n[package]\n".parse().unwrap();
         order_document(&mut doc).unwrap();
         let rendered = doc.to_string();
-        let project = rendered.find("[lele.project]").unwrap();
+        let package = rendered.find("[package]").unwrap();
         let honesty = rendered.find("[honesty]").unwrap();
-        assert!(project < honesty, "{rendered}");
+        assert!(package < honesty, "{rendered}");
     }
 
     #[test]

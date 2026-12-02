@@ -26,27 +26,23 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let mut doc: toml_edit::DocumentMut = "[lele.project]\nexclude = [\"target\"]\n\n[[lele.project.boundary]]\nfolder = \"src\"\n"
+        let mut doc: toml_edit::DocumentMut = "[rules.lint.test_usage]\nlevel = \"deny\"\n"
             .parse()
             .unwrap();
         let next = {
-            let project = doc
+            let rules = doc
                 .as_table_mut()
-                .get_mut("lele")
-                .and_then(toml_edit::Item::as_table_mut)
-                .and_then(|lele| lele.get_mut("project"))
+                .get_mut("rules")
                 .and_then(toml_edit::Item::as_table_mut)
                 .unwrap();
-            assign_block(project, 0)
+            assign_block(rules, 0)
         };
-        let project = doc
+        let rules = doc
             .as_table()
-            .get("lele")
-            .and_then(toml_edit::Item::as_table)
-            .and_then(|lele| lele.get("project"))
+            .get("rules")
             .and_then(toml_edit::Item::as_table)
             .unwrap();
-        assert_eq!(project.position(), Some(0));
-        assert_eq!(next, 2);
+        assert_eq!(rules.position(), Some(0));
+        assert_eq!(next, 3);
     }
 }

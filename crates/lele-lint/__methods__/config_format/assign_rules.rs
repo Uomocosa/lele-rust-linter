@@ -31,8 +31,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut doc: toml_edit::DocumentMut = concat!(
-            "# LELE001 · Atomic files.\n[lele.rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
-            "# LELEBEVY001 · Bevy export.\n[lele.rules.bevy.bevy_export]\nlevel = \"deny\"\n",
+            "# LELE001 · Atomic files.\n[rules.lint.atomic_file]\nlevel = \"deny\"\n\n",
+            "# LELEBEVY001 · Bevy export.\n[rules.bevy.bevy_export]\nlevel = \"deny\"\n",
         )
         .parse()
         .unwrap();
@@ -40,9 +40,7 @@ mod tests {
         assert_eq!(next, 9);
         let rules = doc
             .as_table()
-            .get("lele")
-            .and_then(toml_edit::Item::as_table)
-            .and_then(|lele| lele.get("rules"))
+            .get("rules")
             .and_then(toml_edit::Item::as_table)
             .unwrap();
         assert_eq!(rules.position(), Some(4));

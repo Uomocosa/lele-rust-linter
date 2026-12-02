@@ -51,11 +51,11 @@ mod tests {
     }
 
     #[test]
-    fn skips_legacy_configs_while_walking_up() {
+    fn skips_non_workspace_configs_while_walking_up() {
         let dir = tempfile::tempdir().unwrap();
         let member = dir.path().join("crates").join("lele-lint");
         std::fs::create_dir_all(&member).unwrap();
-        std::fs::write(member.join("lele.toml"), "[lele.project]\n").unwrap();
+        std::fs::write(member.join("lele.toml"), "[package]\n").unwrap();
         std::fs::write(dir.path().join("lele.toml"), "[workspace]\n").unwrap();
         let (_, root) = WorkspaceConfig::find_start(&member).unwrap();
         assert_eq!(root, dir.path());

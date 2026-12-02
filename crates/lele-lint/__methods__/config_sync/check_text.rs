@@ -30,6 +30,14 @@ pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
         }
     };
     if typed
+        .as_table()
+        .is_some_and(|table| table.contains_key("lele"))
+    {
+        problems.push(String::from(
+            "`[lele]` is the legacy config shape; use a workspace or crate-shaped config",
+        ));
+    }
+    if typed
         .get("package")
         .and_then(toml::Value::as_table)
         .is_some_and(|package| package.contains_key("inherit_all"))
@@ -38,11 +46,7 @@ pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
             "`package.inherit_all`: remove `inherit_all`: rules are opt-in, list each rule's table",
         ));
     }
-    for (prefix, nested) in [
-        ("rules", false),
-        ("lele.rules", true),
-        ("workspace.rules", true),
-    ] {
+    for (prefix, nested) in [("rules", false), ("workspace.rules", true)] {
         let root_name = prefix.split('.').next().unwrap_or(prefix);
         let section = if nested {
             typed.get(root_name).and_then(|root| root.get("rules"))
@@ -188,13 +192,29 @@ mod tests {
     #[test]
     fn missing_header_is_reported_with_the_expected_text() {
         let linter = Linter::default();
-        let problems = check_text("[lele.project]\n", &linter.rules);
+        let problems = check_text("[package]\n", &linter.rules);
         assert!(problems
             .iter()
             .any(|problem| problem.contains("stale header")));
         assert!(problems
             .iter()
             .any(|problem| problem.contains(config_format::HEADER.trim_end())));
+    }
+
+    #[test]
+    fn legacy_lele_table_is_reported() {
+        let linter = Linter::default();
+        let text = format!(
+            "{}[lele.rules.lint.domain_import]\nlevel = \"deny\"\n",
+            config_format::HEADER
+        );
+        let problems = check_text(&text, &linter.rules);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("`[lele]` is the legacy config shape")),
+            "{problems:?}"
+        );
     }
 
     #[test]

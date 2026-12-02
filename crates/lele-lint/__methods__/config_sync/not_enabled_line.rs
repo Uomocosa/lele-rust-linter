@@ -10,7 +10,7 @@ pub fn not_enabled_line(texts: &[&str], rules: &[Box<dyn Rule>]) -> String {
             let Ok(value) = toml::from_str::<toml::Value>(body) else {
                 continue;
             };
-            for prefix in ["rules", "lele.rules", "workspace.rules"] {
+            for prefix in ["rules", "workspace.rules"] {
                 let root = prefix.split('.').next().unwrap_or(prefix);
                 let section = if prefix == "rules" {
                     value.get(root)

@@ -23,8 +23,6 @@ pub struct LeleSection {
 #[serde(deny_unknown_fields)]
 pub struct ProjectSection {
     #[serde(default)]
-    pub exclude: Vec<std::path::PathBuf>,
-    #[serde(default)]
     pub e2e_test_dirs: Vec<std::path::PathBuf>,
     #[serde(default)]
     pub dunder_paths: Vec<DunderPath>,
@@ -68,12 +66,6 @@ pub struct LayoutSection {
     pub roots: Vec<std::path::PathBuf>,
     #[serde(default)]
     pub methods_root: std::path::PathBuf,
-}
-
-#[derive(Deserialize)]
-pub struct LeleToml {
-    #[serde(default)]
-    pub lele: LeleSection,
 }
 
 #[derive(Deserialize, Debug, Default)]

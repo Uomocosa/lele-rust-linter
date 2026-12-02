@@ -23,28 +23,26 @@ mod tests {
     fn test_usage() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lele.toml");
-        std::fs::write(&path, "[lele.project]\n").unwrap();
+        std::fs::write(&path, "[package]\n").unwrap();
         let config = super::try_from_path(&path).unwrap();
         assert!(config.as_ref().is_some());
     }
 
     #[test]
-    fn config_try_from_accepts_empty_project_section() {
+    fn config_try_from_accepts_empty_package_section() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lele.toml");
-        std::fs::write(&path, "[lele.project]\n").unwrap();
+        std::fs::write(&path, "[package]\n").unwrap();
         assert!(Config::try_from(path.as_path()).unwrap().as_ref().is_some());
     }
 
     #[test]
-    fn test_usage_rejects_old_lint_section() {
+    fn rejects_legacy_lele_section() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("lele.toml"), "[lele.lint]\n").unwrap();
         let error = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap_err();
-        let err = std::error::Error::source(&error)
-            .map(ToString::to_string)
-            .unwrap_or_default();
-        assert!(err.contains("lint"), "{err}");
+        assert!(matches!(error, Error::LegacyConfigShape), "{error:?}");
+        assert!(error.to_string().contains("legacy"), "{error}");
     }
 
     #[test]
@@ -52,31 +50,30 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[lele.project]\n\
-             exclude = [\"target\"]\n\
-             e2e_test_dirs = [\"crates/x/tests\"]\n\
+            "e2e_test_dirs = [\"crates/x/tests\"]\n\
              \n\
-             [lele.rules.lint.no_allow_attributes]\n\
+             [package]\n\
+             \n\
+             [rules.lint.no_allow_attributes]\n\
              level = \"deny\"\n\
              reason = \"example entries\"\n\
-             [[lele.rules.lint.no_allow_attributes.exempt]]\n\
+             [[rules.lint.no_allow_attributes.exempt]]\n\
              allow = \"clippy::panic_in_result_fn\"\n\
              file = \"crates/x/src/lib.rs\"\n\
              reason = \"probe\"\n\
              \n\
-             [[lele.rules.lint.no_collection_newtype.exempt]]\n\
+             [[rules.lint.no_collection_newtype.exempt]]\n\
              type = \"Deck\"\n\
              file = \"src/cards/deck.rs\"\n\
              reason = \"at most 52 cards\"\n\
              \n\
-             [[lele.rules.lint.atomic_delegates.exempt]]\n\
+             [[rules.lint.atomic_delegates.exempt]]\n\
              crate = \"crates/lele-snake-case\"\n\
              reason = \"cannot depend on the macros\"\n",
         )
         .unwrap();
         let config = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap();
         let section = config.as_ref().unwrap();
-        assert_eq!(section.project.exclude.len(), 1);
         assert_eq!(section.project.e2e_test_dirs.len(), 1);
         let allow = section
             .rules
@@ -113,7 +110,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[[lele.rules.lint.no_collection_newtype.exempt]]\ntype = \"Deck\"\n",
+            "[[rules.lint.no_collection_newtype.exempt]]\ntype = \"Deck\"\n",
         )
         .unwrap();
         let config = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap();
@@ -133,7 +130,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[[lele.project.boundary]]\nname = \"session\"\nwhy = \"pure\"\nfolders = [\"src/session\"]\ncannot_use = [\"tokio\"]\nrequire = \"honest\"\n",
+            "[[boundary]]\nname = \"session\"\nwhy = \"pure\"\nfolders = [\"src/session\"]\ncannot_use = [\"tokio\"]\nrequire = \"honest\"\n",
         )
         .unwrap();
         let config = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap();
@@ -154,7 +151,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[[lele.project.boundary]]\nname = \"session\"\nwhy = \"pure\"\nfolders = [\"src/session\"]\nunknown = 1\n",
+            "[[boundary]]\nname = \"session\"\nwhy = \"pure\"\nfolders = [\"src/session\"]\nunknown = 1\n",
         )
         .unwrap();
         let error = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap_err();
@@ -169,7 +166,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[honesty]\nhonesty_depth = 1\n\n[ui_preview.bevy]\nresource = \"Snapshot\"\n\n[lele.project]\nexclude = [\"target\"]\n",
+            "[honesty]\nhonesty_depth = 1\n\n[ui_preview.bevy]\nresource = \"Snapshot\"\n\n[package]\n",
         )
         .unwrap();
         assert!(Config::try_from(dir.path().join("lele.toml").as_path())
@@ -199,6 +196,6 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("lele.toml"), "[lele.project]\n[package]\n").unwrap();
         let error = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap_err();
-        assert!(matches!(error, Error::MixedConfigShape), "{error:?}");
+        assert!(matches!(error, Error::LegacyConfigShape), "{error:?}");
     }
 }

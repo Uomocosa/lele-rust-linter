@@ -36,10 +36,10 @@ pub use basic::newtypes::IsChanged;
 pub use basic::structs::{
     AllowWhitelistEntry, BoundaryEntry, CollectionWrapperEntry, ConfigReportRow, CrateToml,
     DirFacts, EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry, GlobImportEntry,
-    HonestySection, InlineTraitMethodsEntry, LayoutSection, LeleSection, LeleToml, LinterEntry,
-    ModDecl, NoDelegatesEntry, PackageSection, ParseFailure, PreludeEntry, ProjectSection,
-    Reexport, RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot, RuleTable, ScannedDir,
-    WorkspaceSection, WorkspaceToml,
+    HonestySection, InlineTraitMethodsEntry, LayoutSection, LeleSection, LinterEntry, ModDecl,
+    NoDelegatesEntry, PackageSection, ParseFailure, PreludeEntry, ProjectSection, Reexport,
+    RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot, RuleTable, ScannedDir, WorkspaceSection,
+    WorkspaceToml,
 };
 pub use basic::type_aliases::ModuleInfoMap;
 pub use basic::type_aliases::RustfmtKey;

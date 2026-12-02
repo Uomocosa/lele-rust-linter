@@ -37,7 +37,7 @@ fn workspace_true_runs_the_listed_bevy_rule_only() {
 fn config_without_bevy_rule_tables_runs_no_bevy_rules() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("lele.toml");
-    std::fs::write(&path, "[lele.project]\n").unwrap();
+    std::fs::write(&path, "[package]\n").unwrap();
     let bevy = BevyLinter::default();
     let (config, _) = Config::resolve_standalone(&bevy, path.as_path(), dir.path()).unwrap();
     let mut linter = BevyLinter::default();

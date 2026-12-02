@@ -276,7 +276,7 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     )?;
     std::fs::write(
         root.join("lele.toml"),
-        "[lele.project.layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"__methods__\"\n\n[[lele.project.boundary]]\nname = \"src stays free of ui\"\nwhy = \"ui is an adapter\"\nfolders = [\"src\"]\ncannot_use = [\"crate::ui\"]\n",
+        "[layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"__methods__\"\n\n[[boundary]]\nname = \"src stays free of ui\"\nwhy = \"ui is an adapter\"\nfolders = [\"src\"]\ncannot_use = [\"crate::ui\"]\n",
     )?;
     std::fs::create_dir_all(root.join("src"))?;
     std::fs::create_dir_all(root.join("ui"))?;
@@ -411,7 +411,7 @@ fn test_custom_methods_root_mount_visibility_follows_config(
     )?;
     std::fs::write(
         root.join("lele.toml"),
-        "[lele.project.layout]\nmethods_root = \"bodies\"\n",
+        "[layout]\nmethods_root = \"bodies\"\n",
     )?;
     std::fs::create_dir_all(root.join("bodies"))?;
     std::fs::create_dir_all(root.join("src"))?;
@@ -462,7 +462,7 @@ fn test_layout_extra_roots_are_linted() -> Result<(), Box<dyn std::error::Error>
     )?;
     std::fs::write(
         root.join("lele.toml"),
-        "[lele.project.layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"__methods__\"\n",
+        "[layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"__methods__\"\n",
     )?;
     std::fs::create_dir_all(root.join("src"))?;
     std::fs::create_dir_all(root.join("ui"))?;
@@ -533,8 +533,8 @@ fn workspace_dep_outside_root_is_external() -> Result<(), Box<dyn std::error::Er
 /// No table means no rule runs, even on a crate that violates it; a LELECORE rule turned
 /// off is no different from any other turned-off rule.
 #[rstest]
-#[case("[lele.project]\n")]
-#[case("[lele.rules.lint.no_comments]\nlevel = \"off\"\nreason = \"want comments\"\n")]
+#[case("[package]\n")]
+#[case("[rules.lint.no_comments]\nlevel = \"off\"\nreason = \"want comments\"\n")]
 fn absent_or_off_rules_report_no_findings(
     #[case] config_text: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {

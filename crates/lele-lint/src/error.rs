@@ -61,8 +61,8 @@ pub enum Error {
     #[error("rustfmt output lacks a placement answer for a method")]
     RustfmtMissing,
 
-    #[error("lele.toml mixes `[lele]` with crate-level keys; use one shape")]
-    MixedConfigShape,
+    #[error("lele.toml uses the legacy `[lele]` table; use a workspace or crate-shaped config")]
+    LegacyConfigShape,
 
     #[error("lele.toml: no rule `{name}` in namespace `{namespace}`")]
     UnknownRule { namespace: String, name: String },

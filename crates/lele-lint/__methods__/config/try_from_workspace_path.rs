@@ -5,6 +5,13 @@ use crate::WorkspaceToml;
 
 pub fn try_from_workspace_path(path: &Path) -> Result<WorkspaceToml, Error> {
     let content = std::fs::read_to_string(path).map_err(Error::Io)?;
+    let value: toml::Value = toml::from_str(&content)?;
+    if value
+        .as_table()
+        .is_some_and(|table| table.contains_key("lele"))
+    {
+        return Err(Error::LegacyConfigShape);
+    }
     let parsed: WorkspaceToml = toml::from_str(&content)?;
     for (namespace, rules) in &parsed.workspace.rules {
         for (name, table) in rules {
@@ -106,6 +113,15 @@ mod tests {
             .and_then(|rules| rules.get("no_comments"))
             .unwrap();
         assert_eq!(rule.workspace, Some(true));
+    }
+
+    #[test]
+    fn workspace_file_with_legacy_lele_table_is_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(&path, "[workspace]\nmembers = []\n\n[lele.project]\n").unwrap();
+        let error = Config::try_from_workspace_path(&path).unwrap_err();
+        assert!(matches!(error, Error::LegacyConfigShape), "{error:?}");
     }
 
     #[test]

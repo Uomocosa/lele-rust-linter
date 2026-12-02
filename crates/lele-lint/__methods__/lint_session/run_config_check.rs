@@ -78,7 +78,7 @@ mod tests {
     fn check_reports_stale_header_without_writing() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lele.toml");
-        std::fs::write(&path, "[lele.project]\n").unwrap();
+        std::fs::write(&path, "[package]\n").unwrap();
         let mut args = testing::lint_session_args(None, Some(path.clone()), None);
         args.check = true;
         assert_eq!(
@@ -90,7 +90,7 @@ mod tests {
             ),
             Some(1)
         );
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "[lele.project]\n");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "[package]\n");
     }
 
     #[test]
@@ -121,7 +121,7 @@ mod tests {
     fn check_accepts_the_current_header() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lele.toml");
-        std::fs::write(&path, format!("{}[lele.project]\n", config_format::HEADER)).unwrap();
+        std::fs::write(&path, format!("{}[package]\n", config_format::HEADER)).unwrap();
         let mut args = testing::lint_session_args(None, Some(path), None);
         args.check = true;
         assert_eq!(

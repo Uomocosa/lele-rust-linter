@@ -63,7 +63,9 @@ pub fn rule_check(
                 .iter()
                 .filter_map(|item| {
                     if let syn::ImplItem::Fn(method) = item {
-                        if FnBody(&method.block).is_short() {
+                        if ImplMethod(method).is_real_constructor()
+                            || FnBody(&method.block).is_short()
+                        {
                             None
                         } else {
                             Some(&method.sig.ident)
@@ -214,6 +216,14 @@ mod tests {
     fn test_usage_ctor_one_liner_is_exempt() {
         assert!(testing::atomic_delegates_violations(
             "pub struct Foo;\nimpl Foo { pub fn new() -> Self { Self } }\n"
+        )
+        .is_empty());
+        assert!(testing::atomic_delegates_violations(
+            "pub struct Foo { pub event: &'static str, pub holder: Vec<u8> }\n#[rustfmt::skip]\nimpl Foo { pub fn new<E>() -> Self { Self { event: E::ID, holder: Vec::new() } } }\n"
+        )
+        .is_empty());
+        assert!(testing::atomic_delegates_violations(
+            "pub struct Foo { pub a: Vec<u8>, pub b: Vec<u8> }\nimpl Foo { pub fn new() -> Self { let a = Vec::new(); let b = Vec::new(); let c = Vec::new(); let d = Vec::new(); Self { a, b } } }\n"
         )
         .is_empty());
     }

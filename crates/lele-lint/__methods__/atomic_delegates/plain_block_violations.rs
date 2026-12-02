@@ -45,6 +45,9 @@ pub fn plain_block_violations(
             .is_some_and(|stmt| project.rustfmt_one_liner(rel_path, stmt));
         let is_ctor = ImplMethod(method).is_real_constructor();
         let kind = block.placement_kind(rustfmt_one_line);
+        if is_ctor && kind == PlacementKind::Delegate {
+            continue;
+        }
         if !has_skip && is_ctor && kind != PlacementKind::OneLiner {
             continue;
         }

@@ -1,4 +1,5 @@
 use super::positional_new;
+use crate::methods;
 
 pub struct Positional(pub String, pub u32);
 
@@ -10,7 +11,7 @@ impl Default for Positional {
 
 #[rustfmt::skip]
 impl Positional {
-    pub fn new() -> Self { positional_new::new() }
+    pub fn new() -> Self { methods::positional::new() }
 }
 
 #[cfg(test)]

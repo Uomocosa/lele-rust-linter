@@ -89,7 +89,8 @@ mod tests {
     #[test]
     fn test_usage_atomic_delegate_has_no_real_constructor() {
         let parsed: ItemImpl =
-            syn::parse_str("impl Foo { pub fn new() -> Self { config_new::new() } }").unwrap();
+            syn::parse_str("impl Foo { pub fn new() -> Self { crate::methods::foo::new() } }")
+                .unwrap();
         assert!(!rules::constructor_no_skip::ConstructorNoSkip::has_any_real_constructor(&parsed));
         assert!(rules::constructor_no_skip::ConstructorNoSkip::is_atomic_delegates(&parsed));
     }

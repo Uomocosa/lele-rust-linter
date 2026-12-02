@@ -4,38 +4,17 @@ pub fn is_delegate_call(block: FnBody) -> bool {
     let Some(segments) = block.single_path_call_segments() else {
         return false;
     };
-    let [.., module, _] = segments.as_slice() else {
-        return false;
-    };
-    let Some(first) = segments.first() else {
-        return false;
-    };
-    if matches!(
-        first.as_str(),
-        "Self" | "self" | "crate" | "std" | "core" | "alloc"
-    ) {
+    if segments.len() < 3 {
         return false;
     }
-    !(module.starts_with(char::is_uppercase)
-        || matches!(
-            module.as_str(),
-            "u8" | "u16"
-                | "u32"
-                | "u64"
-                | "u128"
-                | "usize"
-                | "i8"
-                | "i16"
-                | "i32"
-                | "i64"
-                | "i128"
-                | "isize"
-                | "f32"
-                | "f64"
-                | "bool"
-                | "char"
-                | "str"
-        ))
+    if matches!(segments.first().map(String::as_str), Some("Self" | "self")) {
+        return false;
+    }
+    segments
+        .iter()
+        .rev()
+        .skip(1)
+        .any(|segment| segment.as_str() == "methods")
 }
 
 #[cfg(test)]
@@ -46,17 +25,25 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let delegate: Block = syn::parse_str("{ player_heal::heal(self, amount) }").unwrap();
+        let delegate: Block =
+            syn::parse_str("{ crate::methods::player::heal(self, amount) }").unwrap();
         assert!(is_delegate_call(FnBody(&delegate)));
 
         let methods_path: Block = syn::parse_str("{ methods::player::heal(self) }").unwrap();
         assert!(is_delegate_call(FnBody(&methods_path)));
 
         let constructor: Block = syn::parse_str("{ config_new::new() }").unwrap();
-        assert!(is_delegate_call(FnBody(&constructor)));
+        assert!(!is_delegate_call(FnBody(&constructor)));
 
         let no_arguments: Block = syn::parse_str("{ helpers::now() }").unwrap();
-        assert!(is_delegate_call(FnBody(&no_arguments)));
+        assert!(!is_delegate_call(FnBody(&no_arguments)));
+
+        let domain_builder: Block = syn::parse_str("{ rules::has_priority(self) }").unwrap();
+        assert!(!is_delegate_call(FnBody(&domain_builder)));
+
+        let generated: Block =
+            syn::parse_str("{ crate::methods::arg_id::has_priority(self) }").unwrap();
+        assert!(is_delegate_call(FnBody(&generated)));
 
         let std_call: Block = syn::parse_str("{ std::mem::take(&mut self.unanswered) }").unwrap();
         assert!(!is_delegate_call(FnBody(&std_call)));

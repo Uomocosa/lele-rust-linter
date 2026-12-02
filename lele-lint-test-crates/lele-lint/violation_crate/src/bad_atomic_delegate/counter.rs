@@ -1,12 +1,13 @@
 // VIOLATION: atomic delegate NOT annotated with #[rustfmt::skip]
 use super::counter_increment;
+use crate::methods;
 
 pub struct Counter {
     pub count: u32,
 }
 
 impl Counter {
-    pub fn increment(&mut self) { counter_increment::increment(self) }
+    pub fn increment(&mut self) { methods::counter::increment(self) }
 
     // VIOLATION: real-body method with >3 statements, must be extracted to counter_double.rs
     pub fn double(&mut self) {

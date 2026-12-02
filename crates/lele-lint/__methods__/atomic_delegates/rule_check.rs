@@ -239,7 +239,7 @@ mod tests {
     #[test]
     fn test_usage_multiline_delegate_call_demands_one_line() {
         let violations = testing::atomic_delegates_violations(
-            "pub struct Foo;\n#[rustfmt::skip]\nimpl Foo {\n    fn run(&self) {\n        foo_run::run(self)\n    }\n}\n",
+            "pub struct Foo;\n#[rustfmt::skip]\nimpl Foo {\n    fn run(&self) {\n        crate::methods::foo::run(self)\n    }\n}\n",
         );
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("put the body on one line"));

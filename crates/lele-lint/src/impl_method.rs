@@ -42,7 +42,7 @@ mod tests {
             syn::parse_quote! { pub fn new() -> Self { Self { a: 1, b: 2 } } };
         assert!(ImplMethod(&real).is_real_constructor());
         let delegate: syn::ImplItemFn =
-            syn::parse_quote! { pub fn new() -> Self { foo_new::new() } };
+            syn::parse_quote! { pub fn new() -> Self { crate::methods::foo::new() } };
         assert!(!ImplMethod(&delegate).is_real_constructor());
         let dispatch: syn::ImplItemFn =
             syn::parse_quote! { pub fn load() -> Self { crate::methods::foo::load() } };

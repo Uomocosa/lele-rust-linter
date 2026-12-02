@@ -1,14 +1,18 @@
 mod check_text;
+mod closest_rule;
 mod config_path;
 mod config_paths;
 mod first_sentence;
+mod not_enabled_line;
 mod render_config_report;
 mod report_row;
 mod rule_comment;
 pub use check_text::check_text;
+pub use closest_rule::closest_rule;
 pub use config_path::config_path;
 pub use config_paths::config_paths;
 pub use first_sentence::first_sentence;
+pub use not_enabled_line::not_enabled_line;
 pub use render_config_report::render_config_report;
 pub use report_row::report_row;
 pub use rule_comment::rule_comment;

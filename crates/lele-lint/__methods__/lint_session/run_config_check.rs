@@ -22,6 +22,7 @@ pub fn run_config_check(
         }
     };
     let mut problems = Vec::new();
+    let mut texts = Vec::new();
     for path in &paths {
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,
@@ -34,8 +35,14 @@ pub fn run_config_check(
         for problem in ConfigSync::check_text(&text, &linter.rules) {
             problems.push(format!("{}: {problem}", path.display()));
         }
+        texts.push(text);
     }
     if problems.is_empty() {
+        let references: Vec<&str> = texts.iter().map(String::as_str).collect();
+        let info = ConfigSync::not_enabled_line(&references, &linter.rules);
+        if !info.is_empty() {
+            eprintln!("{info}");
+        }
         return Some(0);
     }
     for problem in &problems {

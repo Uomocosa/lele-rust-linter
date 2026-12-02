@@ -1,6 +1,7 @@
 use crate::config_format;
 use crate::traits::Rule;
 use crate::ConfigSync;
+use crate::RuleTable;
 
 pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
     let mut problems = Vec::new();
@@ -18,13 +19,72 @@ pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
             return problems;
         }
     };
+    let typed: toml::Value = match toml::from_str(body) {
+        Ok(value) => value,
+        Err(error) => {
+            problems.push(format!("could not be parsed: {error}"));
+            return problems;
+        }
+    };
     for (prefix, nested) in [
         ("rules", false),
         ("lele.rules", true),
         ("workspace.rules", true),
     ] {
+        let root_name = prefix.split('.').next().unwrap_or(prefix);
+        let section = if nested {
+            typed.get(root_name).and_then(|root| root.get("rules"))
+        } else {
+            typed.get(root_name)
+        };
+        let Some(section) = section.and_then(toml::Value::as_table) else {
+            continue;
+        };
+        for (namespace, namespace_value) in section {
+            let Some(tables) = namespace_value.as_table() else {
+                continue;
+            };
+            if !rules.iter().any(|rule| rule.namespace() == namespace) {
+                continue;
+            }
+            for (name, value) in tables {
+                let Some(table) = value.as_table() else {
+                    continue;
+                };
+                if !rules
+                    .iter()
+                    .any(|rule| rule.namespace() == namespace && rule.name() == name)
+                {
+                    let fix = ConfigSync::closest_rule(name, namespace, rules).map_or_else(
+                        || String::from("remove the table"),
+                        |known| format!("rename it to `{known}`"),
+                    );
+                    problems.push(format!(
+                        "`{prefix}.{namespace}.{name}` is not a known rule; {fix}"
+                    ));
+                    continue;
+                }
+                if let Err(error) = toml::Value::Table(table.clone()).try_into::<RuleTable>() {
+                    problems.push(format!(
+                        "`{prefix}.{namespace}.{name}` has an invalid setting: {error}"
+                    ));
+                }
+                if let Some(exemptions) = table.get("exempt").and_then(toml::Value::as_array) {
+                    for (index, exemption) in exemptions.iter().enumerate() {
+                        let has_reason = exemption
+                            .get("reason")
+                            .and_then(toml::Value::as_str)
+                            .is_some_and(|reason| !reason.trim().is_empty());
+                        if !has_reason {
+                            problems.push(format!(
+                                "`{prefix}.{namespace}.{name}.exempt[{index}]` has no non-empty `reason`; add one"
+                            ));
+                        }
+                    }
+                }
+            }
+        }
         for rule in rules {
-            let root_name = prefix.split('.').next().unwrap_or(prefix);
             let table = if nested {
                 doc.as_table_mut()
                     .get_mut(root_name)
@@ -117,5 +177,56 @@ mod tests {
         assert!(check_text(&stale, &linter.rules)
             .iter()
             .any(|problem| problem.contains(&comment)));
+    }
+
+    #[test]
+    fn unknown_rule_table_names_the_closest_known_rule() {
+        let linter = Linter::default();
+        let problems = check_text(
+            &format!("{}[rules.lint.doc]\n", config_format::HEADER),
+            &linter.rules,
+        );
+        assert!(problems
+            .iter()
+            .any(|problem| problem.contains("not a known rule") && problem.contains("docs")));
+    }
+
+    #[test]
+    fn invalid_level_and_unknown_field_are_reported() {
+        let linter = Linter::default();
+        let rule = rule_named(&linter, "domain_import");
+        let comment = crate::ConfigSync::rule_comment(rule);
+        let invalid_level = format!(
+            "{header}{comment}\n[rules.lint.domain_import]\nlevel = \"sometimes\"\n",
+            header = config_format::HEADER
+        );
+        let problems = check_text(&invalid_level, &linter.rules);
+        assert!(problems
+            .iter()
+            .any(|problem| problem.contains("invalid setting") && problem.contains("level")));
+        let unknown_field = format!(
+            "{header}{comment}\n[rules.lint.domain_import]\nmood = \"deny\"\n",
+            header = config_format::HEADER
+        );
+        let problems = check_text(&unknown_field, &linter.rules);
+        assert!(problems
+            .iter()
+            .any(|problem| problem.contains("invalid setting") && problem.contains("mood")));
+    }
+
+    #[test]
+    fn exemption_without_reason_is_reported() {
+        let linter = Linter::default();
+        let rule = rule_named(&linter, "domain_import");
+        let comment = crate::ConfigSync::rule_comment(rule);
+        let text = format!(
+            "{header}{comment}\n[rules.lint.domain_import]\n\
+             [[rules.lint.domain_import.exempt]]\npath = \"src/legacy\"\n",
+            header = config_format::HEADER
+        );
+        let problems = check_text(&text, &linter.rules);
+        assert!(problems
+            .iter()
+            .any(|problem| problem.contains("reason") && problem.contains("exempt")));
     }
 }

@@ -18,6 +18,8 @@ impl ConfigSync {
     pub fn config_paths(explicit: Option<&Path>, project: &Project) -> Result<Vec<PathBuf>, Error> {
     }
     pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {}
+    pub fn not_enabled_line(texts: &[&str], rules: &[Box<dyn Rule>]) -> String {}
+    pub fn closest_rule(name: &str, namespace: &str, rules: &[Box<dyn Rule>]) -> Option<String> {}
     pub fn render_config_report(snapshot: &[RuleSnapshot], relaxed: &[RelaxedRule]) -> String {}
 }
 

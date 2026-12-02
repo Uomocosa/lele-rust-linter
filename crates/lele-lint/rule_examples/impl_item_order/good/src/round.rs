@@ -11,6 +11,17 @@ impl Default for Round {
     }
 }
 
+impl Round {
+    pub fn new(hits: u32, misses: u32) -> Self {
+        Self {
+            hits: hits.saturating_mul(1_000_000).clamp(0, 100_000_000),
+            misses: misses
+                .saturating_mul(1_000_000)
+                .clamp(0, 100_000_000),
+        }
+    }
+}
+
 #[rustfmt::skip]
 impl From<u32> for Round {
     fn from(hits: u32) -> Self { Self { hits, misses: 0 } }

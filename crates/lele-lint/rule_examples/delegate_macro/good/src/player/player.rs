@@ -18,7 +18,10 @@ impl Default for Player {
 
 impl Player {
     pub fn new(name: String, health: u32) -> Self {
-        Self { name, health }
+        Self {
+            name: format!("{name}_with_a_long_suffix_for_multiline_layout"),
+            health: health.clamp(1, 100),
+        }
     }
 }
 

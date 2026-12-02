@@ -1615,6 +1615,19 @@ impl Default for Player {
     }
 }
 
+impl Player {
+    pub fn new(health: u32) -> Self {
+        let bounded = health.clamp(1, 100);
+        let name = String::from("player");
+        let labelled = format!("{name}-{bounded}");
+        let trimmed = labelled.trim().to_string();
+        Self {
+            name: trimmed,
+            health: bounded,
+        }
+    }
+}
+
 #[rustfmt::skip]
 impl Player {
     pub fn is_alive(&self) -> bool { self.health > 0 }
@@ -1626,7 +1639,9 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert!(player::Player::default().is_alive());
+        let player = player::Player::new(50);
+        assert_eq!(player.health, 50);
+        assert!(player.is_alive());
     }
 }
 ```
@@ -1837,6 +1852,17 @@ pub struct Round {
 impl Default for Round {
     fn default() -> Self {
         Self { hits: 0, misses: 0 }
+    }
+}
+
+impl Round {
+    pub fn new(hits: u32, misses: u32) -> Self {
+        Self {
+            hits: hits.saturating_mul(1_000_000).clamp(0, 100_000_000),
+            misses: misses
+                .saturating_mul(1_000_000)
+                .clamp(0, 100_000_000),
+        }
     }
 }
 
@@ -2184,7 +2210,10 @@ impl Default for Player {
 
 impl Player {
     pub fn new(name: String, health: u32) -> Self {
-        Self { name, health }
+        Self {
+            name: format!("{name}_with_a_long_suffix_for_multiline_layout"),
+            health: health.clamp(1, 100),
+        }
     }
 }
 
@@ -2451,10 +2480,55 @@ impl Player {
 
 **Good:**
 
+`__methods__/mod.rs`
+
+```rust
+pub mod player;
+```
+
 `src/lib.rs`
 
 ```rust
 pub mod player;
+
+#[path = "../__methods__/mod.rs"]
+mod methods;
+```
+
+`__methods__/player/heal.rs`
+
+```rust
+use crate::player;
+
+pub fn heal(player: &mut player::Player, amount: u32) {
+    if player.health == 0 {
+        return;
+    }
+    player.health = player.health.saturating_add(amount).min(100);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::heal;
+    use crate::player::Player;
+
+    #[test]
+    fn test_usage() {
+        let mut player = Player {
+            name: String::new(),
+            health: 10,
+        };
+        heal(&mut player, 5);
+        assert_eq!(player.health, 15);
+    }
+}
+```
+
+`__methods__/player/mod.rs`
+
+```rust
+mod heal;
+pub use heal::heal;
 ```
 
 `src/player/mod.rs`
@@ -2468,6 +2542,8 @@ pub use player::Player;
 `src/player/player.rs`
 
 ```rust
+use atomic_delegate_macros::atomic_delegates;
+
 pub struct Player {
     pub name: String,
     pub health: u32,
@@ -2480,6 +2556,20 @@ impl Default for Player {
             health: 100,
         }
     }
+}
+
+impl Player {
+    pub fn new(health: u32) -> Self {
+        Self {
+            name: "a_very_long_player_name_that_forces_multiline_formatting".to_string(),
+            health: health.clamp(1, 100),
+        }
+    }
+}
+
+#[atomic_delegates]
+impl Player {
+    pub fn heal(&mut self, amount: u32) {}
 }
 
 #[rustfmt::skip]
@@ -2506,7 +2596,11 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert!(player::Player::default().is_alive());
+        let mut player = player::Player::new(50);
+        player.heal(5);
+        assert_eq!(player.health, 55);
+        assert!(player.is_alive());
+        assert_eq!(player.status(), "up");
     }
 }
 ```
@@ -4466,6 +4560,15 @@ pub struct Reading {
     pub celsius: i32,
 }
 
+impl Reading {
+    pub fn new(sensor: String) -> Self {
+        Self {
+            sensor: format!("{sensor}_with_a_long_suffix_for_multiline_layout"),
+            celsius: 21,
+        }
+    }
+}
+
 impl From<reading::SensorName> for Reading {
     fn from(sensor: reading::SensorName) -> Self {
         Self {
@@ -4569,6 +4672,13 @@ pub struct Reading {
 }
 
 impl Reading {
+    pub fn new(sensor: &str, celsius: i32) -> Self {
+        Self {
+            sensor: format!("{sensor}_with_a_long_suffix_for_multiline_layout"),
+            celsius: celsius.clamp(-40, 125),
+        }
+    }
+
     pub fn from_sensor_and_celsius(sensor: &str, celsius: i32) -> Self {
         Self {
             sensor: sensor.to_string(),
@@ -4585,6 +4695,8 @@ mod tests {
     fn test_usage() {
         let reading = reading::Reading::from_sensor_and_celsius("kitchen", 21);
         assert_eq!(reading.celsius, 21);
+        let fallback = reading::Reading::new("kitchen", 200);
+        assert_eq!(fallback.celsius, 125);
     }
 }
 ```

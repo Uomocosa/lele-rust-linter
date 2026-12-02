@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 pub struct Player {
     pub name: String,
     pub health: u32,
@@ -10,6 +12,20 @@ impl Default for Player {
             health: 100,
         }
     }
+}
+
+impl Player {
+    pub fn new(health: u32) -> Self {
+        Self {
+            name: "a_very_long_player_name_that_forces_multiline_formatting".to_string(),
+            health: health.clamp(1, 100),
+        }
+    }
+}
+
+#[atomic_delegates]
+impl Player {
+    pub fn heal(&mut self, amount: u32) {}
 }
 
 #[rustfmt::skip]
@@ -36,6 +52,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert!(player::Player::default().is_alive());
+        let mut player = player::Player::new(50);
+        player.heal(5);
+        assert_eq!(player.health, 55);
+        assert!(player.is_alive());
+        assert_eq!(player.status(), "up");
     }
 }

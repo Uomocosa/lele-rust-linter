@@ -88,9 +88,7 @@ pub enum Error {
     #[error("lele.toml: rule code `{code}` has no numeric suffix")]
     BadRuleCode { code: String },
 
-    #[error(
-        "lele.toml: `{table}` has no `# CODE · summary` line above it; run `lele-lint --sync-config` first"
-    )]
+    #[error("lele.toml: `{table}` has no `# CODE · summary` line above it; add the expected line")]
     MissingRuleCodeComment { table: String },
 
     #[error("lele.toml: `{table}` is not a rule table")]

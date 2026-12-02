@@ -14,6 +14,9 @@ checkers over the same `Project`, not a fork. Per-rule rationale lives in each r
 | `atomic-delegate-macros` | `#[atomic_delegates]` proc-macro |
 | `lele-snake-case` | Shared `PascalCase -> snake_case` conversion |
 
+`lele-lint --check <crate>` validates `lele.toml` — rule tables, levels, `# CODE · summary`
+comment lines and the header — and never writes it. A rule runs only when its table is listed.
+
 `lele-lint-test-crates/` (outside `crates/`, never built) holds the end-to-end inputs:
 `lele-lint-test-crates/<linter>/<crate>/` plus an `expected.toml` listing every `(file, code)`
 pair that linter must report. To test a rule end-to-end, add or edit a crate there and its

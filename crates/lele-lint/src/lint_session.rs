@@ -31,7 +31,7 @@ impl LintSession {
 #[atomic_delegates]
 impl LintSession {
     pub(crate) fn load_project(&self, args: &CommonArgs) -> Result<Project, i32> {}
-    pub(crate) fn run_sync_config(
+    pub(crate) fn run_config_check(
         &self,
         linter: &Linter,
         args: &CommonArgs,

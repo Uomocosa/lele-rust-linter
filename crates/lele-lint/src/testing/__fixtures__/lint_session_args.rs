@@ -2,7 +2,6 @@ use std::path::PathBuf;
 
 use crate::CommonArgs;
 use crate::ErrorFormat;
-use crate::SyncArgs;
 
 pub(crate) fn lint_session_args(
     path: Option<PathBuf>,
@@ -16,10 +15,7 @@ pub(crate) fn lint_session_args(
         only,
         config,
         scan_folder: None,
-        sync: SyncArgs {
-            sync_config: false,
-            check: false,
-        },
+        check: false,
         config_report: false,
         path,
     }
@@ -33,6 +29,6 @@ mod tests {
     fn test_usage() {
         let args = lint_session_args(None, None, None);
         assert!(!args.rule_list);
-        assert!(!args.sync.sync_config);
+        assert!(!args.check);
     }
 }

@@ -20,6 +20,9 @@ the rules (domains, atomic files, delegates), load the `lele-syntax-rs` skill. B
 
 > **CRITICAL: NEVER change a repo's `lele.toml` unless the user specifically requested that change in this conversation.** Fix the code, not the config; if two rules seem to contradict each other, stop and show the user both diagnostics.
 
+A rule runs only when its table is listed in `lele.toml`. `lele-lint --check` validates the
+file (unknown tables, settings, `# CODE · summary` comment lines, header) and never writes it.
+
 ## How to clear lint errors
 
 1. Run the linter: `just lint`, or `lele-lint --config lele.toml <crate>`. Each error shows

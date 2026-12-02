@@ -1,8 +1,6 @@
 mod common;
 pub mod common_args;
 pub mod rules;
-pub mod sync_args;
-pub use sync_args::SyncArgs;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
 pub use common_args::CommonArgs;
@@ -41,7 +39,7 @@ pub use basic::structs::{
     HonestySection, InlineTraitMethodsEntry, LayoutSection, LeleSection, LeleToml, LinterEntry,
     ModDecl, NoDelegatesEntry, PackageSection, ParseFailure, PreludeEntry, ProjectSection,
     Reexport, RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot, RuleTable, ScannedDir,
-    SyncOutcome, WorkspaceSection, WorkspaceToml,
+    WorkspaceSection, WorkspaceToml,
 };
 pub use basic::type_aliases::ModuleInfoMap;
 pub use basic::type_aliases::RustfmtKey;

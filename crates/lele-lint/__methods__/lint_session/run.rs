@@ -21,7 +21,7 @@ pub fn run(
         Err(code) => return code,
     };
 
-    if let Some(code) = session.run_sync_config(linter, args, &project) {
+    if let Some(code) = session.run_config_check(linter, args, &project) {
         return code;
     }
 

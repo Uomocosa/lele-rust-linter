@@ -269,13 +269,6 @@ pub struct RuleOrderKey {
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct SyncOutcome {
-    pub missing: Vec<String>,
-    pub refreshed: Vec<String>,
-    pub is_header_added: bool,
-}
-
-#[derive(Debug, Clone, Default)]
 pub struct ConfigReportRow {
     pub code: String,
     pub name: String,

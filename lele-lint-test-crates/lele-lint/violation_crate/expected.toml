@@ -72,10 +72,6 @@ code = "LELECORE006"
 
 [[violations]]
 file = "src/bad_constructor_skip/defaults.rs"
-code = "LELECORE009"
-
-[[violations]]
-file = "src/bad_constructor_skip/defaults.rs"
 code = "LELE018"
 
 [[violations]]

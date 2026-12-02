@@ -36,7 +36,15 @@ pub fn check_atomic_file(
     let extras: Vec<&rules::atomic_file::PubItem> = pub_items
         .iter()
         .enumerate()
-        .filter_map(|(index, item)| (index != primary_index).then_some(item))
+        .filter_map(|(index, item)| {
+            if index == primary_index
+                || rules::atomic_file::AtomicFile::is_companion_item(primary, item, file_stem)
+            {
+                None
+            } else {
+                Some(item)
+            }
+        })
         .collect();
     let companions_cover =
         companions.is_some_and(|names| extras.iter().all(|extra| names.contains(&extra.name)));

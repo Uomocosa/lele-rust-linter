@@ -227,6 +227,18 @@ mod tests {
                 .any(|d| d.message.contains("only one public item per file")),
             "the other public items were not reported: {macro_violations:?}"
         );
+
+        let companion_project = testing::parsed_project(testing::relative_project(), &[(
+            "game_id.rs",
+            "#[macro_export]\nmacro_rules! game_id { () => {} }\npub struct GameId(pub String);\n",
+        )]);
+        let companion_violations = rule_check(&AtomicFile, &companion_project);
+        assert!(
+            !companion_violations
+                .iter()
+                .any(|d| d.message.contains("only one public item per file")),
+            "a same-named macro companion was reported: {companion_violations:?}"
+        );
     }
 
     #[test]

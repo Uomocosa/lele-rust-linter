@@ -189,6 +189,22 @@ workspace = true
 [rules.lint.flat_dir]
 workspace = true
 
+# LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
+[rules.lint.no_tests]
+workspace = true
+
+# LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
+[rules.lint.docs]
+workspace = true
+
+# LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
+[rules.lint.dependency_allowlist]
+workspace = true
+
+# LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
+[rules.lint.companion_colocation]
+workspace = true
+
 # LELETEST001 · No `#[cfg(test)]` inside `__basic__/` containers.
 [rules.lint.no_dunder_tests]
 workspace = true

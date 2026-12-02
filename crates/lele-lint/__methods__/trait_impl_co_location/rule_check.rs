@@ -81,6 +81,19 @@ mod tests {
             found[0],
             "`impl Clock for UnixTime` must live in `stock/unix_time.rs`, the file that defines `UnixTime`"
         );
+
+        let foreign = testing::violation_messages(&TraitImplCoLocation, &[
+            ("stock/mod.rs", "pub mod value;\npub mod event_id;\n"),
+            ("stock/value.rs", "pub struct Value(pub i32);\n"),
+            (
+                "stock/event_id.rs",
+                "impl From<EventId> for frogmyr::Value { fn from(id: EventId) -> Self { Self::Sym(0) } }\n",
+            ),
+        ]);
+        assert!(
+            foreign.is_empty(),
+            "a foreign self type was matched to a local definition: {foreign:?}"
+        );
     }
 
     #[test]

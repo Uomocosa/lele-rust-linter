@@ -1,7 +1,5 @@
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [rules.lint.test_usage]
@@ -21,3 +19,9 @@ reason = "knob fixture: crate prelude as a file"
 [[prelude]]
 path = "src/testing/prelude.rs"
 reason = "knob fixture: testing prelude as a file"
+
+[rules.lint.container_placement]
+level = "deny"
+
+[rules.lint.no_tests_in_plain_data]
+level = "deny"

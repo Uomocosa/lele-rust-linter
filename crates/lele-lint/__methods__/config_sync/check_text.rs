@@ -29,6 +29,15 @@ pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
             return problems;
         }
     };
+    if typed
+        .get("package")
+        .and_then(toml::Value::as_table)
+        .is_some_and(|package| package.contains_key("inherit_all"))
+    {
+        problems.push(String::from(
+            "`package.inherit_all`: remove `inherit_all`: rules are opt-in, list each rule's table",
+        ));
+    }
     for (prefix, nested) in [
         ("rules", false),
         ("lele.rules", true),
@@ -241,6 +250,13 @@ mod tests {
         assert!(problems
             .iter()
             .any(|problem| problem.contains("invalid setting") && problem.contains("mood")));
+        let removed_field = format!(
+            "{header}[package]\ninherit_all = true\n",
+            header = config_format::HEADER
+        );
+        let problems = check_text(&removed_field, &linter.rules);
+        assert!(problems.iter().any(|problem| problem
+            .contains("remove `inherit_all`: rules are opt-in, list each rule's table")));
     }
 
     #[test]

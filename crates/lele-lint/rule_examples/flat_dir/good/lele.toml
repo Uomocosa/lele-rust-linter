@@ -1,9 +1,10 @@
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [[flat_dir]]
 path = "src/flat"
 reason = "one file per item"
+
+[rules.lint.flat_dir]
+level = "deny"

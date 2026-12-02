@@ -1,5 +1,24 @@
 [package]
 
-inherit_all = true
-
 depends_on = []
+
+[rules.lint.impl_item_order]
+level = "deny"
+
+[rules.lint.delegate_macro]
+level = "deny"
+
+[rules.lint.atomic_delegates]
+level = "deny"
+
+[rules.lint.test_usage]
+level = "deny"
+
+[rules.lint.clippy_config_cargo]
+level = "deny"
+
+[rules.lint.methods_layout]
+level = "deny"
+
+[rules.lint.no_comments]
+level = "deny"

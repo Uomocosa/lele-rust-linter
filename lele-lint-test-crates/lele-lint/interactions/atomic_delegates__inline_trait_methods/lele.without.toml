@@ -1,5 +1,6 @@
 [package]
 
-inherit_all = true
-
 depends_on = []
+
+[rules.lint.atomic_delegates]
+level = "deny"

@@ -18,9 +18,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut doc: toml_edit::DocumentMut =
-            "[package]\ninherit_all = false\n\n[workspace]\nmembers = []\n"
-                .parse()
-                .unwrap();
+            "[package]\n\n[workspace]\nmembers = []\n".parse().unwrap();
         let next = assign_workspace(&mut doc, 0);
         assert_eq!(next, 1);
         let workspace = doc

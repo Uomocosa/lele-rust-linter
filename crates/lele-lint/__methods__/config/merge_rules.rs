@@ -28,22 +28,6 @@ pub fn merge_rules(
                     rule: format!("{namespace}.{name}"),
                 });
             }
-            if !namespaces.contains(namespace.as_str()) || !crate_file.package.inherit_all {
-                continue;
-            }
-            let merged = RuleTable {
-                level: table.level,
-                reason: table.reason.clone(),
-                exempt: Vec::new(),
-                workspace: None,
-                mode: table.mode.clone(),
-                folders: table.folders.clone(),
-                synthesized_off: false,
-            };
-            rules
-                .entry(namespace.clone())
-                .or_default()
-                .insert(name.clone(), merged);
         }
     }
 
@@ -111,17 +95,10 @@ pub fn merge_rules(
         if namespace_rules.contains_key(name) {
             continue;
         }
-        let table = if crate_file.package.inherit_all {
-            RuleTable {
-                level: Some(RuleLevel::Deny),
-                ..RuleTable::default()
-            }
-        } else {
-            RuleTable {
-                level: Some(RuleLevel::Off),
-                synthesized_off: true,
-                ..RuleTable::default()
-            }
+        let table = RuleTable {
+            level: Some(RuleLevel::Off),
+            synthesized_off: true,
+            ..RuleTable::default()
         };
         namespace_rules.insert(name.to_owned(), table);
     }
@@ -241,30 +218,6 @@ mod tests {
         assert!(Config::is_synthesized_off(table));
         assert!(table.reason.is_none());
         assert_eq!(table.exempt.len(), 0);
-    }
-
-    #[test]
-    fn inherit_all_makes_unlisted_rules_deny() {
-        let workspace: WorkspaceSection = toml::from_str(
-            "[rules.lint.test_usage]\nlevel = \"deny\"\nreason = \"workspace baseline\"\n",
-        )
-        .unwrap();
-        let crate_file: CrateToml = toml::from_str("[package]\ninherit_all = true\n").unwrap();
-        let section = merge_rules(
-            &workspace,
-            &crate_file,
-            &BTreeSet::from([
-                String::from("lint.test_usage"),
-                String::from("lint.no_comments"),
-            ]),
-        )
-        .unwrap();
-        let inherited = &section.rules["lint"]["test_usage"];
-        assert_eq!(inherited.level, Some(RuleLevel::Deny));
-        assert!(!Config::is_synthesized_off(inherited));
-        let unlisted = &section.rules["lint"]["no_comments"];
-        assert_eq!(unlisted.level, Some(RuleLevel::Deny));
-        assert!(!Config::is_synthesized_off(unlisted));
     }
 
     #[test]

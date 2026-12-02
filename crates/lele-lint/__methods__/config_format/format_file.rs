@@ -80,7 +80,7 @@ mod tests {
         let member_path = member_dir.join("lele.toml");
         std::fs::write(
             &member_path,
-            "# LELECORE006 · Usage.\n[rules.lint.test_usage]\nlevel = \"deny\"\n\n[package]\ninherit_all = false\n",
+            "# LELECORE006 · Usage.\n[rules.lint.test_usage]\nlevel = \"deny\"\n\n[package]\n",
         )
         .unwrap();
         let changed = format_file(&workspace_path, false).unwrap();

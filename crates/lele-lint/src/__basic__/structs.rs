@@ -114,8 +114,6 @@ pub struct LinterEntry {
 #[serde(deny_unknown_fields)]
 pub struct PackageSection {
     #[serde(default)]
-    pub inherit_all: bool,
-    #[serde(default)]
     pub depends_on: Vec<String>,
 }
 

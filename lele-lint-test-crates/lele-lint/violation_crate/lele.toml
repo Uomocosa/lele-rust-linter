@@ -1,5 +1,99 @@
 [package]
 
-inherit_all = true
-
 depends_on = []
+
+[rules.lint.atomic_file]
+level = "deny"
+
+[rules.lint.snake_case_files]
+level = "deny"
+
+[rules.lint.method_file_co_location]
+level = "deny"
+
+[rules.lint.test_inline]
+level = "deny"
+
+[rules.lint.test_usage]
+level = "deny"
+
+[rules.lint.test_usage_shape]
+level = "deny"
+
+[rules.lint.no_positional]
+level = "deny"
+
+[rules.lint.atomic_delegates]
+level = "deny"
+
+[rules.lint.single_field_newtype]
+level = "deny"
+
+[rules.lint.clippy_config_cargo]
+level = "deny"
+
+[rules.lint.clippy_config_clippy]
+level = "deny"
+
+[rules.lint.methods_layout]
+level = "deny"
+
+[rules.lint.no_comments]
+level = "deny"
+
+[rules.lint.no_free_functions]
+level = "deny"
+
+[rules.lint.dunder_module_name]
+level = "deny"
+
+[rules.lint.method_visibility]
+level = "deny"
+
+[rules.lint.no_cross_domain_reexport]
+level = "deny"
+
+[rules.lint.no_stuttered_path]
+level = "deny"
+
+[rules.lint.no_stuttered_type]
+level = "deny"
+
+[rules.lint.no_super_imports]
+level = "deny"
+
+[rules.lint.no_trivial_accessors]
+level = "deny"
+
+[rules.lint.root_reexport]
+level = "deny"
+
+[rules.lint.domain_import]
+level = "deny"
+
+[rules.lint.constructor_no_skip]
+level = "deny"
+
+[rules.lint.constants_placement]
+level = "deny"
+
+[rules.lint.container_placement]
+level = "deny"
+
+[rules.lint.mod_rs_purity]
+level = "deny"
+
+[rules.lint.no_crate_paths]
+level = "deny"
+
+[rules.lint.impl_item_order]
+level = "deny"
+
+[rules.lint.delegate_macro]
+level = "deny"
+
+[rules.lint.no_tests_in_plain_data]
+level = "deny"
+
+[rules.lint.test_module_items]
+level = "deny"

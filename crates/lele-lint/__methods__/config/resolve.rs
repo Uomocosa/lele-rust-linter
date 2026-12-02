@@ -137,7 +137,7 @@ mod tests {
         let path = dir.path().join("lele.toml");
         std::fs::write(
             &path,
-            "[package]\ninherit_all = false\n\
+            "[package]\n\
              [rules.lint.test_usage]\nlevel = \"deny\"\nreason = \"local baseline\"\n",
         )
         .unwrap();

@@ -16,6 +16,8 @@ checkers over the same `Project`, not a fork. Per-rule rationale lives in each r
 
 `lele-lint --check <crate>` validates `lele.toml` — rule tables, levels, `# CODE · summary`
 comment lines and the header — and never writes it. A rule runs only when its table is listed.
+The former `inherit_all` key is gone: it is an unknown field, and `--check` prints the exact fix
+(`remove \`inherit_all\`: rules are opt-in, list each rule's table`).
 
 `lele-lint-test-crates/` (outside `crates/`, never built) holds the end-to-end inputs:
 `lele-lint-test-crates/<linter>/<crate>/` plus an `expected.toml` listing every `(file, code)`

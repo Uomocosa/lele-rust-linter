@@ -52,7 +52,7 @@ mod tests {
     fn new_schema_tables_are_not_locals() {
         let mut doc: toml_edit::DocumentMut = concat!(
             "[workspace]\nmembers = []\n\n",
-            "[package]\ninherit_all = false\n\n",
+            "[package]\n\n",
             "[rules.lint.test_usage]\nlevel = \"deny\"\n\n",
             "[[boundary]]\nname = \"x\"\nwhy = \"y\"\nfolders = [\"src\"]\n\n",
             "[verdigris.lint]\nlevel = \"deny\"\n",

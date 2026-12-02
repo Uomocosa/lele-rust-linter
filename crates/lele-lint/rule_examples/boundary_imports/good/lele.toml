@@ -1,7 +1,5 @@
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [[boundary]]
@@ -10,3 +8,6 @@ why = "no io"
 folders = ["src/session"]
 cannot_use = ["std::time", "crate::ui"]
 require = "honest"
+
+[rules.lint.boundary_imports]
+level = "deny"

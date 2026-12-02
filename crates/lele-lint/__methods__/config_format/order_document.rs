@@ -43,9 +43,7 @@ mod tests {
     #[test]
     fn workspace_blocks_come_first() {
         let mut doc: toml_edit::DocumentMut =
-            "[package]\ninherit_all = false\n\n[workspace]\nmembers = []\n"
-                .parse()
-                .unwrap();
+            "[package]\n\n[workspace]\nmembers = []\n".parse().unwrap();
         order_document(&mut doc).unwrap();
         let rendered = doc.to_string();
         let workspace = rendered.find("[workspace]").unwrap();

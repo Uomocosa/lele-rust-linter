@@ -557,13 +557,14 @@ A `[[lele.project.flat_dir]]` dir holds only files, no subdirectories.
 ```toml
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [[flat_dir]]
 path = "src/flat"
 reason = "one file per item"
+
+[rules.lint.flat_dir]
+level = "deny"
 ```
 
 `src/lib.rs`
@@ -642,13 +643,14 @@ mod tests {
 ```toml
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [[flat_dir]]
 path = "src/flat"
 reason = "one file per item"
+
+[rules.lint.flat_dir]
+level = "deny"
 ```
 
 `src/lib.rs`
@@ -702,7 +704,6 @@ A type whose only user (workspace-wide) is one same-crate type lives in that use
 
 ```toml
 [package]
-inherit_all = true
 depends_on = []
 
 [rules.lint.companion_colocation]
@@ -853,7 +854,6 @@ mod tests {
 
 ```toml
 [package]
-inherit_all = true
 depends_on = []
 
 [rules.lint.companion_colocation]
@@ -2273,14 +2273,18 @@ A trait method listed in `[[lele.project.inline_trait_methods]]` (trait path plu
 ```toml
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [[inline_trait_methods]]
 trait = "bevy::app::Plugin"
 methods = ["build"]
 reason = "the framework reads build in the impl"
+
+[rules.lint.atomic_delegates]
+level = "deny"
+
+[rules.lint.inline_trait_methods]
+level = "deny"
 ```
 
 `src/lib.rs`
@@ -2317,14 +2321,18 @@ impl bevy::app::Plugin for StarboardPlugin {
 ```toml
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [[inline_trait_methods]]
 trait = "bevy::app::Plugin"
 methods = ["build"]
 reason = "the framework reads build in the impl"
+
+[rules.lint.atomic_delegates]
+level = "deny"
+
+[rules.lint.inline_trait_methods]
+level = "deny"
 ```
 
 `src/lib.rs`
@@ -3944,8 +3952,6 @@ A `[[lele.project.boundary]]` folder may not use any path from its `cannot_use` 
 ```toml
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [[boundary]]
@@ -3954,6 +3960,9 @@ why = "no io"
 folders = ["src/session"]
 cannot_use = ["std::time", "crate::ui"]
 require = "honest"
+
+[rules.lint.boundary_imports]
+level = "deny"
 ```
 
 `src/lib.rs`
@@ -4014,8 +4023,6 @@ impl Ui {
 ```toml
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [[boundary]]
@@ -4024,6 +4031,9 @@ why = "no io"
 folders = ["src/session"]
 cannot_use = ["std::time", "crate::ui"]
 require = "honest"
+
+[rules.lint.boundary_imports]
+level = "deny"
 ```
 
 `src/lib.rs`
@@ -4345,8 +4355,6 @@ pub struct Rooms(pub Vec<String>);
 
 ```toml
 [package]
-
-inherit_all = true
 
 depends_on = []
 
@@ -5049,7 +5057,6 @@ Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
 
 ```toml
 [package]
-inherit_all = true
 depends_on = []
 
 [rules.lint.no_tests]
@@ -5094,7 +5101,6 @@ pub mod amount;
 
 ```toml
 [package]
-inherit_all = true
 depends_on = []
 
 [rules.lint.no_tests]
@@ -5851,7 +5857,6 @@ Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs
 
 ```toml
 [package]
-inherit_all = true
 depends_on = []
 
 [rules.lint.docs]
@@ -5901,7 +5906,6 @@ pub mod count;
 
 ```toml
 [package]
-inherit_all = true
 depends_on = []
 
 [rules.lint.docs]
@@ -5995,9 +5999,10 @@ pub use guest::Guest;
 ```toml
 [package]
 
-inherit_all = true
-
 depends_on = []
+
+[rules.lint.no_allow_attributes]
+level = "deny"
 
 [[rules.lint.no_allow_attributes.exempt]]
 allow = "clippy::needless_pass_by_value"
@@ -6161,7 +6166,6 @@ vocabulary = { path = "vendor/vocabulary" }
 
 ```toml
 [package]
-inherit_all = true
 depends_on = []
 
 [rules.lint.dependency_allowlist]
@@ -6174,7 +6178,6 @@ level = "deny"
 
 ```toml
 [package]
-inherit_all = true
 depends_on = []
 
 [rules.lint.dependency_allowlist]

@@ -183,7 +183,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[package]\ninherit_all = true\n",
+            "[rules.lint.test_usage]\nlevel = \"deny\"\n",
         )
         .unwrap();
         let config = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap();
@@ -197,11 +197,7 @@ mod tests {
     #[test]
     fn mixed_lele_and_crate_keys_are_rejected() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(
-            dir.path().join("lele.toml"),
-            "[lele.project]\n[package]\ninherit_all = true\n",
-        )
-        .unwrap();
+        std::fs::write(dir.path().join("lele.toml"), "[lele.project]\n[package]\n").unwrap();
         let error = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap_err();
         assert!(matches!(error, Error::MixedConfigShape), "{error:?}");
     }

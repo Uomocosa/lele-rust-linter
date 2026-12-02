@@ -149,11 +149,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let crate_dir = root.path().join("standalone");
         std::fs::create_dir_all(crate_dir.join("src")).unwrap();
-        std::fs::write(
-            crate_dir.join("lele.toml"),
-            "[package]\ninherit_all = true\n",
-        )
-        .unwrap();
+        std::fs::write(crate_dir.join("lele.toml"), "[package]\n").unwrap();
         let mut graph = CompanionGraph {
             users_of: BTreeMap::new(),
             non_type_users_of: BTreeMap::new(),

@@ -16,7 +16,7 @@ pub(crate) fn write_workspace_member(
         .join(", ");
     std::fs::write(
         dir_path.join("lele.toml"),
-        format!("[package]\ninherit_all = false\ndepends_on = [{depends}]\n"),
+        format!("[package]\ndepends_on = [{depends}]\n"),
     )
     .unwrap();
     std::fs::write(

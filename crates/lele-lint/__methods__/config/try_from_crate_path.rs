@@ -49,7 +49,6 @@ mod tests {
         )
         .unwrap();
         let parsed = Config::try_from_crate_path(&path).unwrap();
-        assert!(!parsed.package.inherit_all);
         assert_eq!(parsed.package.depends_on, vec!["lele-snake-case"]);
         let rule = parsed
             .rules
@@ -71,7 +70,6 @@ mod tests {
         let path = dir.path().join("lele.toml");
         std::fs::write(&path, "[package]\n").unwrap();
         let parsed = Config::try_from_crate_path(&path).unwrap();
-        assert!(!parsed.package.inherit_all);
         assert_eq!(parsed.package.depends_on, Vec::<String>::new());
     }
 
@@ -116,6 +114,18 @@ mod tests {
         )
         .unwrap();
         let parsed = Config::try_from_crate_path(&path).unwrap();
-        assert!(!parsed.package.inherit_all);
+        assert_eq!(parsed.package.depends_on, Vec::<String>::new());
+    }
+
+    #[test]
+    fn rejects_removed_inherit_all_key() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(&path, "[package]\ninherit_all = true\n").unwrap();
+        let error = Config::try_from_crate_path(&path).unwrap_err();
+        let source = std::error::Error::source(&error)
+            .map(ToString::to_string)
+            .unwrap_or_default();
+        assert!(source.contains("unknown field `inherit_all`"), "{source}");
     }
 }

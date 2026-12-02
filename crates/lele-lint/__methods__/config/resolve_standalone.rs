@@ -86,7 +86,7 @@ mod tests {
     fn test_usage() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lele.toml");
-        std::fs::write(&path, "[package]\ninherit_all = true\n").unwrap();
+        std::fs::write(&path, "[rules.lint.test_usage]\nlevel = \"deny\"\n").unwrap();
         let linter = Linter::default();
         let (config, config_dir) = Config::resolve_standalone(&linter, &path, dir.path()).unwrap();
         assert_eq!(config_dir, dir.path().canonicalize().unwrap());
@@ -117,10 +117,10 @@ mod tests {
     }
 
     #[test]
-    fn standalone_inherit_all_off_synthesizes_off() {
+    fn standalone_package_without_rule_table_synthesizes_off() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lele.toml");
-        std::fs::write(&path, "[package]\ninherit_all = false\n").unwrap();
+        std::fs::write(&path, "[package]\n").unwrap();
         let linter = Linter::default();
         let (config, _) = Config::resolve_standalone(&linter, &path, dir.path()).unwrap();
         let table = &config.as_ref().unwrap().rules["lint"]["test_usage"];
@@ -134,7 +134,7 @@ mod tests {
         let path = dir.path().join("lele.toml");
         std::fs::write(
             &path,
-            "[package]\ninherit_all = false\n\
+            "[package]\n\
              [rules.lint.test_usage]\nlevel = \"deny\"\nreason = \"local baseline\"\n\
              [[rules.lint.test_usage.exempt]]\npath = \"src/generated\"\nreason = \"generated\"\n\
              [[flat_dir]]\npath = \"src/rules\"\nreason = \"one file per rule\"\n",
@@ -167,7 +167,7 @@ mod tests {
     fn standalone_mixed_lele_and_crate_keys_error() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("lele.toml");
-        std::fs::write(&path, "[lele.project]\n[package]\ninherit_all = true\n").unwrap();
+        std::fs::write(&path, "[lele.project]\n[package]\n").unwrap();
         let linter = Linter::default();
         let error = Config::resolve_standalone(&linter, &path, dir.path()).unwrap_err();
         assert!(matches!(error, Error::MixedConfigShape));

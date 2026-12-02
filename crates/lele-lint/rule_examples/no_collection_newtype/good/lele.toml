@@ -1,7 +1,5 @@
 [package]
 
-inherit_all = true
-
 depends_on = []
 
 [rules.lint.no_collection_newtype]

@@ -29,10 +29,11 @@ impl Linter {
     pub fn run(&self, project: &Project) -> i32 {}
     pub fn rules_markdown(&self) -> String {}
     pub fn skill_markdown(&self) -> String {}
-    pub fn render_rule(rule: &dyn Rule) -> String {}
+    pub fn render_rule(&self, rule: &dyn Rule) -> String {}
     pub fn print_rule_list(&self) {}
     pub fn print_violations(&self, violations: &[RuleViolation]) {}
     pub fn retain_codes(&mut self, codes: &[String]) -> Vec<String> {}
+    pub fn validate_requires(&self) -> Vec<String> {}
     pub fn violations(&self, project: &Project) -> Vec<RuleViolation> {}
     pub fn apply_rule_settings(&mut self, config: &Config) -> Result<Vec<RelaxedRule>, Error> {}
     pub fn render_relaxed_banner(relaxed: &[RelaxedRule]) -> String {}
@@ -108,5 +109,12 @@ mod tests {
         assert!(by_code.is_some());
         assert_eq!(by_code, by_name);
         assert!(linter.explain("LELE999").is_none());
+    }
+
+    #[test]
+    fn every_requirement_names_a_rule_and_the_graph_has_no_cycles() {
+        let linter = Linter::default();
+        let problems = linter.validate_requires();
+        assert_eq!(problems, Vec::<String>::new());
     }
 }

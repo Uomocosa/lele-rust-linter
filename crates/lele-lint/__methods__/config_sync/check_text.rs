@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::config_format;
 use crate::traits::Rule;
 use crate::ConfigSync;
@@ -5,6 +7,7 @@ use crate::RuleTable;
 
 pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
     let mut problems = Vec::new();
+    let mut listed: HashSet<&str> = HashSet::new();
     if !text.starts_with(config_format::HEADER) {
         problems.push(format!(
             "missing or stale header; replace the header with:\n{}",
@@ -51,10 +54,10 @@ pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
                 let Some(table) = value.as_table() else {
                     continue;
                 };
-                if !rules
+                let Some(rule) = rules
                     .iter()
-                    .any(|rule| rule.namespace() == namespace && rule.name() == name)
-                {
+                    .find(|rule| rule.namespace() == namespace && rule.name() == name)
+                else {
                     let fix = ConfigSync::closest_rule(name, namespace, rules).map_or_else(
                         || String::from("remove the table"),
                         |known| format!("rename it to `{known}`"),
@@ -63,7 +66,8 @@ pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
                         "`{prefix}.{namespace}.{name}` is not a known rule; {fix}"
                     ));
                     continue;
-                }
+                };
+                listed.insert(rule.code());
                 if let Err(error) = toml::Value::Table(table.clone()).try_into::<RuleTable>() {
                     problems.push(format!(
                         "`{prefix}.{namespace}.{name}` has an invalid setting: {error}"
@@ -117,6 +121,31 @@ pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
             }
         }
     }
+    for rule in rules {
+        if !listed.contains(rule.code()) {
+            continue;
+        }
+        for required in rule.requires() {
+            if listed.contains(required) {
+                continue;
+            }
+            let target = rules
+                .iter()
+                .find(|candidate| candidate.code() == *required)
+                .map_or_else(
+                    || (*required).to_string(),
+                    |candidate| format!("{} ({})", candidate.code(), candidate.name()),
+                );
+            problems.push(format!(
+                "`{} {}` has an unlisted requirement; add a table for {}, required by {} ({})",
+                rule.code(),
+                rule.name(),
+                target,
+                rule.code(),
+                rule.name()
+            ));
+        }
+    }
     problems
 }
 
@@ -124,26 +153,26 @@ pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
 mod tests {
     use super::check_text;
     use crate::config_format;
+    use crate::testing::rule_named;
+    use crate::ConfigSync;
     use crate::Linter;
-
-    fn rule_named<'a>(linter: &'a Linter, name: &str) -> &'a dyn crate::traits::Rule {
-        linter
-            .rules
-            .iter()
-            .find(|rule| rule.name() == name)
-            .unwrap()
-            .as_ref()
-    }
 
     #[test]
     fn test_usage() {
+        use std::fmt::Write as _;
+
         let linter = Linter::default();
-        let rule = rule_named(&linter, "domain_import");
-        let comment = crate::ConfigSync::rule_comment(rule);
-        let text = format!(
-            "{}[lele.project]\n\n{comment}\n[rules.lint.domain_import]\nlevel = \"deny\"\n",
-            config_format::HEADER
-        );
+        let mut text = String::from(config_format::HEADER);
+        for name in [
+            "atomic_delegates",
+            "methods_layout",
+            "delegate_macro",
+            "inline_trait_methods",
+            "domain_import",
+        ] {
+            let comment = ConfigSync::rule_comment(rule_named(&linter, name));
+            let _ = write!(text, "\n{comment}\n[rules.lint.{name}]\nlevel = \"deny\"\n");
+        }
         assert_eq!(check_text(&text, &linter.rules), Vec::<String>::new());
     }
 
@@ -163,7 +192,7 @@ mod tests {
     fn missing_and_stale_comment_lines_are_reported() {
         let linter = Linter::default();
         let rule = rule_named(&linter, "domain_import");
-        let comment = crate::ConfigSync::rule_comment(rule);
+        let comment = ConfigSync::rule_comment(rule);
         let missing = format!(
             "{}[rules.lint.domain_import]\nlevel = \"deny\"\n",
             config_format::HEADER
@@ -195,7 +224,7 @@ mod tests {
     fn invalid_level_and_unknown_field_are_reported() {
         let linter = Linter::default();
         let rule = rule_named(&linter, "domain_import");
-        let comment = crate::ConfigSync::rule_comment(rule);
+        let comment = ConfigSync::rule_comment(rule);
         let invalid_level = format!(
             "{header}{comment}\n[rules.lint.domain_import]\nlevel = \"sometimes\"\n",
             header = config_format::HEADER
@@ -218,7 +247,7 @@ mod tests {
     fn exemption_without_reason_is_reported() {
         let linter = Linter::default();
         let rule = rule_named(&linter, "domain_import");
-        let comment = crate::ConfigSync::rule_comment(rule);
+        let comment = ConfigSync::rule_comment(rule);
         let text = format!(
             "{header}{comment}\n[rules.lint.domain_import]\n\
              [[rules.lint.domain_import.exempt]]\npath = \"src/legacy\"\n",
@@ -228,5 +257,31 @@ mod tests {
         assert!(problems
             .iter()
             .any(|problem| problem.contains("reason") && problem.contains("exempt")));
+    }
+
+    #[test]
+    fn unlisted_requirement_is_reported_with_its_fix() {
+        let linter = Linter::default();
+        let delegate = rule_named(&linter, "delegate_macro");
+        let atomic = rule_named(&linter, "atomic_delegates");
+        let delegate_comment = ConfigSync::rule_comment(delegate);
+        let atomic_comment = ConfigSync::rule_comment(atomic);
+        let fix =
+            "add a table for LELECORE009 (atomic_delegates), required by LELE032 (delegate_macro)";
+        let without = format!(
+            "{header}{delegate_comment}\n[rules.lint.delegate_macro]\nlevel = \"deny\"\n",
+            header = config_format::HEADER
+        );
+        assert!(check_text(&without, &linter.rules)
+            .iter()
+            .any(|problem| problem.contains(fix)));
+        let with = format!(
+            "{header}{atomic_comment}\n[rules.lint.atomic_delegates]\nlevel = \"deny\"\n\
+             {delegate_comment}\n[rules.lint.delegate_macro]\nlevel = \"deny\"\n",
+            header = config_format::HEADER
+        );
+        assert!(!check_text(&with, &linter.rules)
+            .iter()
+            .any(|problem| problem.contains(fix)));
     }
 }

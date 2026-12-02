@@ -59,4 +59,12 @@ mod tests {
         );
         assert!(linter.skill_markdown().contains("name: gpui-ui-preview"));
     }
+
+    #[test]
+    fn every_requirement_names_a_rule_and_the_graph_has_no_cycles() {
+        let mut linter = GpuiLinter::default();
+        linter.extend_rules(lele_lint::Linter::default().rules);
+        let problems = linter.validate_requires();
+        assert_eq!(problems, Vec::<String>::new());
+    }
 }

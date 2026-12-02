@@ -20,6 +20,7 @@ pub struct DelegateMacro;
 impl DelegateMacro {
     pub const NAME: &'static str = "delegate_macro";
     pub const CODE: &'static str = "LELE032";
+    pub const REQUIRES: &'static [&'static str] = &["LELECORE009"];
     pub const DOC: RuleDoc = RuleDoc {
         category: Category::Delegates,
         summary: "Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl block per `impl_item_order` group — constructor shells, `pub` shells, `pub(crate)` shells — and no block mixes groups; `new` is never delegated.",
@@ -35,6 +36,7 @@ impl Rule for DelegateMacro {
     fn name(&self) -> &'static str { Self::NAME }
     fn code(&self) -> &'static str { Self::CODE }
     fn doc(&self) -> RuleDoc { Self::DOC }
+    fn requires(&self) -> &'static [&'static str] { Self::REQUIRES }
     #[atomic_delegate(DelegateMacro, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
 }

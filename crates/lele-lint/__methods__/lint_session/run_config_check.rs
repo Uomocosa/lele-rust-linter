@@ -56,21 +56,20 @@ mod tests {
     use super::run_config_check;
     use crate::config_format;
     use crate::testing;
-    use crate::LintSession;
+    use crate::testing::lint_session;
     use crate::Linter;
     use crate::Project;
-
-    fn session() -> LintSession {
-        LintSession {
-            binary: "lele_lint",
-        }
-    }
 
     #[test]
     fn test_usage() {
         let args = testing::lint_session_args(None, None, None);
         assert_eq!(
-            run_config_check(&session(), &Linter::default(), &args, &Project::default()),
+            run_config_check(
+                &lint_session(),
+                &Linter::default(),
+                &args,
+                &Project::default()
+            ),
             None
         );
     }
@@ -83,10 +82,39 @@ mod tests {
         let mut args = testing::lint_session_args(None, Some(path.clone()), None);
         args.check = true;
         assert_eq!(
-            run_config_check(&session(), &Linter::default(), &args, &Project::default()),
+            run_config_check(
+                &lint_session(),
+                &Linter::default(),
+                &args,
+                &Project::default()
+            ),
             Some(1)
         );
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "[lele.project]\n");
+    }
+
+    #[test]
+    fn check_reports_header_once_for_a_dot_workspace_member() {
+        use crate::ConfigSync;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(&path, "[workspace]\nmembers = [\".\"]\n").unwrap();
+        let args = testing::lint_session_args(None, Some(path.clone()), None);
+        let paths = ConfigSync::config_paths(args.config.as_deref(), &Project::default()).unwrap();
+        assert_eq!(paths, vec![path]);
+        let headers: usize = paths
+            .iter()
+            .map(|path| std::fs::read_to_string(path).unwrap())
+            .map(|text| ConfigSync::check_text(&text, &Linter::default().rules))
+            .map(|problems| {
+                problems
+                    .iter()
+                    .filter(|problem| problem.contains("stale header"))
+                    .count()
+            })
+            .sum();
+        assert_eq!(headers, 1);
     }
 
     #[test]
@@ -97,7 +125,12 @@ mod tests {
         let mut args = testing::lint_session_args(None, Some(path), None);
         args.check = true;
         assert_eq!(
-            run_config_check(&session(), &Linter::default(), &args, &Project::default()),
+            run_config_check(
+                &lint_session(),
+                &Linter::default(),
+                &args,
+                &Project::default()
+            ),
             Some(0)
         );
     }

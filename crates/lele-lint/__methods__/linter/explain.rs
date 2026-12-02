@@ -5,7 +5,7 @@ pub fn explain(linter: &Linter, code_or_name: &str) -> Option<String> {
         .rules
         .iter()
         .find(|c| c.code().eq_ignore_ascii_case(code_or_name) || c.name() == code_or_name)
-        .map(|c| Linter::render_rule(c.as_ref()))
+        .map(|c| linter.render_rule(c.as_ref()))
 }
 
 #[cfg(test)]

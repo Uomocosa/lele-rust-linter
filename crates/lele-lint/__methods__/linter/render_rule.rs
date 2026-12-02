@@ -2,13 +2,30 @@ use crate::traits::Rule;
 use crate::Linter;
 use std::fmt::Write;
 
-pub fn render_rule(rule: &dyn Rule) -> String {
+pub fn render_rule(linter: &Linter, rule: &dyn Rule) -> String {
     let doc = rule.doc();
     let mut out = String::new();
     let _ = writeln!(out, "### {} `{}`\n", rule.code(), rule.name());
     let _ = writeln!(out, "{}\n", doc.summary);
     let _ = writeln!(out, "**Why:** {}\n", doc.why);
     let _ = writeln!(out, "**Fix:** {}\n", doc.fix);
+    let required: Vec<String> = rule
+        .requires()
+        .iter()
+        .map(|code| {
+            linter
+                .rules
+                .iter()
+                .find(|candidate| candidate.code() == *code)
+                .map_or_else(
+                    || (*code).to_string(),
+                    |candidate| format!("{} ({})", candidate.code(), candidate.name()),
+                )
+        })
+        .collect();
+    if !required.is_empty() {
+        let _ = writeln!(out, "**Requires:** {}\n", required.join("; "));
+    }
     let related: Vec<String> = rule
         .relations()
         .iter()
@@ -31,10 +48,24 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let rules = Linter::default().rules;
-        let text = render_rule(rules[0].as_ref());
-        assert!(text.starts_with(&format!("### {}", rules[0].code())));
+        let linter = Linter::default();
+        let text = render_rule(&linter, linter.rules[0].as_ref());
+        assert!(text.starts_with(&format!("### {}", linter.rules[0].code())));
         assert!(text.contains("**Bad**"));
         assert!(text.contains("```rust"));
+    }
+
+    #[test]
+    fn shows_requires_for_rules_that_have_them() {
+        let linter = Linter::default();
+        let delegate = linter
+            .rules
+            .iter()
+            .find(|rule| rule.code() == "LELE032")
+            .unwrap();
+        let text = render_rule(&linter, delegate.as_ref());
+        assert!(text.contains("**Requires:** LELECORE009 (atomic_delegates)"));
+        let text = render_rule(&linter, linter.rules[0].as_ref());
+        assert!(!text.contains("**Requires:**"));
     }
 }

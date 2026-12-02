@@ -78,6 +78,23 @@ pub fn skill_markdown(linter: &Linter) -> String {
                 doc.summary
             );
             let _ = writeln!(out, "  - Fix: {}", doc.fix);
+            let required: Vec<String> = rule
+                .requires()
+                .iter()
+                .map(|code| {
+                    linter
+                        .rules
+                        .iter()
+                        .find(|candidate| candidate.code() == *code)
+                        .map_or_else(
+                            || (*code).to_string(),
+                            |candidate| format!("{} ({})", candidate.code(), candidate.name()),
+                        )
+                })
+                .collect();
+            if !required.is_empty() {
+                let _ = writeln!(out, "  - Requires: {}", required.join("; "));
+            }
         }
         out.push('\n');
     }
@@ -97,5 +114,6 @@ mod tests {
         for rule in &linter.rules {
             assert!(text.contains(&format!("**{} `{}`**", rule.code(), rule.name())));
         }
+        assert!(text.contains("  - Requires: LELECORE009 (atomic_delegates)"));
     }
 }

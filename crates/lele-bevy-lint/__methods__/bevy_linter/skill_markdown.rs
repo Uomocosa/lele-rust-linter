@@ -1,7 +1,5 @@
 use std::fmt::Write;
 
-use lele_lint::Linter;
-
 use crate::bevy_linter::BevyLinter;
 
 const FRONTMATTER: &str = r"---
@@ -150,7 +148,7 @@ pub fn skill_markdown(linter: &BevyLinter) -> String {
     let mut out = FRONTMATTER.replace("@@CODES@@", &codes.join("/"));
     out.push_str(BODY);
     for rule in rules {
-        out.push_str(&Linter::render_rule(rule.as_ref()));
+        out.push_str(&linter.render_rule(rule.as_ref()));
         let _ = writeln!(out);
     }
     out

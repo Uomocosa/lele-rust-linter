@@ -15,6 +15,7 @@ pub struct InlineTraitMethods;
 impl InlineTraitMethods {
     pub const NAME: &'static str = "inline_trait_methods";
     pub const CODE: &'static str = "LELE043";
+    pub const REQUIRES: &'static [&'static str] = &["LELECORE009"];
     pub const DOC: RuleDoc = RuleDoc {
         category: Category::Delegates,
         summary: "A trait method listed in `[[lele.project.inline_trait_methods]]` (trait path plus method names, with a reason) keeps its body inline in the trait impl: it is not delegated to `__methods__/`, it has no `#[atomic_delegate]` or `#[atomic_delegates]` annotation, its body is not empty, and it is not a single call to a delegate shell of the same type. The rule also checks each listed entry: it needs a reason, at least one method, and no method named twice.",
@@ -30,6 +31,7 @@ impl Rule for InlineTraitMethods {
     fn name(&self) -> &'static str { Self::NAME }
     fn code(&self) -> &'static str { Self::CODE }
     fn doc(&self) -> RuleDoc { Self::DOC }
+    fn requires(&self) -> &'static [&'static str] { Self::REQUIRES }
     #[atomic_delegate(InlineTraitMethods, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
 }

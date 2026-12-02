@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -16,6 +17,8 @@ pub fn config_paths(explicit: Option<&Path>, project: &Project) -> Result<Vec<Pa
             for dir in workspace.member_dirs(&root)? {
                 paths.push(dir.join(config::CONFIG_FILENAME));
             }
+            let mut seen = HashSet::new();
+            paths.retain(|path| seen.insert(ConfigSync::normalize_path(path)));
             Ok(paths)
         }
         Err(Error::Config(source))
@@ -44,6 +47,15 @@ mod tests {
         std::fs::write(&path, "[lele.project]\n").unwrap();
         let project = Project::default();
         assert_eq!(config_paths(Some(&path), &project).unwrap(), vec![path]);
+    }
+
+    #[test]
+    fn dot_member_does_not_duplicate_the_workspace_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(&path, "[workspace]\nmembers = [\".\"]\n").unwrap();
+        let paths = config_paths(Some(&path), &Project::default()).unwrap();
+        assert_eq!(paths, vec![path]);
     }
 
     #[test]

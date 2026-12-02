@@ -1,7 +1,5 @@
 use std::fmt::Write;
 
-use lele_lint::Linter;
-
 use crate::gpui_linter::GpuiLinter;
 
 const FRONTMATTER: &str = r"---
@@ -65,7 +63,7 @@ pub fn skill_markdown(linter: &GpuiLinter) -> String {
     let mut out = FRONTMATTER.replace("@@CODES@@", &codes.join("/"));
     out.push_str(BODY);
     for rule in rules {
-        out.push_str(&Linter::render_rule(rule.as_ref()));
+        out.push_str(&linter.render_rule(rule.as_ref()));
         let _ = writeln!(out);
     }
     out

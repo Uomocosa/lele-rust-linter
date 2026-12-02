@@ -27,6 +27,7 @@ impl ConfigSync {
 impl ConfigSync {
     pub(crate) fn rule_comment(rule: &dyn Rule) -> String {}
     pub(crate) fn first_sentence(summary: &str, max_chars: usize) -> String {}
+    pub(crate) fn normalize_path(path: &Path) -> PathBuf {}
     pub(crate) fn report_row(entry: &RuleSnapshot, relaxed: &[RelaxedRule]) -> ConfigReportRow {}
 }
 

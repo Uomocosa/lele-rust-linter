@@ -46,7 +46,7 @@ pub fn rules_markdown(linter: &Linter) -> String {
         }
         out.push('\n');
         for rule in in_category {
-            out.push_str(&Linter::render_rule(rule.as_ref()));
+            out.push_str(&linter.render_rule(rule.as_ref()));
         }
     }
     out

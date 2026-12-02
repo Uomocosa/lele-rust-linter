@@ -1876,6 +1876,8 @@ Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl bloc
 
 **Fix:** Split the empty-bodied shells by their `impl_item_order` group into one `#[atomic_delegates] impl <Type>` block per group (constructor shells, `pub` shells, `pub(crate)` shells), keep hand-written methods in a plain block, and never delegate `new`.
 
+**Requires:** LELECORE009 (atomic_delegates)
+
 **Bad** (reports LELE032):
 
 `__methods__/mod.rs`
@@ -2233,6 +2235,8 @@ A trait method listed in `[[lele.project.inline_trait_methods]]` (trait path plu
 
 **Fix:** Write the listed method's body inline in the trait impl and delete its `__methods__/<type>/<file>.rs` body. Remove any `#[atomic_delegate]` on the method and any `#[atomic_delegates]` on the impl block. Only the user adds or changes `[[lele.project.inline_trait_methods]]` entries; a trait path matches an impl when the last segments agree (`bevy::app::Plugin` matches `impl Plugin` and `impl bevy::prelude::Plugin`, and `impl other::Plugin` does not).
 
+**Requires:** LELECORE009 (atomic_delegates)
+
 **Bad** (reports LELE043):
 
 `lele.toml`
@@ -2514,6 +2518,8 @@ Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs`
 **Why:** The `__methods__/` folder (mounted as the `crate::methods` module) hides bodies until you need them; the type file stays a short list of what the type can do. A single statement spanning several lines is a real body and may stay in its delegate file.
 
 **Fix:** Create `__methods__/<type>/<method>.rs` with `pub fn <method>` (the receiver becomes the first argument) and a `test_usage` test, then run `lele-lint --sync-methods <crate>` to update the `__methods__/` `mod.rs` indexes. If the body is a single one-line statement, do not create the file: write the method inline in a `#[rustfmt::skip] impl` block, then delete the file. If the body is a single simple `match`/`if`/loop, write it inline in a plain `impl` block (rustfmt formats it), then delete the file. Never pad a body or change a signature to keep a delegate file. To rename a stale root-level `methods/` folder: `git mv methods __methods__` and update the `#[path]` mount to `#[path = "../__methods__/mod.rs"]`.
+
+**Requires:** LELECORE009 (atomic_delegates)
 
 **Bad** (reports LELECORE014):
 

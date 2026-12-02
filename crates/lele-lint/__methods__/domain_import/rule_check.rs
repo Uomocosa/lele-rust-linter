@@ -95,6 +95,32 @@ mod tests {
     fn test_usage_exempts_pub_use() {
         let u: syn::ItemUse = parse_quote! { pub use player::Player; };
         assert!(rules::domain_import::DomainImport::is_pub_use(&u));
+        let pub_crate: syn::ItemUse = parse_quote! { #[cfg(test)] pub(crate) use crate::legality::assert_datalog::translate_restrictions; };
+        assert!(rules::domain_import::DomainImport::is_pub_use(&pub_crate));
+        assert!(rules::domain_import::DomainImport::check_import(
+            &pub_crate,
+            &DunderPath::defaults()
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn test_usage_allows_cfg_test_pub_crate_reexports() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = "#[cfg(test)]\npub(crate) use crate::legality::assert_datalog::assert_datalog;\n#[cfg(test)]\npub(crate) use crate::legality::assert_datalog::translate_restrictions;\n#[cfg(test)]\npub(crate) use crate::legality::relations::*;\n";
+        let mut project = Project {
+            src_dir: dir.path().to_path_buf(),
+            ..Project::default()
+        };
+        project.entries.push(Entry {
+            relative_path: PathBuf::from("prelude.rs"),
+            absolute_path: dir.path().join("prelude.rs"),
+            kind: EntryKind::File,
+        });
+        project
+            .parsed_files
+            .insert(PathBuf::from("prelude.rs"), syn::parse_str(source).unwrap());
+        assert!(rule_check(&DomainImport, &project).is_empty());
     }
 
     #[test]

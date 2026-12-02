@@ -119,7 +119,11 @@ mod tests {
         )
         .unwrap();
         testing::write_source_file(base.path(), "src/lib.rs");
-        std::fs::write(base.path().join("lele.toml"), "[lele.project]\n").unwrap();
+        std::fs::write(
+            base.path().join("lele.toml"),
+            "[lele.project]\n\n[lele.rules.lint.no_comments]\nlevel = \"deny\"\n",
+        )
+        .unwrap();
         let args = testing::lint_session_args(
             Some(base.path().to_path_buf()),
             Some(base.path().join("lele.toml")),

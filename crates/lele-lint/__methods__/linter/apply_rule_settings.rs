@@ -21,6 +21,7 @@ pub fn apply_rule_settings(
         .map(|rule| rule.namespace().to_owned())
         .collect::<BTreeSet<_>>();
     let Some(section) = config.as_ref() else {
+        linter.rules.clear();
         return Ok(Vec::new());
     };
     let mut relaxed = Vec::new();
@@ -203,6 +204,15 @@ mod tests {
             .rules
             .iter()
             .all(|rule| rule.name() != "domain_import"));
+    }
+
+    #[test]
+    fn config_without_tables_turns_every_rule_off() {
+        let mut linter = Linter::default();
+        assert!(!linter.rules.is_empty());
+        let relaxed = apply_rule_settings(&mut linter, &Config(None)).unwrap();
+        assert_eq!(relaxed, Vec::new());
+        assert_eq!(linter.rules.len(), 0, "no table means no rules run");
     }
 
     #[test]

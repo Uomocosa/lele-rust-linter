@@ -3,11 +3,12 @@ use std::fmt::Write as _;
 use crate::RelaxedRule;
 
 pub fn render_relaxed_banner(relaxed: &[RelaxedRule]) -> String {
-    if relaxed.is_empty() {
+    let listed: Vec<&RelaxedRule> = relaxed.iter().filter(|rule| !rule.is_unlisted()).collect();
+    if listed.is_empty() {
         return String::new();
     }
-    let mut out = format!("lele.toml relaxes rules ({}):\n", relaxed.len());
-    for rule in relaxed {
+    let mut out = format!("lele.toml relaxes rules ({}):\n", listed.len());
+    for rule in listed {
         match rule {
             RelaxedRule::Off { name, code, reason } => {
                 let _ = writeln!(out, "  off  {name} ({code})  reason: {reason}");
@@ -64,5 +65,15 @@ mod tests {
             Linter::render_relaxed_banner(&relaxed),
             "lele.toml relaxes rules (3):\n  off  no_positional (LELECORE008)  reason: legacy file\n  exempt  no_comments (LELECORE015)  crates/rule-engine/__rules__  reason: generated mirror\n  exempt  domain_import (LELE016)  src/legacy  replaced by test_usage  reason: vendored\n"
         );
+    }
+
+    #[test]
+    fn unlisted_rules_are_not_relaxations() {
+        let relaxed = vec![RelaxedRule::Off {
+            name: String::from("no_comments"),
+            code: String::from("LELECORE015"),
+            reason: String::from("unlisted"),
+        }];
+        assert_eq!(render_relaxed_banner(&relaxed), "");
     }
 }

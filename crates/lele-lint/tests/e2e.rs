@@ -529,3 +529,36 @@ fn workspace_dep_outside_root_is_external() -> Result<(), Box<dyn std::error::Er
     }
     Ok(())
 }
+
+/// No table means no rule runs, even on a crate that violates it; a LELECORE rule turned
+/// off is no different from any other turned-off rule.
+#[rstest]
+#[case("[lele.project]\n")]
+#[case("[lele.rules.lint.no_comments]\nlevel = \"off\"\nreason = \"want comments\"\n")]
+fn absent_or_off_rules_report_no_findings(
+    #[case] config_text: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    std::fs::write(
+        root.join("Cargo.toml"),
+        "[package]\nname = 'opt_in_probe'\nversion = '0.0.0'\n",
+    )?;
+    std::fs::write(root.join("lele.toml"), config_text)?;
+    std::fs::create_dir_all(root.join("src"))?;
+    std::fs::write(root.join("src").join("lib.rs"), "// a comment\n")?;
+    let mut project = Project::try_from_start_dir_and_scan_folders(Some(root), None)?;
+    let config = Config::try_from(root.join("lele.toml").as_path())?;
+    project.apply_layout(&config)?;
+    let mut linter = Linter::default();
+    linter.apply_rule_settings(&config)?;
+    let codes: Vec<String> = linter
+        .violations(&project)
+        .into_iter()
+        .map(|violation| violation.code.to_string())
+        .collect();
+    if !codes.is_empty() {
+        return Err(format!("expected no findings, got {codes:#?}").into());
+    }
+    Ok(())
+}

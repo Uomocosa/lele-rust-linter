@@ -7,6 +7,8 @@ use crate::CrateToml;
 use crate::Error;
 use crate::LeleToml;
 use crate::Linter;
+use crate::RuleLevel;
+use crate::RuleTable;
 use crate::WorkspaceSection;
 
 const CRATE_KEYS: [&str; 10] = [
@@ -42,16 +44,33 @@ pub fn resolve_standalone(
         .parent()
         .map(Path::to_path_buf)
         .unwrap_or_else(|| fallback.to_path_buf());
-    if !has_crate {
-        let parsed: LeleToml = toml::from_str(&content)?;
-        return Ok((Config(Some(parsed.lele)), dir));
-    }
-    let crate_file: CrateToml = toml::from_str(&content)?;
     let names = linter
         .rules
         .iter()
         .map(|rule| format!("{}.{}", rule.namespace(), rule.name()))
         .collect::<BTreeSet<_>>();
+    if !has_crate {
+        let parsed: LeleToml = toml::from_str(&content)?;
+        let mut section = parsed.lele;
+        for qualified in &names {
+            let Some((namespace, name)) = qualified.split_once('.') else {
+                continue;
+            };
+            let namespace_rules = section.rules.entry(namespace.to_owned()).or_default();
+            if !namespace_rules.contains_key(name) {
+                namespace_rules.insert(
+                    name.to_owned(),
+                    RuleTable {
+                        level: Some(RuleLevel::Off),
+                        synthesized_off: true,
+                        ..RuleTable::default()
+                    },
+                );
+            }
+        }
+        return Ok((Config(Some(section)), dir));
+    }
+    let crate_file: CrateToml = toml::from_str(&content)?;
     let section = Config::merge_rules(&WorkspaceSection::default(), &crate_file, &names)?;
     Ok((Config(Some(section)), dir))
 }
@@ -79,6 +98,22 @@ mod tests {
         assert!(!Config::is_synthesized_off(
             &section.rules["lint"]["test_usage"]
         ));
+    }
+
+    #[test]
+    fn legacy_config_without_rule_tables_turns_all_rules_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(&path, "[lele.project]\n").unwrap();
+        let linter = Linter::default();
+        let (config, _) = Config::resolve_standalone(&linter, &path, dir.path()).unwrap();
+        let mut linter = Linter::default();
+        let relaxed = linter.apply_rule_settings(&config).unwrap();
+        assert!(
+            relaxed.iter().all(|entry| entry.is_unlisted()),
+            "absent rules are reported as unlisted, never as relaxations"
+        );
+        assert_eq!(linter.rules.len(), 0, "no rule table means no rule runs");
     }
 
     #[test]
@@ -148,6 +183,13 @@ mod tests {
         assert_eq!(config_dir, dir.path().canonicalize().unwrap());
         let section = config.as_ref().unwrap();
         assert_eq!(section.project.e2e_test_dirs.len(), 1);
-        assert!(section.rules.is_empty());
+        assert!(
+            section
+                .rules
+                .values()
+                .flat_map(|tables| tables.values())
+                .all(Config::is_synthesized_off),
+            "legacy config keeps its project facts and synthesizes every rule off"
+        );
     }
 }

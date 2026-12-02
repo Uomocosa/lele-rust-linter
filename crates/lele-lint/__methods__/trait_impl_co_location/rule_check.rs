@@ -38,8 +38,10 @@ pub fn rule_check(
 
 #[cfg(test)]
 mod tests {
+    use super::rule_check;
     use crate::rules::trait_impl_co_location::TraitImplCoLocation;
     use crate::testing;
+    use crate::Project;
 
     #[test]
     fn test_usage() {
@@ -82,17 +84,57 @@ mod tests {
             "`impl Clock for UnixTime` must live in `stock/unix_time.rs`, the file that defines `UnixTime`"
         );
 
-        let foreign = testing::violation_messages(&TraitImplCoLocation, &[
-            ("stock/mod.rs", "pub mod value;\npub mod event_id;\n"),
-            ("stock/value.rs", "pub struct Value(pub i32);\n"),
-            (
-                "stock/event_id.rs",
-                "impl From<EventId> for frogmyr::Value { fn from(id: EventId) -> Self { Self::Sym(0) } }\n",
-            ),
-        ]);
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("Cargo.toml"),
+            "[package]\nname = 'demo'\n[dependencies]\nfrogmyr = '1.0'\n",
+        )
+        .unwrap();
+        let foreign_project = testing::parsed_project(
+            Project {
+                root: dir.path().to_path_buf(),
+                ..testing::relative_project()
+            },
+            &[
+                ("rules/mod.rs", "pub mod value;\npub mod event_id;\n"),
+                ("rules/value.rs", "pub struct Value(pub i32);\n"),
+                (
+                    "rules/event_id.rs",
+                    "impl From<EventId> for frogmyr::Value { fn from(id: EventId) -> Self { Self::Sym(0) } }\n",
+                ),
+            ],
+        );
+        let foreign: Vec<String> = rule_check(&TraitImplCoLocation, &foreign_project)
+            .into_iter()
+            .map(|violation| violation.message)
+            .collect();
         assert!(
             foreign.is_empty(),
-            "a foreign self type was matched to a local definition: {foreign:?}"
+            "a dependency's type was matched to a local definition: {foreign:?}"
+        );
+
+        let local_project = testing::parsed_project(
+            Project {
+                root: dir.path().to_path_buf(),
+                ..testing::relative_project()
+            },
+            &[
+                ("rules/mod.rs", "pub mod value;\npub mod event_id;\n"),
+                ("rules/value.rs", "pub struct Value(pub i32);\n"),
+                (
+                    "rules/event_id.rs",
+                    "impl From<EventId> for rules::Value { fn from(id: EventId) -> Self { Self(0) } }\n",
+                ),
+            ],
+        );
+        let local: Vec<String> = rule_check(&TraitImplCoLocation, &local_project)
+            .into_iter()
+            .map(|violation| violation.message)
+            .collect();
+        assert_eq!(
+            local,
+            vec!["`impl From for Value` must live in `rules/value.rs`, the file that defines `Value`"],
+            "a local module path was treated as foreign: {local:?}"
         );
     }
 

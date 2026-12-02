@@ -17,6 +17,7 @@ pub fn check_hit(
     };
     let self_is_foreign = rules::trait_impl_co_location::TraitImplCoLocation::is_foreign_self_path(
         hit.type_path.as_deref(),
+        project,
     );
     if !hit.is_blanket && !self_is_foreign {
         if let Some(files) = type_definitions.get(type_name) {

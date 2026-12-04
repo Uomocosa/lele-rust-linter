@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::methods;
+use crate::mtds;
 use crate::testing;
 use crate::Project;
 
@@ -8,7 +8,7 @@ pub(crate) fn dunder_reexport_suggestions(rel_path: &str, source: &str) -> Vec<S
     let project: Project =
         testing::parsed_project(testing::dunder_project(), &[(rel_path, source)]);
     let file = project.get_parsed(Path::new(rel_path)).unwrap();
-    methods::dunder_module_name::dunder_reexport_hits(Path::new(rel_path), file, &project)
+    mtds::dunder_module_name::dunder_reexport_hits(Path::new(rel_path), file, &project)
         .into_iter()
         .map(|hit| hit.suggestion)
         .collect()

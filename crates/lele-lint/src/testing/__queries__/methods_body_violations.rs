@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::path::PathBuf;
 
-use crate::methods;
+use crate::mtds;
 use crate::Project;
 use crate::RuleViolation;
 
@@ -19,7 +19,7 @@ pub(crate) fn methods_body_violations(src: &str) -> Vec<RuleViolation> {
         .methods_parsed_files
         .insert(PathBuf::from("widget/spin.rs"), file.clone());
     project.fill_rustfmt_answers().unwrap();
-    methods::methods_layout::check_body(
+    mtds::methods_layout::check_body(
         &project,
         "widget",
         "spin",

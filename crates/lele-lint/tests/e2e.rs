@@ -404,7 +404,7 @@ fn test_custom_methods_root_mount_visibility_follows_config(
     std::fs::create_dir_all(root.join("src"))?;
     std::fs::write(
         root.join("src").join("lib.rs"),
-        "#[path = \"../bodies/mod.rs\"]\npub mod bodies;\n\npub mod methods;\n",
+        "#[path = \"../bodies/mod.rs\"]\npub mod bodies;\n\npub mod mtds;\n",
     )?;
     std::fs::write(
         root.join("bodies").join("mod.rs"),
@@ -429,10 +429,10 @@ fn test_custom_methods_root_mount_visibility_follows_config(
     }
     if hits
         .iter()
-        .any(|(code, message)| code == "LELECORE018" && message.contains("`pub mod methods;`"))
+        .any(|(code, message)| code == "LELECORE018" && message.contains("`pub mod mtds;`"))
     {
         return Err(format!(
-            "expected no LELECORE018 for `pub mod methods;` when methods_root = \"bodies\", got {hits:#?}"
+            "expected no LELECORE018 for `pub mod mtds;` when methods_root = \"bodies\", got {hits:#?}"
         )
         .into());
     }

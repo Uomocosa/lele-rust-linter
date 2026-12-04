@@ -11,7 +11,7 @@ pub fn current_module(project: &Project, crate_rel: &Path) -> Vec<String> {
     }
     if let Ok(rest) = crate_rel.strip_prefix("methods") {
         let (_, inner) = project.split_methods_rel(rest);
-        let mut module = vec!["crate".to_string(), "methods".to_string()];
+        let mut module = vec!["crate".to_string(), project.methods_mount_name()];
         module.extend(common::SourcePath(&inner).module_path());
         return module;
     }
@@ -51,7 +51,7 @@ mod tests {
             current_module(&multi, Path::new("methods/src/widget/spin.rs")),
             vec![
                 "crate".to_string(),
-                "methods".to_string(),
+                "mtds".to_string(),
                 "widget".to_string(),
                 "spin".to_string()
             ]

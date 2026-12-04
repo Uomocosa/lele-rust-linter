@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::methods;
+use crate::mtds;
 use crate::rules;
 use crate::testing;
 use crate::AllowWhitelistEntry;
@@ -16,11 +16,8 @@ pub(crate) fn no_allow_violation_count(
         ..Project::default()
     };
     let project = testing::parsed_project(base, &[("x.rs", code)]);
-    methods::no_allow_attributes::rule_check(
-        &rules::no_allow_attributes::NoAllowAttributes,
-        &project,
-    )
-    .len()
+    mtds::no_allow_attributes::rule_check(&rules::no_allow_attributes::NoAllowAttributes, &project)
+        .len()
 }
 
 #[cfg(test)]

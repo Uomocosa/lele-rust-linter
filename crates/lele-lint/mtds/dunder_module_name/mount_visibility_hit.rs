@@ -93,12 +93,12 @@ mod tests {
     #[test]
     fn test_usage_methods_mount_must_be_private() {
         let public: syn::Visibility = syn::parse_quote! { pub };
-        let found = testing::mount_visibility_hit_for("methods", "methods", &public);
+        let found = testing::mount_visibility_hit_for("mtds", "mtds", &public);
         assert!(found
             .as_deref()
-            .is_some_and(|message| message.starts_with("`pub mod methods;` must be private")));
+            .is_some_and(|message| message.starts_with("`pub mod mtds;` must be private")));
         assert_eq!(
-            testing::mount_visibility_hit_for("methods", "methods", &syn::Visibility::Inherited),
+            testing::mount_visibility_hit_for("mtds", "mtds", &syn::Visibility::Inherited),
             None
         );
     }

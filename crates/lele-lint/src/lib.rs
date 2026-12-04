@@ -68,7 +68,7 @@ pub use linter::Linter;
 pub mod module_info;
 pub use module_info::ModuleInfo;
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 pub mod parsed_source;
 pub use parsed_source::ParsedSource;
 pub mod path_exemption;

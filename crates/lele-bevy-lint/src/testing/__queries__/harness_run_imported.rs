@@ -1,8 +1,8 @@
-use crate::methods;
+use crate::mtds;
 use crate::scan;
 
 pub(crate) fn harness_run_imported(source: &str) -> bool {
-    methods::scanned_file::imports_harness_run(&scan::ScannedFile(&syn::parse_str(source).unwrap()))
+    mtds::scanned_file::imports_harness_run(&scan::ScannedFile(&syn::parse_str(source).unwrap()))
 }
 
 #[cfg(test)]

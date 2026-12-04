@@ -14,7 +14,7 @@ pub fn is_delegate_call(block: FnBody) -> bool {
         .iter()
         .rev()
         .skip(1)
-        .any(|segment| segment.as_str() == "methods")
+        .any(|segment| segment.as_str() == "mtds")
 }
 
 #[cfg(test)]
@@ -26,10 +26,10 @@ mod tests {
     #[test]
     fn test_usage() {
         let delegate: Block =
-            syn::parse_str("{ crate::methods::player::heal(self, amount) }").unwrap();
+            syn::parse_str("{ crate::mtds::player::heal(self, amount) }").unwrap();
         assert!(is_delegate_call(FnBody(&delegate)));
 
-        let methods_path: Block = syn::parse_str("{ methods::player::heal(self) }").unwrap();
+        let methods_path: Block = syn::parse_str("{ mtds::player::heal(self) }").unwrap();
         assert!(is_delegate_call(FnBody(&methods_path)));
 
         let constructor: Block = syn::parse_str("{ config_new::new() }").unwrap();
@@ -42,7 +42,7 @@ mod tests {
         assert!(!is_delegate_call(FnBody(&domain_builder)));
 
         let generated: Block =
-            syn::parse_str("{ crate::methods::arg_id::has_priority(self) }").unwrap();
+            syn::parse_str("{ crate::mtds::arg_id::has_priority(self) }").unwrap();
         assert!(is_delegate_call(FnBody(&generated)));
 
         let std_call: Block = syn::parse_str("{ std::mem::take(&mut self.unanswered) }").unwrap();

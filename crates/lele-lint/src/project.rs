@@ -145,9 +145,6 @@ impl Project {
 impl Project {
     pub fn methods_mount_name(&self) -> String {
         let name = self.methods_root_name();
-        if name == "mtds" {
-            return String::from("methods");
-        }
         name.strip_prefix("__")
             .and_then(|inner| inner.strip_suffix("__"))
             .unwrap_or(&name)
@@ -252,8 +249,8 @@ mod tests {
             ..Project::default()
         };
         assert_eq!(named.methods_root_name(), "custom_methods");
-        assert_eq!(project.methods_mount_name(), "methods");
-        assert_eq!(Project::default().methods_mount_name(), "methods");
+        assert_eq!(project.methods_mount_name(), "mtds");
+        assert_eq!(Project::default().methods_mount_name(), "mtds");
         assert_eq!(named.methods_mount_name(), "custom_methods");
         assert!(!Project::default().is_multi_root());
     }

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::methods;
+use crate::mtds;
 use crate::Entry;
 use crate::Error;
 use crate::ModuleInfo;
@@ -17,7 +17,7 @@ pub fn try_from_start_dir_and_scan_folders(
         return Project::try_from_folders(base_path, folders);
     }
 
-    let root = methods::project::find_cargo_root(base_path)?;
+    let root = mtds::project::find_cargo_root(base_path)?;
     let src_dir = root.join("src");
     if !src_dir.exists() || !src_dir.is_dir() {
         return Err(Error::NoSrcDirectory(src_dir));

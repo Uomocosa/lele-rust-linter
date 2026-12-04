@@ -183,7 +183,7 @@ mod tests {
     fn test_usage_methods_mount_visibility_follows_the_configured_root() {
         let found = testing::dunder_module_messages_with_methods_root(
             "bodies",
-            "#[path = \"../bodies/mod.rs\"]\npub mod bodies;\n\npub mod methods;\n",
+            "#[path = \"../bodies/mod.rs\"]\npub mod bodies;\n\npub mod mtds;\n",
         );
         assert_eq!(found.len(), 1);
         assert_eq!(

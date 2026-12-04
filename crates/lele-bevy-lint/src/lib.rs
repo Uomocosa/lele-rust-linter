@@ -7,6 +7,6 @@ pub mod rules;
 pub mod scan;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 
 pub(crate) mod testing;

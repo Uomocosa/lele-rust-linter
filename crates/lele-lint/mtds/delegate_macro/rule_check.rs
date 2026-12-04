@@ -181,7 +181,7 @@ mod tests {
         assert!(rules::delegate_macro::DelegateMacro::all_methods_are_real_reserved(&real));
 
         let delegated: syn::ItemImpl = syn::parse_quote! {
-            impl Foo { pub fn new() -> Self { crate::methods::foo::new() } }
+            impl Foo { pub fn new() -> Self { crate::mtds::foo::new() } }
         };
         assert!(!rules::delegate_macro::DelegateMacro::all_methods_are_real_reserved(&delegated));
 
@@ -214,7 +214,7 @@ mod tests {
         project.parsed_files.insert(
             PathBuf::from("foo.rs"),
             syn::parse_str(
-                "pub struct Foo;\nimpl Rule for Foo { fn rule_check(&self, p: &Project) { crate::methods::foo::check(self, p) } }\n",
+                "pub struct Foo;\nimpl Rule for Foo { fn rule_check(&self, p: &Project) { crate::mtds::foo::check(self, p) } }\n",
             )
             .unwrap(),
         );
@@ -408,7 +408,7 @@ mod tests {
         project.parsed_files.insert(
             PathBuf::from("foo.rs"),
             syn::parse_str(
-                "pub struct Foo;\nimpl Foo { fn run(&self) { crate::methods::foo::run(self) } fn compute(&self) -> i32 { let x = 1; x + 1 } }\n",
+                "pub struct Foo;\nimpl Foo { fn run(&self) { crate::mtds::foo::run(self) } fn compute(&self) -> i32 { let x = 1; x + 1 } }\n",
             )
             .unwrap(),
         );
@@ -437,7 +437,7 @@ mod tests {
         project.parsed_files.insert(
             PathBuf::from("foo.rs"),
             syn::parse_str(
-                "pub struct Foo;\nimpl Rule for Foo { fn rule_check(&self) { crate::methods::foo::check(self) } }\n",
+                "pub struct Foo;\nimpl Rule for Foo { fn rule_check(&self) { crate::mtds::foo::check(self) } }\n",
             )
             .unwrap(),
         );
@@ -452,7 +452,7 @@ mod tests {
         project.parsed_files.insert(
             PathBuf::from("foo.rs"),
             syn::parse_str(
-                "pub struct Foo;\nimpl Rule for Foo { fn rule_check(&self, p: &Project) { crate::methods::foo::check(self, p) } }\n",
+                "pub struct Foo;\nimpl Rule for Foo { fn rule_check(&self, p: &Project) { crate::mtds::foo::check(self, p) } }\n",
             )
             .unwrap(),
         );
@@ -480,7 +480,7 @@ mod tests {
         project.parsed_files.insert(
             PathBuf::from("player.rs"),
             syn::parse_str(
-                "pub struct Player;\n#[rustfmt::skip]\nimpl Player {\n    pub fn heal(&mut self, amount: u32) { crate::methods::player::heal(self, amount) }\n}\n",
+                "pub struct Player;\n#[rustfmt::skip]\nimpl Player {\n    pub fn heal(&mut self, amount: u32) { crate::mtds::player::heal(self, amount) }\n}\n",
             )
             .unwrap(),
         );

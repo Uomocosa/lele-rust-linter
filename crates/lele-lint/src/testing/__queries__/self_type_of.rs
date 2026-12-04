@@ -1,8 +1,8 @@
-use crate::methods;
+use crate::mtds;
 
 pub(crate) fn self_type_of(impl_source: &str) -> Option<String> {
     let impl_block: syn::ItemImpl = syn::parse_str(impl_source).unwrap();
-    methods::trait_impl_co_location::self_type_name(&impl_block)
+    mtds::trait_impl_co_location::self_type_name(&impl_block)
 }
 
 #[cfg(test)]

@@ -1,8 +1,8 @@
-use crate::methods;
+use crate::mtds;
 use crate::scan;
 
 pub(crate) fn harness_call(body: &str, is_run_imported: bool) -> scan::HarnessCall {
-    methods::harness_call::from_fn_body(&syn::parse_str(body).unwrap(), is_run_imported)
+    mtds::harness_call::from_fn_body(&syn::parse_str(body).unwrap(), is_run_imported)
 }
 
 #[cfg(test)]

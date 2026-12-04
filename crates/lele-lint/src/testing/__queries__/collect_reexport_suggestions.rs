@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::methods;
+use crate::mtds;
 use crate::rules;
 use crate::testing;
 use crate::Project;
@@ -18,10 +18,10 @@ pub(crate) fn collect_reexport_suggestions(rel_path: &str, source: &str) -> Vec<
         dunders: &project.dunder_paths,
         hits: &mut hits,
         reexports: &mut reexports,
-        domain_prefix: methods::dunder_module_name::mount_prefix(Path::new(rel_path), &project),
+        domain_prefix: mtds::dunder_module_name::mount_prefix(Path::new(rel_path), &project),
         methods_mount_name: project.methods_mount_name(),
     };
-    methods::dunder_module_name::collect_reexports(&mut visitor, item_use);
+    mtds::dunder_module_name::collect_reexports(&mut visitor, item_use);
     reexports.iter().map(|hit| hit.suggestion.clone()).collect()
 }
 

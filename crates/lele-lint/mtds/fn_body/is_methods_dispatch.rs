@@ -17,7 +17,7 @@ pub fn is_methods_dispatch(block: FnBody) -> bool {
         .iter()
         .rev()
         .skip(1)
-        .any(|segment| segment.as_str() == "methods")
+        .any(|segment| segment.as_str() == "mtds")
 }
 
 #[cfg(test)]
@@ -29,10 +29,10 @@ mod tests {
     #[test]
     fn test_usage() {
         let crate_rooted: Block =
-            syn::parse_str("{ crate::methods::foo::check(self, project) }").unwrap();
+            syn::parse_str("{ crate::mtds::foo::check(self, project) }").unwrap();
         assert!(is_methods_dispatch(FnBody(&crate_rooted)));
 
-        let bare: Block = syn::parse_str("{ methods::foo::check(self) }").unwrap();
+        let bare: Block = syn::parse_str("{ mtds::foo::check(self) }").unwrap();
         assert!(is_methods_dispatch(FnBody(&bare)));
 
         let old_style: Block =

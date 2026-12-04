@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::methods;
+use crate::mtds;
 use crate::testing;
 use crate::Project;
 
@@ -8,7 +8,7 @@ pub(crate) fn type_definitions_map(
     files: &[(&str, &str)],
 ) -> BTreeMap<String, Vec<std::path::PathBuf>> {
     let project: Project = testing::parsed_project(Project::default(), files);
-    methods::trait_impl_co_location::type_definitions(&project)
+    mtds::trait_impl_co_location::type_definitions(&project)
         .into_iter()
         .map(|(name, paths)| (name, paths.into_iter().collect()))
         .collect()

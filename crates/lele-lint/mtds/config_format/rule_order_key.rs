@@ -1,16 +1,16 @@
-use crate::methods;
+use crate::mtds;
 use crate::Error;
 use crate::RuleOrderKey;
 
 pub fn rule_order_key(table_name: &str, table: &toml_edit::Table) -> Result<RuleOrderKey, Error> {
-    let code = methods::config_format::code_from_comment(table).ok_or_else(|| {
+    let code = mtds::config_format::code_from_comment(table).ok_or_else(|| {
         Error::MissingRuleCodeComment {
             table: table_name.to_owned(),
         }
     })?;
     Ok(RuleOrderKey {
-        group: methods::config_format::rule_group(&code),
-        number: methods::config_format::rule_number(&code)?,
+        group: mtds::config_format::rule_group(&code),
+        number: mtds::config_format::rule_number(&code)?,
         code,
     })
 }

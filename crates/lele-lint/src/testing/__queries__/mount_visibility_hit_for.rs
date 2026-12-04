@@ -1,4 +1,4 @@
-use crate::methods;
+use crate::mtds;
 use crate::DunderPath;
 
 pub(crate) fn mount_visibility_hit_for(
@@ -6,7 +6,7 @@ pub(crate) fn mount_visibility_hit_for(
     ident: &str,
     vis: &syn::Visibility,
 ) -> Option<String> {
-    methods::dunder_module_name::mount_visibility_hit(
+    mtds::dunder_module_name::mount_visibility_hit(
         &DunderPath::defaults(),
         methods_mount_name,
         ident,
@@ -17,7 +17,7 @@ pub(crate) fn mount_visibility_hit_for(
 #[cfg(test)]
 mod tests {
     use super::mount_visibility_hit_for;
-    use crate::methods;
+    use crate::mtds;
     use crate::DunderPath;
 
     #[test]
@@ -25,7 +25,7 @@ mod tests {
         let public: syn::Visibility = syn::parse_quote! { pub };
         assert!(mount_visibility_hit_for("methods", "basic", &public).is_some());
         assert_eq!(
-            methods::dunder_module_name::mount_visibility_hit(
+            mtds::dunder_module_name::mount_visibility_hit(
                 &DunderPath::defaults(),
                 "methods",
                 "basic",

@@ -4,4 +4,4 @@ pub use player_id::PlayerId;
 pub mod settings;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;

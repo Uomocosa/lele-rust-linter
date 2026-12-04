@@ -340,7 +340,7 @@ impl DelegateShell {
             "{}",
             DelegateFile::stem(self.trait_ident.as_deref(), &method, &self.body_suffix)
         );
-        quote!(crate::methods::#module::#body_fn #turbofish (#(#args),*))
+        quote!(crate::mtds::#module::#body_fn #turbofish (#(#args),*))
     }
 
     pub(crate) fn turbofish(generics: &[proc_macro2::TokenStream]) -> proc_macro2::TokenStream {
@@ -368,9 +368,9 @@ mod tests {
             }
         };
         let expanded = DelegateImpl::expanded(input).unwrap().to_string();
-        assert!(expanded.contains("crate :: methods :: click_counter :: increment (self)"));
-        assert!(expanded.contains("crate :: methods :: click_counter :: add (self , delta)"));
-        assert!(expanded.contains("crate :: methods :: click_counter :: poll (self) . await"));
+        assert!(expanded.contains("crate :: mtds :: click_counter :: increment (self)"));
+        assert!(expanded.contains("crate :: mtds :: click_counter :: add (self , delta)"));
+        assert!(expanded.contains("crate :: mtds :: click_counter :: poll (self) . await"));
         assert!(expanded.contains("# [rustfmt :: skip]"));
     }
 
@@ -383,7 +383,7 @@ mod tests {
         };
         let expanded = DelegateImpl::expanded(input).unwrap().to_string();
         assert!(
-            expanded.contains("crate :: methods :: suite_config :: check :: < C , N > (self , x)")
+            expanded.contains("crate :: mtds :: suite_config :: check :: < C , N > (self , x)")
         );
     }
 
@@ -396,7 +396,7 @@ mod tests {
         };
         let expanded = DelegateImpl::expanded(input).unwrap().to_string();
         assert!(expanded.contains("impl Rule for Foo"));
-        assert!(expanded.contains("crate :: methods :: foo :: rule_check (self , project)"));
+        assert!(expanded.contains("crate :: mtds :: foo :: rule_check (self , project)"));
         assert!(expanded.contains("# [rustfmt :: skip]"));
         let display = quote! {
             impl std::fmt::Display for Foo {
@@ -404,7 +404,7 @@ mod tests {
             }
         };
         let expanded = DelegateImpl::expanded(display).unwrap().to_string();
-        assert!(expanded.contains("crate :: methods :: foo :: display_fmt (self , formatter)"));
+        assert!(expanded.contains("crate :: mtds :: foo :: display_fmt (self , formatter)"));
     }
 
     #[test]
@@ -415,7 +415,7 @@ mod tests {
             }
         };
         let expanded = DelegateImpl::expanded(celsius).unwrap().to_string();
-        assert!(expanded.contains("crate :: methods :: temperature :: from_celsius (celsius)"));
+        assert!(expanded.contains("crate :: mtds :: temperature :: from_celsius (celsius)"));
         let text = quote! {
             impl<'a> TryFrom<&'a str> for Temperature {
                 type Error = Error;
@@ -424,7 +424,7 @@ mod tests {
         };
         let expanded = DelegateImpl::expanded(text).unwrap().to_string();
         assert!(expanded.contains("type Error = Error"));
-        assert!(expanded.contains("crate :: methods :: temperature :: try_from_str (text)"));
+        assert!(expanded.contains("crate :: mtds :: temperature :: try_from_str (text)"));
         assert!(DelegateImpl::expanded(quote! { impl Foo { type Error = Error; } }).is_err());
         let text = quote! {
             impl<'a> TryFrom<&'a [HttpHeader]> for Temperature {
@@ -433,8 +433,7 @@ mod tests {
         };
         let expanded = DelegateImpl::expanded(text).unwrap().to_string();
         assert!(
-            expanded
-                .contains("crate :: methods :: temperature :: try_from_http_header_slice (text)")
+            expanded.contains("crate :: mtds :: temperature :: try_from_http_header_slice (text)")
         );
     }
 
@@ -446,7 +445,7 @@ mod tests {
         };
         let expanded = DelegateShell::expansion(attr, input).unwrap().to_string();
         assert!(
-            expanded.contains("crate :: methods :: constants_placement :: check (self , project)")
+            expanded.contains("crate :: mtds :: constants_placement :: check (self , project)")
         );
     }
 
@@ -458,11 +457,11 @@ mod tests {
         let with_trait = DelegateShell::expansion(quote!(Foo, Rule), input.clone())
             .unwrap()
             .to_string();
-        assert!(with_trait.contains("crate :: methods :: foo :: rule_check (self , project)"));
+        assert!(with_trait.contains("crate :: mtds :: foo :: rule_check (self , project)"));
         let without_trait = DelegateShell::expansion(quote!(Foo), input.clone())
             .unwrap()
             .to_string();
-        assert!(without_trait.contains("crate :: methods :: foo :: check (self , project)"));
+        assert!(without_trait.contains("crate :: mtds :: foo :: check (self , project)"));
         assert!(DelegateShell::expansion(quote!(Foo, Rule, Extra), input).is_err());
     }
 

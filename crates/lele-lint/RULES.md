@@ -1214,7 +1214,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/heal.rs`
@@ -1455,7 +1455,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/heal.rs`
@@ -1705,7 +1705,7 @@ pub mod tree;
 pub mod tree;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/tree/mod.rs`
@@ -1918,7 +1918,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/from_save.rs`
@@ -2083,7 +2083,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/from_save.rs`
@@ -2500,7 +2500,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/heal.rs`
@@ -2617,7 +2617,7 @@ mod tests {
 
 Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>` and its own `test_usage` (or a final `// no test_usage necessary`); a body that is a one-liner, or a single simple `match`/`if`/loop, is not a delegate and is reported: it is inlined in the type file. A leftover crate-root `methods/` or `__methods__/` body folder is reported for renaming.
 
-**Why:** The `mtds/` folder (mounted as the `crate::methods` module) hides bodies until you need them; the type file stays a short list of what the type can do. A single statement spanning several lines is a real body and may stay in its delegate file.
+**Why:** The `mtds/` folder (mounted as the `crate::mtds` module) hides bodies until you need them; the type file stays a short list of what the type can do. A single statement spanning several lines is a real body and may stay in its delegate file.
 
 **Fix:** Create `mtds/<type>/<method>.rs` with `pub fn <method>` (the receiver becomes the first argument) and a `test_usage` test, then run `lele-lint --sync-methods <crate>` to update the `mtds/` `mod.rs` indexes. If the body is a single one-line statement, do not create the file: write the method inline in a `#[rustfmt::skip] impl` block, then delete the file. If the body is a single simple `match`/`if`/loop, write it inline in a plain `impl` block (rustfmt formats it), then delete the file. Never pad a body or change a signature to keep a delegate file. To rename a stale root-level `methods/` folder: `git mv methods mtds` and update the `#[path]` mount to `#[path = "../mtds/mod.rs"]`. Same for a stale `__methods__/` folder: `git mv __methods__ mtds` and update the same `#[path]` mount.
 
@@ -2637,7 +2637,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../methods/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `methods/player/heal.rs`
@@ -2735,7 +2735,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/heal.rs`
@@ -2895,7 +2895,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/heal.rs`
@@ -3001,7 +3001,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/heal.rs`
@@ -3103,7 +3103,7 @@ pub mod player;
 pub mod player;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 ```
 
 `mtds/player/heal.rs`

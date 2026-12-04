@@ -1,8 +1,8 @@
-use crate::methods;
+use crate::mtds;
 
 pub(crate) fn impl_type_path_of(impl_source: &str) -> Option<Vec<String>> {
     let impl_block: syn::ItemImpl = syn::parse_str(impl_source).unwrap();
-    methods::trait_impl_co_location::impl_type_path(&impl_block)
+    mtds::trait_impl_co_location::impl_type_path(&impl_block)
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::methods;
+use crate::mtds;
 use crate::rules;
 use crate::InlineTraitMethodsEntry;
 use crate::Project;
@@ -27,7 +27,7 @@ pub(crate) fn atomic_delegates_inline_violations(
         .parsed_files
         .insert(PathBuf::from("foo.rs"), syn::parse_str(src).unwrap());
     project.fill_rustfmt_answers().unwrap();
-    methods::atomic_delegates::rule_check(&rules::atomic_delegates::AtomicDelegates, &project)
+    mtds::atomic_delegates::rule_check(&rules::atomic_delegates::AtomicDelegates, &project)
 }
 
 #[cfg(test)]

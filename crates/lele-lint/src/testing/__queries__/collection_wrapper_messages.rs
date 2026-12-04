@@ -1,4 +1,4 @@
-use crate::methods;
+use crate::mtds;
 use crate::rules;
 use crate::testing;
 use crate::CollectionWrapperEntry;
@@ -8,7 +8,7 @@ pub(crate) fn collection_wrapper_messages(
     entries: Vec<CollectionWrapperEntry>,
 ) -> Vec<String> {
     let (_dir, project) = testing::collection_wrapper_project(files, entries);
-    methods::no_collection_newtype::rule_check(
+    mtds::no_collection_newtype::rule_check(
         &rules::no_collection_newtype::NoCollectionNewtype,
         &project,
     )

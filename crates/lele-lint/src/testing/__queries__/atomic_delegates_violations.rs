@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::methods;
+use crate::mtds;
 use crate::rules;
 use crate::Project;
 use crate::RuleViolation;
@@ -17,7 +17,7 @@ pub(crate) fn atomic_delegates_violations(src: &str) -> Vec<RuleViolation> {
         .parsed_files
         .insert(PathBuf::from("foo.rs"), syn::parse_str(src).unwrap());
     project.fill_rustfmt_answers().unwrap();
-    methods::atomic_delegates::rule_check(&rules::atomic_delegates::AtomicDelegates, &project)
+    mtds::atomic_delegates::rule_check(&rules::atomic_delegates::AtomicDelegates, &project)
 }
 
 #[cfg(test)]

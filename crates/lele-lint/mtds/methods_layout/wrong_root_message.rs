@@ -55,7 +55,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let project = Project {
-            methods_dir: Some(PathBuf::from("__methods__")),
+            methods_dir: Some(PathBuf::from("mtds")),
             ..Project::default()
         };
         let expected: BTreeSet<String> = BTreeSet::from(["src".to_string()]);
@@ -68,7 +68,7 @@ mod tests {
         );
         assert!(message.contains("under root `ui`"));
         assert!(message.contains("declared in root `src`"));
-        assert!(message.contains("`__methods__/src/widget/`"));
+        assert!(message.contains("`mtds/src/widget/`"));
         let bare = wrong_root_message(
             &project,
             Path::new("widget/spin.rs"),

@@ -80,6 +80,6 @@ mod tests {
         assert_eq!(violations.len(), 1);
         assert!(violations[0]
             .message
-            .contains("missing `__methods__/src/widget/mod.rs`"));
+            .contains("missing `mtds/src/widget/mod.rs`"));
     }
 }

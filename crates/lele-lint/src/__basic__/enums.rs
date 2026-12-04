@@ -37,7 +37,7 @@ pub enum Origin {
 pub enum Category {
     #[display("Layout: files and folders")]
     Layout,
-    #[display("Delegates: shells and `__methods__/`")]
+    #[display("Delegates: shells and `mtds/`")]
     Delegates,
     #[display("Imports and re-exports")]
     Imports,

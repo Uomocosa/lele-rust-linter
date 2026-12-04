@@ -220,9 +220,7 @@ mod tests {
         );
         let violations = rule_check(&DelegateMacro, &project);
         assert_eq!(violations.len(), 1);
-        assert!(violations[0]
-            .message
-            .contains("__methods__/foo/rule_check.rs"));
+        assert!(violations[0].message.contains("mtds/foo/rule_check.rs"));
 
         let mut real = Project::default();
         real.parsed_files.insert(
@@ -266,7 +264,7 @@ mod tests {
         assert!(!messages.iter().any(|m| m.contains("duplicate")));
         assert!(messages
             .iter()
-            .any(|m| m.contains("__methods__/temperature/from_rankine.rs")));
+            .any(|m| m.contains("mtds/temperature/from_rankine.rs")));
     }
 
     #[test]
@@ -417,7 +415,7 @@ mod tests {
         let violations = rule_check(&DelegateMacro, &project);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("split"));
-        assert!(violations[0].message.contains("__methods__/foo/run.rs"));
+        assert!(violations[0].message.contains("mtds/foo/run.rs"));
     }
 
     #[test]
@@ -445,9 +443,7 @@ mod tests {
         );
         let violations = rule_check(&DelegateMacro, &project);
         assert_eq!(violations.len(), 1);
-        assert!(violations[0]
-            .message
-            .contains("__methods__/foo/rule_check.rs"));
+        assert!(violations[0].message.contains("mtds/foo/rule_check.rs"));
     }
 
     #[test]
@@ -490,7 +486,7 @@ mod tests {
         );
         let violations = rule_check(&DelegateMacro, &project);
         assert_eq!(violations.len(), 1, "{violations:?}");
-        assert!(violations[0].message.contains("__methods__/player/heal.rs"));
+        assert!(violations[0].message.contains("mtds/player/heal.rs"));
 
         let mut builder = Project::default();
         builder.parsed_files.insert(
@@ -519,8 +515,8 @@ mod tests {
         );
         let violations = rule_check(&DelegateMacro, &project);
         assert_eq!(violations.len(), 1);
-        assert!(violations[0].message.contains("__methods__/foo/run.rs"));
-        assert!(violations[0].message.contains("__methods__/foo/stop.rs"));
+        assert!(violations[0].message.contains("mtds/foo/run.rs"));
+        assert!(violations[0].message.contains("mtds/foo/stop.rs"));
     }
 }
 

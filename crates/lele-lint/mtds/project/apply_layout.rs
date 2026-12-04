@@ -138,9 +138,9 @@ mod tests {
         };
         apply_layout(&mut project, &Config::default()).unwrap();
         assert!(project.methods_dir.is_none());
-        std::fs::create_dir_all(dir.path().join("__methods__")).unwrap();
+        std::fs::create_dir_all(dir.path().join("mtds")).unwrap();
         std::fs::write(
-            dir.path().join("__methods__").join("probe.rs"),
+            dir.path().join("mtds").join("probe.rs"),
             "pub fn probe() {}\n",
         )
         .unwrap();

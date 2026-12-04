@@ -83,7 +83,7 @@ A render type constructed in production that animates must have a `*_ui_mp4_prev
 
 **Bad** (reports LELEGPUI002):
 
-`__methods__/animated_banner/render_once_render.rs`
+`mtds/animated_banner/render_once_render.rs`
 
 ```rust
 pub fn render_once_render(view: AnimatedBanner) {
@@ -118,7 +118,7 @@ mod tests {
 
 **Good:**
 
-`__methods__/animated_banner/render_once_render.rs`
+`mtds/animated_banner/render_once_render.rs`
 
 ```rust
 pub fn render_once_render(view: AnimatedBanner) {

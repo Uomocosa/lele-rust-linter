@@ -4,10 +4,10 @@ use crate::Config;
 
 pub fn layout_methods_root(config: &Config) -> PathBuf {
     let Some(config) = config.as_ref() else {
-        return PathBuf::from("__methods__");
+        return PathBuf::from("mtds");
     };
     if config.project.layout.methods_root.as_os_str().is_empty() {
-        return PathBuf::from("__methods__");
+        return PathBuf::from("mtds");
     }
     config.project.layout.methods_root.clone()
 }
@@ -22,7 +22,7 @@ mod tests {
     fn test_usage() {
         assert_eq!(
             layout_methods_root(&Config::default()),
-            std::path::PathBuf::from("__methods__")
+            std::path::PathBuf::from("mtds")
         );
         let config: CrateLintConfig =
             toml::from_str("[project.layout]\nmethods_root = \"custom_methods\"\n").unwrap();

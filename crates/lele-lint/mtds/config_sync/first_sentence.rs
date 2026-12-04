@@ -66,9 +66,9 @@ mod tests {
         "A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`."
     )]
     #[case(
-        "No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and a final `// no test_usage necessary`.",
+        "No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and a final `// no test_usage necessary`.",
         94,
-        "No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and a…"
+        "No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and a final…"
     )]
     #[case("No terminator here", 100, "No terminator here")]
     #[case("Exactly ten", 11, "Exactly ten")]

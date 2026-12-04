@@ -3,5 +3,5 @@ pub use gpui_linter::GpuiLinter;
 pub mod rules;
 pub mod scan;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;

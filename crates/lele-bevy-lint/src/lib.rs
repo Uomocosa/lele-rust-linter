@@ -6,7 +6,7 @@ pub use bevy_linter::BevyLinter;
 pub mod rules;
 pub mod scan;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 
 pub(crate) mod testing;

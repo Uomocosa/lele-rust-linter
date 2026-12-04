@@ -62,7 +62,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let dir = tempfile::tempdir().unwrap();
-        let methods_dir = dir.path().join("__methods__");
+        let methods_dir = dir.path().join("mtds");
         std::fs::create_dir_all(&methods_dir).unwrap();
         let mut project = testing::parsed_project(
             Project::default(),

@@ -135,7 +135,7 @@ impl Project {
             Origin::Methods => self
                 .methods_dir
                 .clone()
-                .unwrap_or_else(|| self.root.join("__methods__"))
+                .unwrap_or_else(|| self.root.join("mtds"))
                 .join(rel_path),
             Origin::Examples => self.root.join("examples").join(rel_path),
         }
@@ -145,6 +145,9 @@ impl Project {
 impl Project {
     pub fn methods_mount_name(&self) -> String {
         let name = self.methods_root_name();
+        if name == "mtds" {
+            return String::from("methods");
+        }
         name.strip_prefix("__")
             .and_then(|inner| inner.strip_suffix("__"))
             .unwrap_or(&name)
@@ -242,8 +245,8 @@ mod tests {
             project.layout_root_names(),
             vec!["src".to_string(), "ui".to_string()]
         );
-        assert_eq!(project.methods_root_name(), "__methods__");
-        assert_eq!(Project::default().methods_root_name(), "__methods__");
+        assert_eq!(project.methods_root_name(), "mtds");
+        assert_eq!(Project::default().methods_root_name(), "mtds");
         let named = Project {
             methods_dir: Some(dir.path().join("custom_methods")),
             ..Project::default()

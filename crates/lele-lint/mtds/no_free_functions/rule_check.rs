@@ -110,7 +110,7 @@ mod tests {
         let violations = rule_check(&NoFreeFunctions, &project);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("impl Player"));
-        assert!(violations[0].message.contains("__methods__/player/heal.rs"));
+        assert!(violations[0].message.contains("mtds/player/heal.rs"));
     }
 
     #[test]

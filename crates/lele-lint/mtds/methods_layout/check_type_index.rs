@@ -54,7 +54,7 @@ mod tests {
         assert_eq!(violations.len(), 1);
         assert!(violations[0]
             .message
-            .contains("missing `__methods__/widget/mod.rs`"));
+            .contains("missing `mtds/widget/mod.rs`"));
         let mut with_mod = Project::default();
         with_mod.methods_parsed_files.insert(
             PathBuf::from("widget/mod.rs"),

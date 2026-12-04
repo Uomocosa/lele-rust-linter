@@ -1,4 +1,4 @@
 pub mod clicker;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;

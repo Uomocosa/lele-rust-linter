@@ -6,7 +6,7 @@ pub fn methods_root_name(project: &Project) -> String {
         .as_ref()
         .and_then(|dir| dir.file_name())
         .and_then(|name| name.to_str())
-        .unwrap_or("__methods__")
+        .unwrap_or("mtds")
         .to_string()
 }
 
@@ -19,7 +19,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert_eq!(methods_root_name(&Project::default()), "__methods__");
+        assert_eq!(methods_root_name(&Project::default()), "mtds");
         let named = Project {
             methods_dir: Some(PathBuf::from("custom_methods")),
             ..Project::default()

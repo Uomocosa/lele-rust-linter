@@ -67,7 +67,7 @@ pub use lint_session::LintSession;
 pub use linter::Linter;
 pub mod module_info;
 pub use module_info::ModuleInfo;
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 pub mod parsed_source;
 pub use parsed_source::ParsedSource;

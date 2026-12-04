@@ -276,12 +276,12 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     )?;
     std::fs::write(
         root.join("lele.toml"),
-        "[layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"__methods__\"\n\n[[boundary]]\nname = \"src stays free of ui\"\nwhy = \"ui is an adapter\"\nfolders = [\"src\"]\ncannot_use = [\"crate::ui\"]\n",
+        "[layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"mtds\"\n\n[[boundary]]\nname = \"src stays free of ui\"\nwhy = \"ui is an adapter\"\nfolders = [\"src\"]\ncannot_use = [\"crate::ui\"]\n",
     )?;
     std::fs::create_dir_all(root.join("src"))?;
     std::fs::create_dir_all(root.join("ui"))?;
     for sub in ["src/widget", "src/gadget", "ui/gadget"] {
-        std::fs::create_dir_all(root.join("__methods__").join(sub))?;
+        std::fs::create_dir_all(root.join("mtds").join(sub))?;
     }
     std::fs::write(
         root.join("src").join("lib.rs"),
@@ -306,44 +306,35 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     )?;
     std::fs::write(root.join("ui").join("widget.rs"), "pub struct Widget;\n")?;
     std::fs::write(
-        root.join("__methods__").join("mod.rs"),
+        root.join("mtds").join("mod.rs"),
         "#[path = \"src/mod.rs\"]\nmod src_root;\npub use src_root::*;\n#[path = \"ui/mod.rs\"]\nmod ui_root;\npub use ui_root::*;\n",
     )?;
     std::fs::write(
-        root.join("__methods__").join("src").join("mod.rs"),
+        root.join("mtds").join("src").join("mod.rs"),
         "pub mod gadget;\npub mod widget;\n",
     )?;
-    std::fs::write(root.join("__methods__").join("ui").join("mod.rs"), "")?;
+    std::fs::write(root.join("mtds").join("ui").join("mod.rs"), "")?;
     std::fs::write(
-        root.join("__methods__")
-            .join("src")
-            .join("widget")
-            .join("mod.rs"),
+        root.join("mtds").join("src").join("widget").join("mod.rs"),
         "mod spin;\npub use spin::spin;\n",
     )?;
     std::fs::write(
-        root.join("__methods__")
-            .join("src")
-            .join("gadget")
-            .join("mod.rs"),
+        root.join("mtds").join("src").join("gadget").join("mod.rs"),
         "mod fetch;\npub use fetch::fetch;\n",
     )?;
     std::fs::write(
-        root.join("__methods__")
+        root.join("mtds")
             .join("src")
             .join("widget")
             .join("spin.rs"),
         "use crate::ui::Thing;\n\npub fn spin(widget: &Widget, thing: Thing) {\n    let _ = widget;\n    let _ = thing;\n}\n\n#[cfg(test)]\nmod tests {\n    use super::spin;\n    use crate::ui::Thing;\n    use crate::widget::Widget;\n\n    #[test]\n    fn test_usage() {\n        spin(&Widget, Thing);\n    }\n}\n",
     )?;
     std::fs::write(
-        root.join("__methods__")
-            .join("ui")
-            .join("gadget")
-            .join("mod.rs"),
+        root.join("mtds").join("ui").join("gadget").join("mod.rs"),
         "// no test_usage necessary\n",
     )?;
     std::fs::write(
-        root.join("__methods__")
+        root.join("mtds")
             .join("ui")
             .join("gadget")
             .join("fetch.rs"),
@@ -375,8 +366,8 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
         )
         .into());
     }
-    if !has("__methods__/src/widget/spin.rs", "LELE033", "crate::ui") {
-        return Err(format!("expected LELE033 for `use crate::ui::Thing` in __methods__/src/widget/spin.rs, got {violations:#?}").into());
+    if !has("mtds/src/widget/spin.rs", "LELE033", "crate::ui") {
+        return Err(format!("expected LELE033 for `use crate::ui::Thing` in mtds/src/widget/spin.rs, got {violations:#?}").into());
     }
     if violations
         .iter()
@@ -384,12 +375,8 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     {
         return Err(format!("expected no LELE033 inside ui/user.rs, got {violations:#?}").into());
     }
-    if !has(
-        "ui/gadget/fetch.rs",
-        "LELECORE014",
-        "__methods__/src/gadget/",
-    ) {
-        return Err(format!("expected LELECORE014 naming `__methods__/src/gadget/` for the misplaced methods file, got {violations:#?}").into());
+    if !has("ui/gadget/fetch.rs", "LELECORE014", "mtds/src/gadget/") {
+        return Err(format!("expected LELECORE014 naming `mtds/src/gadget/` for the misplaced methods file, got {violations:#?}").into());
     }
     if !has("ui/widget.rs", "LELECORE014", "more than one source root") {
         return Err(format!(
@@ -462,11 +449,11 @@ fn test_layout_extra_roots_are_linted() -> Result<(), Box<dyn std::error::Error>
     )?;
     std::fs::write(
         root.join("lele.toml"),
-        "[layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"__methods__\"\n",
+        "[layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"mtds\"\n",
     )?;
     std::fs::create_dir_all(root.join("src"))?;
     std::fs::create_dir_all(root.join("ui"))?;
-    std::fs::create_dir_all(root.join("__methods__").join("foo"))?;
+    std::fs::create_dir_all(root.join("mtds").join("foo"))?;
     std::fs::write(
         root.join("src").join("lib.rs"),
         "#[path = \"../ui/mod.rs\"]\npub mod ui;\n",
@@ -477,15 +464,15 @@ fn test_layout_extra_roots_are_linted() -> Result<(), Box<dyn std::error::Error>
         "pub fn discover() -> u32 {\n    let first = 1;\n    let second = 2;\n    first + second\n}\n",
     )?;
     std::fs::write(
-        root.join("__methods__").join("foo").join("bar.rs"),
+        root.join("mtds").join("foo").join("bar.rs"),
         "pub fn bar() {\n    let first = 1;\n    let second = 2;\n    let _ = first + second;\n}\n",
     )?;
     std::fs::write(
-        root.join("__methods__").join("mod.rs"),
+        root.join("mtds").join("mod.rs"),
         "// no test_usage necessary\n",
     )?;
     std::fs::write(
-        root.join("__methods__").join("foo").join("mod.rs"),
+        root.join("mtds").join("foo").join("mod.rs"),
         "// no test_usage necessary\n",
     )?;
     let mut project = Project::try_from_start_dir_and_scan_folders(Some(root), None)?;
@@ -502,11 +489,9 @@ fn test_layout_extra_roots_are_linted() -> Result<(), Box<dyn std::error::Error>
     }
     if !files
         .iter()
-        .any(|file| file.contains("__methods__") && file.ends_with("foo/bar.rs"))
+        .any(|file| file.contains("mtds") && file.ends_with("foo/bar.rs"))
     {
-        return Err(
-            format!("expected a violation in __methods__/foo/bar.rs, got {files:#?}").into(),
-        );
+        return Err(format!("expected a violation in mtds/foo/bar.rs, got {files:#?}").into());
     }
     Ok(())
 }

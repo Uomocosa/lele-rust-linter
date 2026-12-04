@@ -85,12 +85,12 @@ mod tests {
         assert_eq!(violations.len(), 3);
         assert!(violations
             .iter()
-            .any(|d| d.message.contains("missing `__methods__/mod.rs`")));
+            .any(|d| d.message.contains("missing `mtds/mod.rs`")));
         assert!(violations
             .iter()
-            .any(|d| d.message.contains("missing `__methods__/src/mod.rs`")));
+            .any(|d| d.message.contains("missing `mtds/src/mod.rs`")));
         assert!(violations
             .iter()
-            .any(|d| d.message.contains("missing `__methods__/ui/mod.rs`")));
+            .any(|d| d.message.contains("missing `mtds/ui/mod.rs`")));
     }
 }

@@ -43,8 +43,6 @@ mod tests {
     fn test_usage() {
         let violations = check_root_index(&Project::default(), &BTreeMap::new());
         assert_eq!(violations.len(), 1);
-        assert!(violations[0]
-            .message
-            .contains("missing `__methods__/mod.rs`"));
+        assert!(violations[0].message.contains("missing `mtds/mod.rs`"));
     }
 }

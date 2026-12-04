@@ -24,7 +24,7 @@ impl DelegateMacro {
     pub const DOC: RuleDoc = RuleDoc {
         category: Category::Delegates,
         summary: "Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl block per `impl_item_order` group — constructor shells, `pub` shells, `pub(crate)` shells — and no block mixes groups; `new` is never delegated.",
-        why: "The macro wires each shell to `__methods__/<type>/<method>.rs`; one block per `impl_item_order` group lets hand-written impls sit between the type's shell blocks, in the order `impl_item_order` wants: constructors, then trait impls, then `pub` fns.",
+        why: "The macro wires each shell to `mtds/<type>/<method>.rs`; one block per `impl_item_order` group lets hand-written impls sit between the type's shell blocks, in the order `impl_item_order` wants: constructors, then trait impls, then `pub` fns.",
         fix: "Split the empty-bodied shells by their `impl_item_order` group into one `#[atomic_delegates] impl <Type>` block per group (constructor shells, `pub` shells, `pub(crate)` shells), keep hand-written methods in a plain block, and never delegate `new`.",
         bad: rule_examples!("delegate_macro/bad"),
         good: rule_examples!("delegate_macro/good"),

@@ -101,14 +101,14 @@ mod tests {
         assert_eq!(violations.len(), 1);
         assert!(violations[0]
             .message
-            .contains("orphan method file `__methods__/ghost/haunt.rs`"));
+            .contains("orphan method file `mtds/ghost/haunt.rs`"));
     }
 
     #[test]
     fn test_usage_wrong_root_is_reported() {
         let mut project = Project {
             layout_roots: vec![PathBuf::from("src"), PathBuf::from("ui")],
-            methods_dir: Some(PathBuf::from("__methods__")),
+            methods_dir: Some(PathBuf::from("mtds")),
             ..Project::default()
         };
         project.methods_parsed_files.insert(
@@ -131,6 +131,6 @@ mod tests {
         let violations = check_orphans(&project, &declared, &shell_roots, true);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("under root `ui`"));
-        assert!(violations[0].message.contains("`__methods__/src/widget/`"));
+        assert!(violations[0].message.contains("`mtds/src/widget/`"));
     }
 }

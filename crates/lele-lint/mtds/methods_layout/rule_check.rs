@@ -145,9 +145,9 @@ mod tests {
         );
         let violations = rule_check(&MethodsLayout, &project);
         assert!(
-            violations.iter().any(|d| d
-                .message
-                .contains("rename `methods/` to `__methods__/` and update the `#[path]` mount")),
+            violations
+                .iter()
+                .any(|d| d.message.contains("git mv methods mtds")),
             "expected stale-folder diagnostic, got {violations:?}"
         );
     }
@@ -165,7 +165,7 @@ mod tests {
         let violations = rule_check(&MethodsLayout, &project);
         let body = violations
             .iter()
-            .find(|d| d.message.contains("__methods__/widget/spin.rs"))
+            .find(|d| d.message.contains("mtds/widget/spin.rs"))
             .expect("missing-body diagnostic");
         assert!(body.message.contains("pub fn spin"));
         assert!(body.message.contains("test_usage"));
@@ -239,7 +239,7 @@ mod tests {
         let violations = rule_check(&MethodsLayout, &project);
         let body = violations
             .iter()
-            .find(|d| d.message.contains("__methods__/foo/rule_check.rs"))
+            .find(|d| d.message.contains("mtds/foo/rule_check.rs"))
             .expect("missing-mirror diagnostic for trait shell method");
         assert!(body.message.contains("pub fn rule_check"));
         assert!(body.message.contains("test_usage"));

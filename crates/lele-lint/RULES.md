@@ -1202,7 +1202,7 @@ impl Default for Player {
 
 **Good:**
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -1213,11 +1213,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -1246,7 +1246,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod heal;
@@ -1374,19 +1374,19 @@ pub struct Item {
 }
 ```
 
-## Delegates: shells and `__methods__/`
+## Delegates: shells and `mtds/`
 
 - [LELE004 `method_visibility`](#lele004-method_visibility): A method file is a private module: declared with `mod`, never `pub mod` or `pub use`.
 - [LELE018 `constructor_no_skip`](#lele018-constructor_no_skip): `impl Default` and real constructors are never `#[rustfmt::skip]`.
 - [LELE021 `no_inner_fns`](#lele021-no_inner_fns): No `fn` inside a function body, except a tree walk's inner `fn recursion`.
 - [LELE027 `impl_item_order`](#lele027-impl_item_order): A type's impls in `src/` follow one order: `impl Default`, constructors (receiver-less fns returning `Self`, `impl From`/`TryFrom`/`FromStr`), other trait impls, `pub` fns, then `pub(crate)` fns.
 - [LELE032 `delegate_macro`](#lele032-delegate_macro): Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl block per `impl_item_order` group — constructor shells, `pub` shells, `pub(crate)` shells — and no block mixes groups; `new` is never delegated.
-- [LELE043 `inline_trait_methods`](#lele043-inline_trait_methods): A trait method listed in `[[inline_trait_methods]]` (trait path plus method names, with a reason) keeps its body inline in the trait impl: it is not delegated to `__methods__/`, it has no `#[atomic_delegate]` or `#[atomic_delegates]` annotation, its body is not empty, and it is not a single call to a delegate shell of the same type. The rule also checks each listed entry: it needs a reason, at least one method, and no method named twice.
+- [LELE043 `inline_trait_methods`](#lele043-inline_trait_methods): A trait method listed in `[[inline_trait_methods]]` (trait path plus method names, with a reason) keeps its body inline in the trait impl: it is not delegated to `mtds/`, it has no `#[atomic_delegate]` or `#[atomic_delegates]` annotation, its body is not empty, and it is not a single call to a delegate shell of the same type. The rule also checks each listed entry: it needs a reason, at least one method, and no method named twice.
 - [LELECORE005 `helpers_are_methods`](#lelecore005-helpers_are_methods): No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of the type it serves, never a private free fn or a private method. `fn main` in `main.rs` or a `src/bin/*.rs` binary and test code are exempt.
-- [LELECORE009 `atomic_delegates`](#lelecore009-atomic_delegates): Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in `[[inline_trait_methods]]` are exempt) has one of four kinds, and each kind has its home: a one-liner (one statement that rustfmt prints on one line) sits in a `#[rustfmt::skip]` block; a single simple `match`/`if`/loop, or a method of 2 or 3 statements, sits in a plain `impl` block; anything else (a statement rustfmt breaks over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) lives in `__methods__/`. In a trait impl, a one-liner may instead carry its own `#[rustfmt::skip]` next to multi-line methods (a trait impl can't be split into two blocks). Real constructors (no receiver, returning `Self`, as in LELE018) are exempt: they stay inline in a skip-free block. A crate listed in `[[rules.lint.atomic_delegates.exempt]]` with a reason may keep those anything-else methods in a plain `impl` block instead.
-- [LELECORE014 `methods_layout`](#lelecore014-methods_layout): Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with `pub fn <method>` and its own `test_usage` (or a final `// no test_usage necessary`); a body that is a one-liner, or a single simple `match`/`if`/loop, is not a delegate and is reported: it is inlined in the type file. A leftover crate-root `methods/` body folder is reported for renaming.
-- [LELECORE016 `no_free_functions`](#lelecore016-no_free_functions): A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first argument's type or the return type; body in `__methods__/<type>/<method>.rs`. `__bevy_systems__/`, `__basic__/`, `main.rs`, `build.rs` and `[[entry_points]]` are exempt. Paths in lele.toml are relative to the directory that holds that lele.toml.
-- [LELECORE017 `methods_are_delegates`](#lelecore017-methods_are_delegates): A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body `pub fn <method>` and `#[cfg(test)] mod tests` — no helper fns, types or impls.
+- [LELECORE009 `atomic_delegates`](#lelecore009-atomic_delegates): Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in `[[inline_trait_methods]]` are exempt) has one of four kinds, and each kind has its home: a one-liner (one statement that rustfmt prints on one line) sits in a `#[rustfmt::skip]` block; a single simple `match`/`if`/loop, or a method of 2 or 3 statements, sits in a plain `impl` block; anything else (a statement rustfmt breaks over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) lives in `mtds/`. In a trait impl, a one-liner may instead carry its own `#[rustfmt::skip]` next to multi-line methods (a trait impl can't be split into two blocks). Real constructors (no receiver, returning `Self`, as in LELE018) are exempt: they stay inline in a skip-free block. A crate listed in `[[rules.lint.atomic_delegates.exempt]]` with a reason may keep those anything-else methods in a plain `impl` block instead.
+- [LELECORE014 `methods_layout`](#lelecore014-methods_layout): Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>` and its own `test_usage` (or a final `// no test_usage necessary`); a body that is a one-liner, or a single simple `match`/`if`/loop, is not a delegate and is reported: it is inlined in the type file. A leftover crate-root `methods/` or `__methods__/` body folder is reported for renaming.
+- [LELECORE016 `no_free_functions`](#lelecore016-no_free_functions): A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first argument's type or the return type; body in `mtds/<type>/<method>.rs`. `__bevy_systems__/`, `__basic__/`, `main.rs`, `build.rs` and `[[entry_points]]` are exempt. Paths in lele.toml are relative to the directory that holds that lele.toml.
+- [LELECORE017 `methods_are_delegates`](#lelecore017-methods_are_delegates): A `mtds/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body `pub fn <method>` and `#[cfg(test)] mod tests` — no helper fns, types or impls.
 
 ### LELE004 `method_visibility`
 
@@ -1443,7 +1443,7 @@ pub fn rename(player: &mut player::Player, name: String) {
 
 **Good:**
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -1454,11 +1454,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -1487,7 +1487,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod heal;
@@ -1693,7 +1693,7 @@ mod tests {
 
 **Good:**
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod tree;
@@ -1704,18 +1704,18 @@ pub mod tree;
 ```rust
 pub mod tree;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/tree/mod.rs`
+`mtds/tree/mod.rs`
 
 ```rust
 mod total;
 pub use total::total;
 ```
 
-`__methods__/tree/total.rs`
+`mtds/tree/total.rs`
 
 ```rust
 use crate::tree;
@@ -1898,7 +1898,7 @@ mod tests {
 
 Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl block per `impl_item_order` group — constructor shells, `pub` shells, `pub(crate)` shells — and no block mixes groups; `new` is never delegated.
 
-**Why:** The macro wires each shell to `__methods__/<type>/<method>.rs`; one block per `impl_item_order` group lets hand-written impls sit between the type's shell blocks, in the order `impl_item_order` wants: constructors, then trait impls, then `pub` fns.
+**Why:** The macro wires each shell to `mtds/<type>/<method>.rs`; one block per `impl_item_order` group lets hand-written impls sit between the type's shell blocks, in the order `impl_item_order` wants: constructors, then trait impls, then `pub` fns.
 
 **Fix:** Split the empty-bodied shells by their `impl_item_order` group into one `#[atomic_delegates] impl <Type>` block per group (constructor shells, `pub` shells, `pub(crate)` shells), keep hand-written methods in a plain block, and never delegate `new`.
 
@@ -1906,7 +1906,7 @@ Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl bloc
 
 **Bad** (reports LELE032):
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -1917,11 +1917,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/from_save.rs`
+`mtds/player/from_save.rs`
 
 ```rust
 use crate::player;
@@ -1946,7 +1946,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -1975,7 +1975,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod from_save;
@@ -1986,7 +1986,7 @@ pub use heal::heal;
 pub use rename::rename;
 ```
 
-`__methods__/player/rename.rs`
+`mtds/player/rename.rs`
 
 ```rust
 use crate::player;
@@ -2071,7 +2071,7 @@ mod tests {
 
 **Good:**
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -2082,11 +2082,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/from_save.rs`
+`mtds/player/from_save.rs`
 
 ```rust
 use crate::player;
@@ -2111,7 +2111,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -2140,7 +2140,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod from_save;
@@ -2151,7 +2151,7 @@ pub use heal::heal;
 pub use rename::rename;
 ```
 
-`__methods__/player/rename.rs`
+`mtds/player/rename.rs`
 
 ```rust
 use crate::player;
@@ -2258,11 +2258,11 @@ mod tests {
 
 ### LELE043 `inline_trait_methods`
 
-A trait method listed in `[[inline_trait_methods]]` (trait path plus method names, with a reason) keeps its body inline in the trait impl: it is not delegated to `__methods__/`, it has no `#[atomic_delegate]` or `#[atomic_delegates]` annotation, its body is not empty, and it is not a single call to a delegate shell of the same type. The rule also checks each listed entry: it needs a reason, at least one method, and no method named twice.
+A trait method listed in `[[inline_trait_methods]]` (trait path plus method names, with a reason) keeps its body inline in the trait impl: it is not delegated to `mtds/`, it has no `#[atomic_delegate]` or `#[atomic_delegates]` annotation, its body is not empty, and it is not a single call to a delegate shell of the same type. The rule also checks each listed entry: it needs a reason, at least one method, and no method named twice.
 
 **Why:** Some traits are called by a framework that expects the method in the impl itself. Bevy's `Plugin::build` is the usual case: the trait method is the registration point, and a body that only forwards to an inherent shell hides the wiring the framework reads. The reason is recorded in the config so the exception is a decision, not an accident.
 
-**Fix:** Write the listed method's body inline in the trait impl and delete its `__methods__/<type>/<file>.rs` body. Remove any `#[atomic_delegate]` on the method and any `#[atomic_delegates]` on the impl block. Only the user adds or changes `[[inline_trait_methods]]` entries; a trait path matches an impl when the last segments agree (`bevy::app::Plugin` matches `impl Plugin` and `impl bevy::prelude::Plugin`, and `impl other::Plugin` does not).
+**Fix:** Write the listed method's body inline in the trait impl and delete its `mtds/<type>/<file>.rs` body. Remove any `#[atomic_delegate]` on the method and any `#[atomic_delegates]` on the impl block. Only the user adds or changes `[[inline_trait_methods]]` entries; a trait path matches an impl when the last segments agree (`bevy::app::Plugin` matches `impl Plugin` and `impl bevy::prelude::Plugin`, and `impl other::Plugin` does not).
 
 **Requires:** LELECORE009 (atomic_delegates)
 
@@ -2363,7 +2363,7 @@ No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of
 
 **Why:** `src/` lists types and what each can do; `pub` vs `pub(crate)` on the type's own methods tells API from internal machinery, so no helper hides outside the type.
 
-**Fix:** Turn the private `fn` into a `pub(crate)` method or associated fn of the type it serves: an inline one-liner, or an `#[atomic_delegates]` shell with its body in `__methods__/<type>/<fn>.rs`.
+**Fix:** Turn the private `fn` into a `pub(crate)` method or associated fn of the type it serves: an inline one-liner, or an `#[atomic_delegates]` shell with its body in `mtds/<type>/<fn>.rs`.
 
 **Bad** (reports LELECORE005):
 
@@ -2438,11 +2438,11 @@ mod tests {
 
 ### LELECORE009 `atomic_delegates`
 
-Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in `[[inline_trait_methods]]` are exempt) has one of four kinds, and each kind has its home: a one-liner (one statement that rustfmt prints on one line) sits in a `#[rustfmt::skip]` block; a single simple `match`/`if`/loop, or a method of 2 or 3 statements, sits in a plain `impl` block; anything else (a statement rustfmt breaks over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) lives in `__methods__/`. In a trait impl, a one-liner may instead carry its own `#[rustfmt::skip]` next to multi-line methods (a trait impl can't be split into two blocks). Real constructors (no receiver, returning `Self`, as in LELE018) are exempt: they stay inline in a skip-free block. A crate listed in `[[rules.lint.atomic_delegates.exempt]]` with a reason may keep those anything-else methods in a plain `impl` block instead.
+Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in `[[inline_trait_methods]]` are exempt) has one of four kinds, and each kind has its home: a one-liner (one statement that rustfmt prints on one line) sits in a `#[rustfmt::skip]` block; a single simple `match`/`if`/loop, or a method of 2 or 3 statements, sits in a plain `impl` block; anything else (a statement rustfmt breaks over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) lives in `mtds/`. In a trait impl, a one-liner may instead carry its own `#[rustfmt::skip]` next to multi-line methods (a trait impl can't be split into two blocks). Real constructors (no receiver, returning `Self`, as in LELE018) are exempt: they stay inline in a skip-free block. A crate listed in `[[rules.lint.atomic_delegates.exempt]]` with a reason may keep those anything-else methods in a plain `impl` block instead.
 
-**Why:** rustfmt is the judge of layout, so the linter asks rustfmt rather than reading the author's line breaks: a long chain typed on one line under `#[rustfmt::skip]` is not a one-liner. Plain blocks keep rustfmt formatting for multi-line methods; longer bodies belong in `__methods__/<type>/<method>.rs`.
+**Why:** rustfmt is the judge of layout, so the linter asks rustfmt rather than reading the author's line breaks: a long chain typed on one line under `#[rustfmt::skip]` is not a one-liner. Plain blocks keep rustfmt formatting for multi-line methods; longer bodies belong in `mtds/<type>/<method>.rs`.
 
-**Fix:** Write one-liners on one line in a `#[rustfmt::skip]` impl block. In a trait impl that mixes one-liners with multi-line methods, add `#[rustfmt::skip]` to the one-liner method itself. Keep real constructors inline in a skip-free `impl` block: do not delegate them or add `#[rustfmt::skip]` (LELE018). Write a single simple `match`/`if`/loop, or a method of 2 or 3 statements, in a plain `impl` block so rustfmt formats it. Move anything else (a statement rustfmt prints over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) to `__methods__/<type>/<method>.rs` (a trait method's file is named by its trait-prefixed stem, e.g. `rule_check.rs`) behind an empty shell in the type's `#[atomic_delegates]` block. Exemption: a crate listed in `[[rules.lint.atomic_delegates.exempt]]` (the entry is the user's decision, never yours; it needs a reason and an existing crate path) may keep them in a plain `impl` block; justified only when the crate cannot depend on `atomic-delegate-macros`, which is the case for `lele-snake-case`.
+**Fix:** Write one-liners on one line in a `#[rustfmt::skip]` impl block. In a trait impl that mixes one-liners with multi-line methods, add `#[rustfmt::skip]` to the one-liner method itself. Keep real constructors inline in a skip-free `impl` block: do not delegate them or add `#[rustfmt::skip]` (LELE018). Write a single simple `match`/`if`/loop, or a method of 2 or 3 statements, in a plain `impl` block so rustfmt formats it. Move anything else (a statement rustfmt prints over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) to `mtds/<type>/<method>.rs` (a trait method's file is named by its trait-prefixed stem, e.g. `rule_check.rs`) behind an empty shell in the type's `#[atomic_delegates]` block. Exemption: a crate listed in `[[rules.lint.atomic_delegates.exempt]]` (the entry is the user's decision, never yours; it needs a reason and an existing crate path) may keep them in a plain `impl` block; justified only when the crate cannot depend on `atomic-delegate-macros`, which is the case for `lele-snake-case`.
 
 **Defers to:** `inline_trait_methods` (methods listed in `[[inline_trait_methods]]` stay inline instead of delegated)
 
@@ -2488,7 +2488,7 @@ impl Player {
 
 **Good:**
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -2499,11 +2499,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -2532,7 +2532,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod heal;
@@ -2615,11 +2615,11 @@ mod tests {
 
 ### LELECORE014 `methods_layout`
 
-Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with `pub fn <method>` and its own `test_usage` (or a final `// no test_usage necessary`); a body that is a one-liner, or a single simple `match`/`if`/loop, is not a delegate and is reported: it is inlined in the type file. A leftover crate-root `methods/` body folder is reported for renaming.
+Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>` and its own `test_usage` (or a final `// no test_usage necessary`); a body that is a one-liner, or a single simple `match`/`if`/loop, is not a delegate and is reported: it is inlined in the type file. A leftover crate-root `methods/` or `__methods__/` body folder is reported for renaming.
 
-**Why:** The `__methods__/` folder (mounted as the `crate::methods` module) hides bodies until you need them; the type file stays a short list of what the type can do. A single statement spanning several lines is a real body and may stay in its delegate file.
+**Why:** The `mtds/` folder (mounted as the `crate::methods` module) hides bodies until you need them; the type file stays a short list of what the type can do. A single statement spanning several lines is a real body and may stay in its delegate file.
 
-**Fix:** Create `__methods__/<type>/<method>.rs` with `pub fn <method>` (the receiver becomes the first argument) and a `test_usage` test, then run `lele-lint --sync-methods <crate>` to update the `__methods__/` `mod.rs` indexes. If the body is a single one-line statement, do not create the file: write the method inline in a `#[rustfmt::skip] impl` block, then delete the file. If the body is a single simple `match`/`if`/loop, write it inline in a plain `impl` block (rustfmt formats it), then delete the file. Never pad a body or change a signature to keep a delegate file. To rename a stale root-level `methods/` folder: `git mv methods __methods__` and update the `#[path]` mount to `#[path = "../__methods__/mod.rs"]`.
+**Fix:** Create `mtds/<type>/<method>.rs` with `pub fn <method>` (the receiver becomes the first argument) and a `test_usage` test, then run `lele-lint --sync-methods <crate>` to update the `mtds/` `mod.rs` indexes. If the body is a single one-line statement, do not create the file: write the method inline in a `#[rustfmt::skip] impl` block, then delete the file. If the body is a single simple `match`/`if`/loop, write it inline in a plain `impl` block (rustfmt formats it), then delete the file. Never pad a body or change a signature to keep a delegate file. To rename a stale root-level `methods/` folder: `git mv methods mtds` and update the `#[path]` mount to `#[path = "../mtds/mod.rs"]`. Same for a stale `__methods__/` folder: `git mv __methods__ mtds` and update the same `#[path]` mount.
 
 **Requires:** LELECORE009 (atomic_delegates)
 
@@ -2723,7 +2723,7 @@ mod tests {
 
 **Good:**
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -2734,11 +2734,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -2767,7 +2767,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod heal;
@@ -2821,11 +2821,11 @@ mod tests {
 
 ### LELECORE016 `no_free_functions`
 
-A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first argument's type or the return type; body in `__methods__/<type>/<method>.rs`. `__bevy_systems__/`, `__basic__/`, `main.rs`, `build.rs` and `[[entry_points]]` are exempt. Paths in lele.toml are relative to the directory that holds that lele.toml.
+A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first argument's type or the return type; body in `mtds/<type>/<method>.rs`. `__bevy_systems__/`, `__basic__/`, `main.rs`, `build.rs` and `[[entry_points]]` are exempt. Paths in lele.toml are relative to the directory that holds that lele.toml.
 
 **Why:** `src/` lists types; the `#[atomic_delegates]` block of each type says what it can do. A free function hides which type it works on, so nobody finds it from the type.
 
-**Fix:** Make the fn a method of its owner (the first argument's type, else the return type; wrap the argument in a newtype if neither is a crate type): add an empty shell to the owner's `#[atomic_delegates]` block, put the body in `__methods__/<owner>/<fn>.rs`, and run `lele-lint --sync-methods <crate>`. A real process entry point needs a `[[entry_points]]` entry, which is the user's call; its `file` is relative to the lele.toml that holds it.
+**Fix:** Make the fn a method of its owner (the first argument's type, else the return type; wrap the argument in a newtype if neither is a crate type): add an empty shell to the owner's `#[atomic_delegates]` block, put the body in `mtds/<owner>/<fn>.rs`, and run `lele-lint --sync-methods <crate>`. A real process entry point needs a `[[entry_points]]` entry, which is the user's call; its `file` is relative to the lele.toml that holds it.
 
 **Defers to:** `bevy_folder` (Bevy systems in `__bevy_systems__/` are free functions by design)
 
@@ -2883,7 +2883,7 @@ pub struct Player {
 
 **Good:**
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -2894,11 +2894,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -2927,7 +2927,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod heal;
@@ -2981,15 +2981,15 @@ mod tests {
 
 ### LELECORE017 `methods_are_delegates`
 
-A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body `pub fn <method>` and `#[cfg(test)] mod tests` — no helper fns, types or impls.
+A `mtds/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body `pub fn <method>` and `#[cfg(test)] mod tests` — no helper fns, types or impls.
 
-**Why:** `__methods__/` holds bodies of the functions `src/` declares and nothing else; a helper or type there is machinery nobody finds from the type, so it becomes a `pub(crate)` method or type in `src/`.
+**Why:** `mtds/` holds bodies of the functions `src/` declares and nothing else; a helper or type there is machinery nobody finds from the type, so it becomes a `pub(crate)` method or type in `src/`.
 
 **Fix:** Move every helper fn, type or impl out of the method file into `src/` as a `pub(crate)` method or type of the type it serves; leave only `use` lines, private `const`s, `pub fn <method>` and its tests.
 
 **Bad** (reports LELECORE017):
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -3000,11 +3000,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -3037,7 +3037,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod heal;
@@ -3091,7 +3091,7 @@ mod tests {
 
 **Good:**
 
-`__methods__/mod.rs`
+`mtds/mod.rs`
 
 ```rust
 pub mod player;
@@ -3102,11 +3102,11 @@ pub mod player;
 ```rust
 pub mod player;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 ```
 
-`__methods__/player/heal.rs`
+`mtds/player/heal.rs`
 
 ```rust
 use crate::player;
@@ -3135,7 +3135,7 @@ mod tests {
 }
 ```
 
-`__methods__/player/mod.rs`
+`mtds/player/mod.rs`
 
 ```rust
 mod heal;
@@ -5841,7 +5841,7 @@ pub mod lobby_row;
 
 - [LELE046 `docs`](#lele046-docs): Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a `///` doc comment.
 - [LELECORE011 `no_allow_attributes`](#lelecore011-no_allow_attributes): No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and a reason (the file is relative to that lele.toml).
-- [LELECORE015 `no_comments`](#lelecore015-no_comments): No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a `docs` folder, and a final `// no test_usage necessary`.
+- [LELECORE015 `no_comments`](#lelecore015-no_comments): No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs` folder, and a final `// no test_usage necessary`.
 
 ### LELE046 `docs`
 
@@ -6044,7 +6044,7 @@ pub use guest::Guest;
 
 ### LELECORE015 `no_comments`
 
-No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a `docs` folder, and a final `// no test_usage necessary`.
+No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs` folder, and a final `// no test_usage necessary`.
 
 **Why:** Names, signatures and the usage test carry the meaning; comments drift from the code they describe. A constant's name cannot say why its value holds, so `constants.rs` may keep `///` history notes recording where a value came from and what was measured.
 

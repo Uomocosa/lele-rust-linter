@@ -252,9 +252,9 @@ mod tests {
         ]);
         let violations = rule_check(&AtomicFile, &project);
         assert!(
-            violations.iter().any(|d| d
-                .message
-                .contains("move it to `__methods__/project/discover.rs`")),
+            violations
+                .iter()
+                .any(|d| d.message.contains("move it to `mtds/project/discover.rs`")),
             "expected mislocated diagnostic, got {violations:?}"
         );
     }

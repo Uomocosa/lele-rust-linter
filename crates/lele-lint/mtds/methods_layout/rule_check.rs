@@ -244,4 +244,107 @@ mod tests {
         assert!(body.message.contains("pub fn rule_check"));
         assert!(body.message.contains("test_usage"));
     }
+
+    #[test]
+    fn test_usage_companion_shell_demands_mirror_file() {
+        let mut project = Project::default();
+        project.parsed_files.insert(
+            PathBuf::from("terms/host.rs"),
+            syn::parse_str(
+                "pub struct Host { count: u32 }\npub struct HostFrom { count: u32 }\n#[atomic_delegates]\nimpl HostFrom { pub fn go(&self) {} }\n",
+            )
+            .unwrap(),
+        );
+        let violations = rule_check(&MethodsLayout, &project);
+        let body = violations
+            .iter()
+            .find(|d| d.message.contains("mtds/host_from/go.rs"))
+            .expect("missing-body diagnostic for companion shell");
+        assert!(body.message.contains("missing"));
+        assert!(body.message.contains("host_from::go"));
+    }
+
+    #[test]
+    fn test_usage_companion_body_is_accepted() {
+        let mut project = Project::default();
+        project.parsed_files.insert(
+            PathBuf::from("terms/host.rs"),
+            syn::parse_str(
+                "pub struct Host { count: u32 }\npub struct HostFrom { count: u32 }\n#[atomic_delegates]\nimpl HostFrom { pub fn go(&self) {} }\n",
+            )
+            .unwrap(),
+        );
+        project.methods_parsed_files.insert(
+            PathBuf::from("host_from/go.rs"),
+            syn::parse_str(
+                "pub fn go(host: &mut HostFrom) {\n    let n = host.count;\n    host.count = n + 1;\n}\n#[cfg(test)] mod tests { #[test] fn test_usage() {} }\n",
+            )
+            .unwrap(),
+        );
+        let violations = rule_check(&MethodsLayout, &project);
+        assert!(
+            !violations
+                .iter()
+                .any(|d| d.message.contains("host_from/go.rs")),
+            "companion body was reported: {violations:?}"
+        );
+    }
+
+    #[test]
+    fn test_usage_companion_one_liner_demands_inline() {
+        let dir = tempfile::tempdir().unwrap();
+        let host = "pub struct Host { count: u32 }\npub struct HostFrom { count: u32 }\n#[atomic_delegates]\nimpl HostFrom { pub fn go(&self) {} }\n";
+        let go = "pub fn go(host: &mut HostFrom) { host.reset() }\n#[cfg(test)] mod tests { #[test] fn test_usage() {} }\n";
+        std::fs::create_dir_all(dir.path().join("terms")).unwrap();
+        std::fs::write(dir.path().join("terms/host.rs"), host).unwrap();
+        std::fs::create_dir_all(dir.path().join("methods/host_from")).unwrap();
+        std::fs::write(dir.path().join("methods/host_from/go.rs"), go).unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            src_dir: dir.path().to_path_buf(),
+            methods_dir: Some(dir.path().join("methods")),
+            ..Project::default()
+        };
+        project.parsed_files.insert(
+            PathBuf::from("terms/host.rs"),
+            syn::parse_str(host).unwrap(),
+        );
+        project.methods_parsed_files.insert(
+            PathBuf::from("host_from/go.rs"),
+            syn::parse_str(go).unwrap(),
+        );
+        project.fill_rustfmt_answers().unwrap();
+        let violations = rule_check(&MethodsLayout, &project);
+        assert!(
+            violations.iter().any(|d| {
+                d.message.contains("body is a one-liner") && d.message.contains("host_from/go.rs")
+            }),
+            "expected inline diagnostic for companion shell, got {violations:?}"
+        );
+    }
+
+    #[test]
+    fn test_usage_sync_methods_writes_companion_index_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let methods_dir = dir.path().join("mtds");
+        std::fs::create_dir_all(&methods_dir).unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            methods_dir: Some(methods_dir.clone()),
+            ..Project::default()
+        };
+        project.parsed_files.insert(
+            PathBuf::from("terms/host.rs"),
+            syn::parse_str(
+                "pub struct Host { count: u32 }\npub struct HostFrom { count: u32 }\n#[atomic_delegates]\nimpl HostFrom { pub fn go(&self) {} }\n",
+            )
+            .unwrap(),
+        );
+        project.sync_methods().unwrap();
+        let root_index = std::fs::read_to_string(methods_dir.join("mod.rs")).unwrap();
+        let type_index = std::fs::read_to_string(methods_dir.join("host_from/mod.rs")).unwrap();
+        assert!(root_index.contains("pub mod host_from;"));
+        assert!(type_index.contains("mod go;"));
+        assert!(type_index.contains("pub use go::go;"));
+    }
 }

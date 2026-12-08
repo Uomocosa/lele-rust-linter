@@ -1,5 +1,6 @@
 use lele_snake_case::traits::ToLeleSnakeCase;
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use crate::common;
 use crate::ImplBlock;
@@ -10,20 +11,26 @@ pub fn collect_declared(project: &Project) -> BTreeMap<String, common::DeclaredT
     let mut map: BTreeMap<String, common::DeclaredType> = BTreeMap::new();
     let cfg_map = Project::module_cfgs(&project.module_info);
     for (rel_path, file) in &project.parsed_files {
-        let Some(stem) = rel_path.file_stem().and_then(|s| s.to_str()) else {
-            continue;
-        };
-        let Some(primary) = common::SourceFile(file).primary_type_name(stem) else {
-            continue;
-        };
-        let type_snake = primary.to_snake_case();
+        let defined: BTreeSet<String> = file
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                syn::Item::Struct(item) => Some(item.ident.to_string()),
+                syn::Item::Enum(item) => Some(item.ident.to_string()),
+                _ => None,
+            })
+            .collect();
         for item in &file.items {
             let syn::Item::Impl(impl_block) = item else {
                 continue;
             };
-            if ImplBlock(impl_block).self_type_last().as_deref() != Some(primary.as_str()) {
+            let Some(self_type) = ImplBlock(impl_block).self_type_last() else {
+                continue;
+            };
+            if !defined.contains(&self_type) {
                 continue;
             }
+            let type_snake = self_type.to_snake_case();
             let block_annotated = impl_block
                 .attrs
                 .iter()
@@ -56,6 +63,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::collect_declared;
+    use crate::common;
     use crate::Project;
 
     #[test]
@@ -115,5 +123,39 @@ mod tests {
         let declared = collect_declared(&project);
         let methods = &declared["temperature"].methods;
         assert!(methods.contains("from_celsius") && methods.contains("from_kelvin"));
+    }
+
+    #[test]
+    fn test_usage_collects_companion_delegate() {
+        let mut project = Project::default();
+        let file: syn::File = syn::parse_str(
+            "pub struct Host { count: u32 }\npub struct HostFrom { count: u32 }\n#[atomic_delegates]\nimpl HostFrom { pub fn go(&self) {} }",
+        )
+        .unwrap();
+        project
+            .parsed_files
+            .insert(PathBuf::from("terms/host.rs"), file);
+        let declared = collect_declared(&project);
+        assert!(declared
+            .get("host_from")
+            .is_some_and(|d| d.methods.contains("go")));
+        assert!(common::DeclaredType::root_index_content(&declared).contains("pub mod host_from;"));
+        assert!(declared["host_from"]
+            .index_content()
+            .contains("pub use go::go;"));
+    }
+
+    #[test]
+    fn test_usage_companion_ignores_impls_of_types_not_defined_in_file() {
+        let mut project = Project::default();
+        let file: syn::File = syn::parse_str(
+            "pub struct Host;\npub struct HostFrom;\n#[atomic_delegates]\nimpl Foreign { pub fn go(&self) {} }",
+        )
+        .unwrap();
+        project
+            .parsed_files
+            .insert(PathBuf::from("terms/host.rs"), file);
+        let declared = collect_declared(&project);
+        assert!(!declared.contains_key("foreign"));
     }
 }

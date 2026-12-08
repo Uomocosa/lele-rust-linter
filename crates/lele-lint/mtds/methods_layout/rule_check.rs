@@ -347,4 +347,50 @@ mod tests {
         assert!(type_index.contains("mod go;"));
         assert!(type_index.contains("pub use go::go;"));
     }
+
+    #[test]
+    fn test_usage_multi_root_companion_body_is_accepted() {
+        let dir = tempfile::tempdir().unwrap();
+        let methods_dir = dir.path().join("mtds");
+        std::fs::create_dir_all(&methods_dir).unwrap();
+        let host = "pub struct Host { count: u32 }\npub struct HostFrom { count: u32 }\n#[atomic_delegates]\nimpl HostFrom { pub fn go(&self) {} }\n";
+        let go = "pub fn go(host: &mut HostFrom) {\n    let n = host.count;\n    host.count = n + 1;\n}\n#[cfg(test)] mod tests { #[test] fn test_usage() {} }\n";
+        let glue = "#[path = \"src/mod.rs\"]\nmod src_root;\npub use src_root::*;\n#[path = \"ui/mod.rs\"]\nmod ui_root;\npub use ui_root::*;\n";
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            src_dir: dir.path().join("src"),
+            extra_src_dirs: vec![dir.path().join("ui")],
+            layout_roots: vec![PathBuf::from("src"), PathBuf::from("ui")],
+            methods_dir: Some(methods_dir.clone()),
+            ..Project::default()
+        };
+        project.parsed_files.insert(
+            PathBuf::from("terms/host.rs"),
+            syn::parse_str(host).unwrap(),
+        );
+        for (rel, content) in [
+            ("src/host_from/go.rs", go),
+            ("src/host_from/mod.rs", "mod go;\npub use go::go;\n"),
+            ("src/mod.rs", "pub mod host_from;\n"),
+            ("ui/mod.rs", ""),
+            ("mod.rs", glue),
+        ] {
+            let absolute_path = methods_dir.join(rel);
+            std::fs::create_dir_all(absolute_path.parent().unwrap()).unwrap();
+            std::fs::write(&absolute_path, content).unwrap();
+            project.methods_entries.push(crate::Entry {
+                relative_path: PathBuf::from(rel),
+                absolute_path,
+                kind: crate::EntryKind::File,
+            });
+            project
+                .methods_parsed_files
+                .insert(PathBuf::from(rel), syn::parse_str(content).unwrap());
+        }
+        let violations = rule_check(&MethodsLayout, &project);
+        assert!(
+            violations.is_empty(),
+            "companion body was reported: {violations:?}"
+        );
+    }
 }

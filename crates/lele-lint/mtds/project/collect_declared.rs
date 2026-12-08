@@ -1,6 +1,5 @@
 use lele_snake_case::traits::ToLeleSnakeCase;
 use std::collections::BTreeMap;
-use std::collections::BTreeSet;
 
 use crate::common;
 use crate::ImplBlock;
@@ -11,15 +10,7 @@ pub fn collect_declared(project: &Project) -> BTreeMap<String, common::DeclaredT
     let mut map: BTreeMap<String, common::DeclaredType> = BTreeMap::new();
     let cfg_map = Project::module_cfgs(&project.module_info);
     for (rel_path, file) in &project.parsed_files {
-        let defined: BTreeSet<String> = file
-            .items
-            .iter()
-            .filter_map(|item| match item {
-                syn::Item::Struct(item) => Some(item.ident.to_string()),
-                syn::Item::Enum(item) => Some(item.ident.to_string()),
-                _ => None,
-            })
-            .collect();
+        let defined = common::SourceFile(file).defined_type_names();
         for item in &file.items {
             let syn::Item::Impl(impl_block) = item else {
                 continue;

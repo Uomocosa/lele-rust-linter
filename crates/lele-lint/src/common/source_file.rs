@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
@@ -9,8 +11,15 @@ impl SourceFile<'_> {
     pub fn primary_type_name(self, file_stem: &str) -> Option<String> {}
 }
 
+#[atomic_delegates]
+impl SourceFile<'_> {
+    pub(crate) fn defined_type_names(self) -> BTreeSet<String> {}
+}
+
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::SourceFile;
 
     #[test]
@@ -21,5 +30,9 @@ mod tests {
             Some("AtomicFile".to_string())
         );
         assert_eq!(SourceFile(&file).primary_type_name("other"), None);
+        assert_eq!(
+            SourceFile(&file).defined_type_names(),
+            BTreeSet::from(["AtomicFile".to_string()])
+        );
     }
 }

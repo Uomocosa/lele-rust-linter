@@ -10,20 +10,18 @@ use crate::Project;
 pub fn collect_shell_roots(project: &Project) -> BTreeMap<(String, String), BTreeSet<String>> {
     let mut map: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
     for (rel_path, file) in &project.parsed_files {
-        let Some(stem) = rel_path.file_stem().and_then(|s| s.to_str()) else {
-            continue;
-        };
-        let Some(primary) = common::SourceFile(file).primary_type_name(stem) else {
-            continue;
-        };
-        let type_snake = primary.to_snake_case();
+        let defined = common::SourceFile(file).defined_type_names();
         for item in &file.items {
             let syn::Item::Impl(impl_block) = item else {
                 continue;
             };
-            if ImplBlock(impl_block).self_type_last().as_deref() != Some(primary.as_str()) {
+            let Some(self_type) = ImplBlock(impl_block).self_type_last() else {
+                continue;
+            };
+            if !defined.contains(&self_type) {
                 continue;
             }
+            let type_snake = self_type.to_snake_case();
             let block_annotated = impl_block
                 .attrs
                 .iter()
@@ -88,6 +86,30 @@ mod tests {
         assert_eq!(
             roots.get(&("gadget".to_string(), "fetch".to_string())),
             Some(&BTreeSet::from(["ui".to_string()]))
+        );
+    }
+
+    #[test]
+    fn test_usage_companion_roots() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            src_dir: dir.path().join("src"),
+            extra_src_dirs: vec![dir.path().join("ui")],
+            layout_roots: vec![PathBuf::from("src"), PathBuf::from("ui")],
+            ..Project::default()
+        };
+        project.parsed_files.insert(
+            PathBuf::from("terms/host.rs"),
+            syn::parse_str(
+                "pub struct Host { count: u32 }\npub struct HostFrom { count: u32 }\n#[atomic_delegates]\nimpl HostFrom { pub fn go(&self) {} }",
+            )
+            .unwrap(),
+        );
+        let roots = collect_shell_roots(&project);
+        assert_eq!(
+            roots.get(&("host_from".to_string(), "go".to_string())),
+            Some(&BTreeSet::from(["src".to_string()]))
         );
     }
 }

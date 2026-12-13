@@ -383,11 +383,11 @@ mod tests {
             &[
                 (
                     "terms/host.rs",
-                    "pub struct Host;\npub struct CostChange(pub u8);\npub struct OtherChange(pub u8);\nimpl Host { pub fn costs_more(&self) -> CostChange { CostChange(1) } pub fn costs_less(&self) -> OtherChange { OtherChange(2) } }",
+                    "pub struct Host;\npub struct CostChange(pub u8);\npub struct CostChanges(pub u8);\npub struct OtherChange(pub u8);\nimpl Host { pub fn costs_more(&self) -> CostChange { CostChange(1) } pub fn costs_less(&self) -> OtherChange { OtherChange(2) } }\nimpl CostChange { pub fn to(&self) -> CostChanges { CostChanges(3) } }",
                 ),
                 (
                     "terms/mod.rs",
-                    "pub mod host;\npub use host::{CostChange, OtherChange};",
+                    "pub mod host;\npub use host::{CostChange, CostChanges, OtherChange};",
                 ),
             ],
         );
@@ -405,11 +405,11 @@ mod tests {
             &[
                 (
                     "terms/host.rs",
-                    "pub struct Host;\npub struct OtherChange(pub u8);\npub struct CostChange(pub u8);\nimpl Host { pub fn costs_more(&self) -> CostChange { CostChange(1) } pub fn costs_less(&self) -> OtherChange { OtherChange(2) } }",
+                    "pub struct Host;\npub struct OtherChange(pub u8);\npub struct CostChanges(pub u8);\npub struct CostChange(pub u8);\nimpl Host { pub fn costs_more(&self) -> CostChange { CostChange(1) } pub fn costs_less(&self) -> OtherChange { OtherChange(2) } }\nimpl CostChange { pub fn to(&self) -> CostChanges { CostChanges(3) } }",
                 ),
                 (
                     "terms/mod.rs",
-                    "pub mod host;\npub use host::{CostChange, OtherChange};",
+                    "pub mod host;\npub use host::{CostChange, CostChanges, OtherChange};",
                 ),
             ],
         );
@@ -422,7 +422,7 @@ mod tests {
         assert!(
             violations[0]
                 .message
-                .contains("`CostChange`, `OtherChange`"),
+                .contains("`CostChange`, `CostChanges`, `OtherChange`"),
             "{violations:#?}"
         );
     }

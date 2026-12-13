@@ -7,6 +7,7 @@ use syn::visit::Visit;
 use crate::common;
 use crate::rules;
 use crate::CompanionGraph;
+use crate::ItemMarker;
 use crate::Origin;
 use crate::Project;
 use crate::TypeUseVisitor;
@@ -31,6 +32,24 @@ pub fn from_project(project: &Project) -> CompanionGraph {
         declared_visitor.visit_file(file);
         graph.defined.extend(declared);
     }
+    for name in &graph.defined {
+        snake_to_name.insert(name.to_snake_case(), name.clone());
+    }
+    let unwrapped_type_name = |mut ty: &syn::Type| loop {
+        match ty {
+            syn::Type::Reference(reference) => ty = &reference.elem,
+            syn::Type::Paren(parenthesized) => ty = &parenthesized.elem,
+            syn::Type::Group(group) => ty = &group.elem,
+            syn::Type::Path(typed) => {
+                break typed
+                    .path
+                    .segments
+                    .last()
+                    .map(|segment| segment.ident.to_string());
+            }
+            _ => break None,
+        }
+    };
     for source in project.content_sources() {
         let enclosing = match source.origin {
             Origin::Src => {
@@ -48,7 +67,47 @@ pub fn from_project(project: &Project) -> CompanionGraph {
                     .next()
                     .and_then(|component| component.as_os_str().to_str())
                     .map(str::to_owned);
-                snake.and_then(|snake| snake_to_name.get(&snake).cloned())
+                let folder_host = snake.and_then(|snake| snake_to_name.get(&snake).cloned());
+                let delegate_fn = source.file.items.iter().find_map(|item| match item {
+                    syn::Item::Fn(item_fn)
+                        if !item_fn.attrs.iter().any(|attr| {
+                            ItemMarker(attr).is_cfg_test() || ItemMarker(attr).is_test()
+                        }) =>
+                    {
+                        Some(item_fn)
+                    }
+                    _ => None,
+                });
+                match delegate_fn {
+                    None => folder_host,
+                    Some(delegate_fn) => {
+                        let return_type_name = match &delegate_fn.sig.output {
+                            syn::ReturnType::Type(_, output) => unwrapped_type_name(output),
+                            syn::ReturnType::Default => None,
+                        };
+                        if folder_host.is_some()
+                            && folder_host.as_deref() == return_type_name.as_deref()
+                        {
+                            folder_host
+                        } else {
+                            let first_param_name = match delegate_fn.sig.inputs.first() {
+                                Some(syn::FnArg::Typed(typed)) => unwrapped_type_name(&typed.ty),
+                                _ => None,
+                            };
+                            match first_param_name {
+                                Some(first_param_name)
+                                    if graph.defined.contains(&first_param_name)
+                                        && (folder_host.is_none()
+                                            || folder_host.as_deref()
+                                                == Some(first_param_name.as_str())) =>
+                                {
+                                    Some(first_param_name)
+                                }
+                                _ => None,
+                            }
+                        }
+                    }
+                }
             }
             Origin::Examples => None,
         };
@@ -110,5 +169,62 @@ mod tests {
         let graph = from_project(&project);
         assert!(graph.users_of.is_empty());
         assert!(graph.non_type_users_of["Companion"].contains("ghost/render.rs"));
+    }
+
+    #[test]
+    fn test_usage_methods_file_first_param_host_counts_without_primary_file() {
+        let mut project = testing::parsed_project(
+            Project::default(),
+            &[
+                ("builder.rs", "pub struct Builder;\npub struct Host;"),
+                ("companion.rs", "pub struct Companion(pub u8);"),
+            ],
+        );
+        project.methods_parsed_files.insert(
+            PathBuf::from("host/render.rs"),
+            syn::parse_str("pub fn render(host: &Host) -> Companion { Companion(1) }").unwrap(),
+        );
+        let graph = from_project(&project);
+        assert!(graph.users_of["Companion"].contains("Host"));
+        assert!(!graph.non_type_users_of.contains_key("Companion"));
+    }
+
+    #[test]
+    fn test_usage_methods_file_first_param_not_host_is_a_non_type_use() {
+        let mut project = testing::parsed_project(
+            Project::default(),
+            &[
+                ("host.rs", "pub struct Host;"),
+                ("companion.rs", "pub struct Companion(pub u8);"),
+            ],
+        );
+        project.methods_parsed_files.insert(
+            PathBuf::from("host/render.rs"),
+            syn::parse_str("pub fn render(level: u8) -> Companion { Companion(level) }").unwrap(),
+        );
+        let graph = from_project(&project);
+        assert!(!graph
+            .users_of
+            .get("Companion")
+            .is_some_and(|users| users.contains("Host")));
+        assert!(graph.non_type_users_of["Companion"].contains("host/render.rs"));
+    }
+
+    #[test]
+    fn test_usage_methods_file_first_param_other_type_is_a_non_type_use() {
+        let mut project = testing::parsed_project(
+            Project::default(),
+            &[
+                ("host.rs", "pub struct Host;"),
+                ("other.rs", "pub struct Other;"),
+                ("companion.rs", "pub struct Companion(pub u8);"),
+            ],
+        );
+        project.methods_parsed_files.insert(
+            PathBuf::from("host/render.rs"),
+            syn::parse_str("pub fn render(other: &Other) -> Companion { Companion(1) }").unwrap(),
+        );
+        let graph = from_project(&project);
+        assert!(graph.non_type_users_of["Companion"].contains("host/render.rs"));
     }
 }

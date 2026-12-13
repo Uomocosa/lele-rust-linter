@@ -45,6 +45,77 @@ pub fn expected_order(host_file: &syn::File, host: &str, present: &[String]) -> 
             _ => {}
         }
     }
+    for item in &host_file.items {
+        let syn::Item::Impl(impl_item) = item else {
+            continue;
+        };
+        if impl_item.trait_.is_some() {
+            continue;
+        }
+        let syn::Type::Path(self_type) = &*impl_item.self_ty else {
+            continue;
+        };
+        if self_type
+            .path
+            .segments
+            .last()
+            .is_none_or(|segment| segment.ident != host)
+        {
+            continue;
+        }
+        for impl_method in &impl_item.items {
+            let syn::ImplItem::Fn(method) = impl_method else {
+                continue;
+            };
+            for generic_param in &method.sig.generics.params {
+                match generic_param {
+                    syn::GenericParam::Type(type_param) => {
+                        for bound in &type_param.bounds {
+                            if let syn::TypeParamBound::Trait(trait_bound) = bound {
+                                let bound_type = syn::Type::Path(syn::TypePath {
+                                    qself: None,
+                                    path: trait_bound.path.clone(),
+                                });
+                                recursion(&bound_type, &mut mentioned);
+                            }
+                        }
+                        if let Some(default) = &type_param.default {
+                            recursion(default, &mut mentioned);
+                        }
+                    }
+                    syn::GenericParam::Const(const_param) => {
+                        recursion(&const_param.ty, &mut mentioned)
+                    }
+                    syn::GenericParam::Lifetime(_) => {}
+                }
+            }
+            for input in &method.sig.inputs {
+                match input {
+                    syn::FnArg::Typed(typed) => recursion(&typed.ty, &mut mentioned),
+                    syn::FnArg::Receiver(receiver) => recursion(&receiver.ty, &mut mentioned),
+                }
+            }
+            if let syn::ReturnType::Type(_, output) = &method.sig.output {
+                recursion(output, &mut mentioned);
+            }
+            if let Some(where_clause) = &method.sig.generics.where_clause {
+                for predicate in &where_clause.predicates {
+                    if let syn::WherePredicate::Type(predicate_type) = predicate {
+                        recursion(&predicate_type.bounded_ty, &mut mentioned);
+                        for bound in &predicate_type.bounds {
+                            if let syn::TypeParamBound::Trait(trait_bound) = bound {
+                                let bound_type = syn::Type::Path(syn::TypePath {
+                                    qself: None,
+                                    path: trait_bound.path.clone(),
+                                });
+                                recursion(&bound_type, &mut mentioned);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     let present_set: BTreeSet<&String> = present.iter().collect();
     let mut seen: BTreeSet<String> = BTreeSet::new();
     mentioned
@@ -107,6 +178,45 @@ mod tests {
         assert_eq!(
             expected_order(&file, "Host", &present),
             Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn test_usage_signature_only_companions_follow_first_appearance() {
+        let file: syn::File = syn::parse_str(
+            "pub struct Host;\nimpl Host { pub fn make(&self) -> Beta { todo!() } pub fn other(&self, alpha: Alpha) -> Alpha { todo!() } }",
+        )
+        .unwrap();
+        let present = [String::from("Alpha"), String::from("Beta")];
+        assert_eq!(
+            expected_order(&file, "Host", &present),
+            vec![String::from("Beta"), String::from("Alpha")]
+        );
+    }
+
+    #[test]
+    fn test_usage_field_mentions_come_before_signature_mentions() {
+        let file: syn::File = syn::parse_str(
+            "impl Host { pub fn make(&self) -> Beta { todo!() } }\npub struct Host { alpha: Alpha }",
+        )
+        .unwrap();
+        let present = [String::from("Beta"), String::from("Alpha")];
+        assert_eq!(
+            expected_order(&file, "Host", &present),
+            vec![String::from("Alpha"), String::from("Beta")]
+        );
+    }
+
+    #[test]
+    fn test_usage_trait_impl_signatures_do_not_set_the_order() {
+        let file: syn::File = syn::parse_str(
+            "pub struct Host;\npub trait Tr { fn make(&self) -> Beta; }\nimpl Tr for Host { fn make(&self) -> Beta { todo!() } }\nimpl Host { pub fn other(&self) -> Alpha { todo!() } }",
+        )
+        .unwrap();
+        let present = [String::from("Beta"), String::from("Alpha")];
+        assert_eq!(
+            expected_order(&file, "Host", &present),
+            vec![String::from("Alpha")]
         );
     }
 }

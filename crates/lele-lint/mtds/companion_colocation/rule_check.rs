@@ -121,7 +121,7 @@ pub fn rule_check(
                 project.absolute_src_path(rel_path),
                 rules::companion_colocation::CompanionColocation::CODE,
                 format!(
-                    "companions in `{host_file_name}` are out of order — list companions of `{host}` in field-mention order: {order}"
+                    "companions in `{host_file_name}` are out of order — list companions of `{host}` in field-mention order, then method-signature order: {order}"
                 ),
             ));
         }
@@ -324,5 +324,154 @@ mod tests {
                 .any(|message| message.contains("re-export public companion `Beta`")),
             "{messages:#?}"
         );
+    }
+
+    #[test]
+    fn test_usage_signature_only_companion_moves_into_host_file() {
+        let project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[
+                (
+                    "terms/host.rs",
+                    "pub struct Host;\nimpl Host { pub fn costs_more(&self) -> CostChange { todo!() } }",
+                ),
+                ("terms/cost_change.rs", "pub struct CostChange(pub u8);"),
+                ("terms/mod.rs", "pub mod host;\npub mod cost_change;"),
+            ],
+        );
+        let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
+        assert_eq!(violations.len(), 1, "{violations:#?}");
+        assert!(violations[0]
+            .message
+            .contains("move `CostChange` into `host.rs`"));
+    }
+
+    #[test]
+    fn test_usage_delegate_body_companion_in_host_file_is_clean() {
+        let mut project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[
+                (
+                    "terms/host.rs",
+                    "pub struct Host;\npub struct CostChange(pub u8);\nimpl Host { pub fn costs_more(&self) -> CostChange {} }",
+                ),
+                ("terms/mod.rs", "pub mod host;\npub use host::CostChange;"),
+            ],
+        );
+        project.methods_parsed_files.insert(
+            std::path::PathBuf::from("host/costs_more.rs"),
+            syn::parse_str("pub fn costs_more(host: &Host) -> CostChange { CostChange(1) }")
+                .unwrap(),
+        );
+        let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
+        assert!(violations.is_empty(), "{violations:#?}");
+    }
+
+    #[test]
+    fn test_usage_inline_signature_companions_in_signature_order_are_clean() {
+        let project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[
+                (
+                    "terms/host.rs",
+                    "pub struct Host;\npub struct CostChange(pub u8);\npub struct OtherChange(pub u8);\nimpl Host { pub fn costs_more(&self) -> CostChange { CostChange(1) } pub fn costs_less(&self) -> OtherChange { OtherChange(2) } }",
+                ),
+                (
+                    "terms/mod.rs",
+                    "pub mod host;\npub use host::{CostChange, OtherChange};",
+                ),
+            ],
+        );
+        let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
+        assert!(violations.is_empty(), "{violations:#?}");
+    }
+
+    #[test]
+    fn test_usage_inline_signature_companions_out_of_order_name_signature_order() {
+        let project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[
+                (
+                    "terms/host.rs",
+                    "pub struct Host;\npub struct OtherChange(pub u8);\npub struct CostChange(pub u8);\nimpl Host { pub fn costs_more(&self) -> CostChange { CostChange(1) } pub fn costs_less(&self) -> OtherChange { OtherChange(2) } }",
+                ),
+                (
+                    "terms/mod.rs",
+                    "pub mod host;\npub use host::{CostChange, OtherChange};",
+                ),
+            ],
+        );
+        let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
+        assert_eq!(violations.len(), 1, "{violations:#?}");
+        assert!(
+            violations[0].message.contains("out of order"),
+            "{violations:#?}"
+        );
+        assert!(
+            violations[0]
+                .message
+                .contains("`CostChange`, `OtherChange`"),
+            "{violations:#?}"
+        );
+    }
+
+    #[test]
+    fn test_usage_free_fn_outside_methods_folder_disqualifies_move() {
+        let project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[
+                ("terms/host.rs", "pub struct Host { shared: Shared }"),
+                ("terms/shared.rs", "pub struct Shared(pub u8);"),
+                ("terms/helper.rs", "pub fn helper() -> Shared { todo!() }"),
+                (
+                    "terms/mod.rs",
+                    "pub mod host;\npub mod shared;\npub mod helper;",
+                ),
+            ],
+        );
+        let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
+        assert!(violations.is_empty(), "{violations:#?}");
+    }
+
+    #[test]
+    fn test_usage_delegate_body_whose_first_param_is_not_the_host_is_split() {
+        let mut project = testing::parsed_project(
+            Project {
+                companion_colocation_folders: vec![std::path::PathBuf::from("src/terms")],
+                ..Project::default()
+            },
+            &[
+                (
+                    "terms/host.rs",
+                    "pub struct Host;\npub struct CostChange(pub u8);\nimpl Host { pub fn costs_more(&self) -> CostChange {} }",
+                ),
+                ("terms/mod.rs", "pub mod host;\npub use host::CostChange;"),
+            ],
+        );
+        project.methods_parsed_files.insert(
+            std::path::PathBuf::from("host/costs_more.rs"),
+            syn::parse_str("pub fn costs_more(level: u8) -> CostChange { CostChange(level) }")
+                .unwrap(),
+        );
+        let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
+        assert_eq!(violations.len(), 1, "{violations:#?}");
+        assert!(violations[0]
+            .message
+            .contains("split `CostChange` out of `host.rs`"));
     }
 }

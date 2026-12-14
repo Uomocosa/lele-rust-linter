@@ -4,6 +4,9 @@ use crate::fn_body::branch_finder::BranchFinder;
 use crate::rules;
 
 pub fn is_plain_data(file: &syn::File) -> bool {
+    if rules::test_usage::TestUsage::is_alias_only(file) {
+        return true;
+    }
     let has_struct_or_enum = file
         .items
         .iter()
@@ -58,6 +61,21 @@ mod tests {
             impl Settings { pub fn new(port: u16) -> Self { Self { port } } }
         };
         assert!(is_plain_data(&plain));
+        let alias_only: syn::File = syn::parse_quote! {
+            use crate::p2p;
+            pub type HeldTopics = p2p::Holds<u8>;
+        };
+        assert!(is_plain_data(&alias_only));
+        let alias_with_fn: syn::File = syn::parse_quote! {
+            type Row<'w> = Query<'w, 'w, &'static Card>;
+            pub fn r601_2h_pay(rows: Row) {}
+        };
+        assert!(!is_plain_data(&alias_with_fn));
+        let alias_with_impl: syn::File = syn::parse_quote! {
+            type X = u8;
+            impl Foo {}
+        };
+        assert!(!is_plain_data(&alias_with_impl));
         let behaviour: syn::File = syn::parse_quote! {
             pub struct Guest(pub String);
             impl Guest { pub fn greet(&self) -> String { format!("hi") } }

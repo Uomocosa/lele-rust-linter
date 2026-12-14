@@ -1,6 +1,7 @@
 mod block_has_branching;
 mod file_has_branching;
 mod in_test_usage_folders;
+mod is_alias_only;
 mod is_atomic_delegate_only;
 mod is_default_only_impl;
 mod is_exempt;
@@ -16,6 +17,7 @@ mod rule_check;
 pub use block_has_branching::block_has_branching;
 pub use file_has_branching::file_has_branching;
 pub use in_test_usage_folders::in_test_usage_folders;
+pub use is_alias_only::is_alias_only;
 pub use is_atomic_delegate_only::is_atomic_delegate_only;
 pub use is_default_only_impl::is_default_only_impl;
 pub use is_exempt::is_exempt;

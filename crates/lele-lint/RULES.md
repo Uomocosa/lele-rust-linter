@@ -5036,7 +5036,7 @@ pub use config_text::ConfigText;
 
 - [LELE045 `no_tests`](#lele045-no_tests): Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
 - [LELECORE004 `test_inline`](#lelecore004-test_inline): Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs` files, no unlisted crate-level `tests/` dirs).
-- [LELECORE006 `test_usage`](#lelecore006-test_usage): Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need neither a test nor the opt-out.
+- [LELECORE006 `test_usage`](#lelecore006-test_usage): Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files (including alias-only files) and `__bevy_systems__/` system files need neither a test nor the opt-out.
 - [LELECORE007 `test_usage_shape`](#lelecore007-test_usage_shape): A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that call produced.
 - [LELETEST001 `no_dunder_tests`](#leletest001-no_dunder_tests): No `#[cfg(test)]` inside `__basic__/` containers.
 - [LELETEST004 `no_tests_in_plain_data`](#leletest004-no_tests_in_plain_data): No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
@@ -5241,7 +5241,7 @@ pub use guest::Guest;
 
 ### LELECORE006 `test_usage`
 
-Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need neither a test nor the opt-out.
+Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files (including alias-only files) and `__bevy_systems__/` system files need neither a test nor the opt-out.
 
 **Why:** The usage test is the function's documentation: it shows how to call it and proves it works.
 

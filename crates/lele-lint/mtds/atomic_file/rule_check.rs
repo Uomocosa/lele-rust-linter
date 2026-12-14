@@ -272,6 +272,21 @@ mod tests {
                 .any(|d| d.message.contains("looks like a method file")),
             "unexpected method-file diagnostic, got {violations:?}"
         );
+
+        let alias_project = testing::parsed_project(
+            testing::relative_project(),
+            &[
+                ("held.rs", "pub enum Held { A }\n"),
+                ("held_topics.rs", "pub type HeldTopics = Vec<u8>;\n"),
+            ],
+        );
+        let alias_violations = rule_check(&AtomicFile, &alias_project);
+        assert!(
+            !alias_violations.iter().any(|d| {
+                d.message.contains("looks like a method file") && d.message.contains("held_topics")
+            }),
+            "alias file flagged as method file, got {alias_violations:?}"
+        );
     }
 
     #[test]

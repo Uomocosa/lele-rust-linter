@@ -449,7 +449,7 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_delegate_body_whose_first_param_is_not_the_host_is_split() {
+    fn test_usage_delegate_body_in_host_methods_folder_stays_a_companion() {
         let mut project = testing::parsed_project(
             Project {
                 companion_colocation_folders: vec![std::path::PathBuf::from("src/terms")],
@@ -469,9 +469,6 @@ mod tests {
                 .unwrap(),
         );
         let violations = rule_check(&rules::companion_colocation::CompanionColocation, &project);
-        assert_eq!(violations.len(), 1, "{violations:#?}");
-        assert!(violations[0]
-            .message
-            .contains("split `CostChange` out of `host.rs`"));
+        assert!(violations.is_empty(), "{violations:#?}");
     }
 }

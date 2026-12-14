@@ -3,6 +3,7 @@ use crate::rules;
 use crate::Identifier;
 use crate::Project;
 use crate::RuleViolation;
+use lele_snake_case::traits::ToLeleSnakeCase;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 use std::path::Path;
@@ -24,6 +25,13 @@ pub fn check_delegate_shape(
         .primary_type_name(file_stem)
         .is_some()
     {
+        return Vec::new();
+    }
+    let has_alias_named_after_stem = file.items.iter().any(|item| match item {
+        syn::Item::Type(item_type) => item_type.ident.to_string().to_snake_case() == file_stem,
+        _ => false,
+    });
+    if has_alias_named_after_stem {
         return Vec::new();
     }
     let Some(type_snake) = Identifier(file_stem).longest_type_prefix(known_stems) else {

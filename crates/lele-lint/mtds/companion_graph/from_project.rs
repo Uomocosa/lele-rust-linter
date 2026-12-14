@@ -78,34 +78,19 @@ pub fn from_project(project: &Project) -> CompanionGraph {
                     }
                     _ => None,
                 });
-                match delegate_fn {
-                    None => folder_host,
-                    Some(delegate_fn) => {
-                        let return_type_name = match &delegate_fn.sig.output {
-                            syn::ReturnType::Type(_, output) => unwrapped_type_name(output),
-                            syn::ReturnType::Default => None,
-                        };
-                        if folder_host.is_some()
-                            && folder_host.as_deref() == return_type_name.as_deref()
-                        {
-                            folder_host
-                        } else {
-                            let first_param_name = match delegate_fn.sig.inputs.first() {
-                                Some(syn::FnArg::Typed(typed)) => unwrapped_type_name(&typed.ty),
-                                _ => None,
-                            };
-                            match first_param_name {
-                                Some(first_param_name)
-                                    if graph.defined.contains(&first_param_name)
-                                        && (folder_host.is_none()
-                                            || folder_host.as_deref()
-                                                == Some(first_param_name.as_str())) =>
-                                {
-                                    Some(first_param_name)
-                                }
-                                _ => None,
-                            }
+                if let Some(host) = folder_host {
+                    Some(host)
+                } else {
+                    let first_param_name =
+                        delegate_fn.and_then(|delegate_fn| match delegate_fn.sig.inputs.first() {
+                            Some(syn::FnArg::Typed(typed)) => unwrapped_type_name(&typed.ty),
+                            _ => None,
+                        });
+                    match first_param_name {
+                        Some(first_param_name) if graph.defined.contains(&first_param_name) => {
+                            Some(first_param_name)
                         }
+                        _ => None,
                     }
                 }
             }
@@ -190,7 +175,7 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_methods_file_first_param_not_host_is_a_non_type_use() {
+    fn test_usage_methods_file_returning_companion_without_host_param_counts_as_host() {
         let mut project = testing::parsed_project(
             Project::default(),
             &[
@@ -203,15 +188,12 @@ mod tests {
             syn::parse_str("pub fn render(level: u8) -> Companion { Companion(level) }").unwrap(),
         );
         let graph = from_project(&project);
-        assert!(!graph
-            .users_of
-            .get("Companion")
-            .is_some_and(|users| users.contains("Host")));
-        assert!(graph.non_type_users_of["Companion"].contains("host/render.rs"));
+        assert!(graph.users_of["Companion"].contains("Host"));
+        assert!(!graph.non_type_users_of.contains_key("Companion"));
     }
 
     #[test]
-    fn test_usage_methods_file_first_param_other_type_is_a_non_type_use() {
+    fn test_usage_methods_file_first_param_other_type_counts_as_host() {
         let mut project = testing::parsed_project(
             Project::default(),
             &[
@@ -225,6 +207,7 @@ mod tests {
             syn::parse_str("pub fn render(other: &Other) -> Companion { Companion(1) }").unwrap(),
         );
         let graph = from_project(&project);
-        assert!(graph.non_type_users_of["Companion"].contains("host/render.rs"));
+        assert!(graph.users_of["Companion"].contains("Host"));
+        assert!(!graph.non_type_users_of.contains_key("Companion"));
     }
 }

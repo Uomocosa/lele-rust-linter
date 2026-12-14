@@ -4,13 +4,11 @@ use crate::fn_body::branch_finder::BranchFinder;
 use crate::rules;
 
 pub fn is_plain_data(file: &syn::File) -> bool {
-    let has_struct_enum_or_type_alias = file.items.iter().any(|item| {
-        matches!(
-            item,
-            syn::Item::Struct(_) | syn::Item::Enum(_) | syn::Item::Type(_)
-        )
-    });
-    if !has_struct_enum_or_type_alias {
+    let has_struct_or_enum = file
+        .items
+        .iter()
+        .any(|item| matches!(item, syn::Item::Struct(_) | syn::Item::Enum(_)));
+    if !has_struct_or_enum {
         return false;
     }
     if rules::test_usage::TestUsage::is_atomic_delegate_only(file) {
@@ -60,10 +58,6 @@ mod tests {
             impl Settings { pub fn new(port: u16) -> Self { Self { port } } }
         };
         assert!(is_plain_data(&plain));
-        let alias_only: syn::File = syn::parse_quote! {
-            pub type HeldTopics = Vec<u8>;
-        };
-        assert!(is_plain_data(&alias_only));
         let behaviour: syn::File = syn::parse_quote! {
             pub struct Guest(pub String);
             impl Guest { pub fn greet(&self) -> String { format!("hi") } }

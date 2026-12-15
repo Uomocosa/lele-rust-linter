@@ -7,7 +7,6 @@ pub fn default() -> Linter {
     let mut rules: Vec<Box<dyn Rule>> = Vec::new();
     rules::atomic_file::AtomicFile::register(&mut rules);
     rules::snake_case_files::SnakeCaseFiles::register(&mut rules);
-    rules::method_visibility::MethodVisibility::register(&mut rules);
     rules::no_cross_domain_reexport::NoCrossDomainReexport::register(&mut rules);
     rules::no_dunder_tests::NoDunderTests::register(&mut rules);
     rules::test_inline::TestInline::register(&mut rules);
@@ -24,7 +23,7 @@ pub fn default() -> Linter {
     rules::no_trivial_accessors::NoTrivialAccessors::register(&mut rules);
     rules::root_reexport::RootReexport::register(&mut rules);
     rules::domain_import::DomainImport::register(&mut rules);
-    rules::atomic_delegates::AtomicDelegates::register(&mut rules);
+    rules::mtds::Mtds::register(&mut rules);
     rules::constructor_no_skip::ConstructorNoSkip::register(&mut rules);
     rules::constants_placement::ConstantsPlacement::register(&mut rules);
     rules::container_placement::ContainerPlacement::register(&mut rules);
@@ -37,12 +36,10 @@ pub fn default() -> Linter {
     rules::impl_item_order::ImplItemOrder::register(&mut rules);
     rules::clippy_config_cargo::ClippyConfigCargo::register(&mut rules);
     rules::clippy_config_clippy::ClippyConfigClippy::register(&mut rules);
-    rules::methods_layout::MethodsLayout::register(&mut rules);
     rules::no_comments::NoComments::register(&mut rules);
     rules::delegate_macro::DelegateMacro::register(&mut rules);
     rules::boundary_imports::BoundaryImports::register(&mut rules);
     rules::no_free_functions::NoFreeFunctions::register(&mut rules);
-    rules::methods_are_delegates::MethodsAreDelegates::register(&mut rules);
     rules::conversion_is_from::ConversionIsFrom::register(&mut rules);
     rules::constructor_naming::ConstructorNaming::register(&mut rules);
     rules::dunder_module_name::DunderModuleName::register(&mut rules);

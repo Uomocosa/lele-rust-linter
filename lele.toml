@@ -37,7 +37,7 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 [workspace.rules.lint.no_positional]
 
 # LELECORE009 · Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in…
-[workspace.rules.lint.atomic_delegates]
+[workspace.rules.lint.mtds]
 
 # LELECORE010 · A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
 [workspace.rules.lint.single_field_newtype]
@@ -51,26 +51,17 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 # LELECORE013 · `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and…
 [workspace.rules.lint.clippy_config_clippy]
 
-# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>`…
-[workspace.rules.lint.methods_layout]
-
 # LELECORE015 · No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs`…
 [workspace.rules.lint.no_comments]
 
 # LELECORE016 · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first…
 [workspace.rules.lint.no_free_functions]
 
-# LELECORE017 · A `mtds/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
-[workspace.rules.lint.methods_are_delegates]
-
 # LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
 [workspace.rules.lint.dunder_module_name]
 
 # LELECORE019 · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a…
 [workspace.rules.lint.no_stringified_errors]
-
-# LELE004 · A method file is a private module: declared with `mod`, never `pub mod` or `pub use`.
-[workspace.rules.lint.method_visibility]
 
 # LELE005 · A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.
 [workspace.rules.lint.no_cross_domain_reexport]

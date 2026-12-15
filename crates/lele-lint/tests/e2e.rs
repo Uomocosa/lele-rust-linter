@@ -375,12 +375,12 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     {
         return Err(format!("expected no LELE033 inside ui/user.rs, got {violations:#?}").into());
     }
-    if !has("ui/gadget/fetch.rs", "LELECORE014", "mtds/src/gadget/") {
-        return Err(format!("expected LELECORE014 naming `mtds/src/gadget/` for the misplaced methods file, got {violations:#?}").into());
+    if !has("ui/gadget/fetch.rs", "LELECORE009", "mtds/src/gadget/") {
+        return Err(format!("expected LELECORE009 naming `mtds/src/gadget/` for the misplaced methods file, got {violations:#?}").into());
     }
-    if !has("ui/widget.rs", "LELECORE014", "more than one source root") {
+    if !has("ui/widget.rs", "LELECORE009", "more than one source root") {
         return Err(format!(
-            "expected LELECORE014 for duplicate `Widget` across roots, got {violations:#?}"
+            "expected LELECORE009 for duplicate `Widget` across roots, got {violations:#?}"
         )
         .into());
     }

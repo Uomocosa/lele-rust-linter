@@ -53,7 +53,7 @@ pub fn rule_check(
             continue;
         }
         if matches!(source.origin, Origin::Methods)
-            && rules::methods_layout::MethodsLayout::is_index_file(source.relative_path)
+            && rules::mtds::Mtds::is_index_file(source.relative_path)
         {
             continue;
         }

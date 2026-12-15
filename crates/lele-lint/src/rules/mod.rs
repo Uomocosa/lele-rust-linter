@@ -1,4 +1,3 @@
-pub(crate) mod atomic_delegates;
 pub(crate) mod atomic_file;
 pub(crate) mod boundary_imports;
 pub(crate) mod clippy_config_cargo;
@@ -19,10 +18,8 @@ pub(crate) mod flat_dir;
 pub(crate) mod helpers_are_methods;
 pub(crate) mod impl_item_order;
 pub(crate) mod inline_trait_methods;
-pub(crate) mod method_visibility;
-pub(crate) mod methods_are_delegates;
-pub(crate) mod methods_layout;
 pub(crate) mod mod_rs_purity;
+pub(crate) mod mtds;
 pub(crate) mod no_allow_attributes;
 pub(crate) mod no_collection_newtype;
 pub(crate) mod no_comments;

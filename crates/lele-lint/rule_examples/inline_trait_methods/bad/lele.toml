@@ -7,7 +7,7 @@ trait = "bevy::app::Plugin"
 methods = ["build"]
 reason = "the framework reads build in the impl"
 
-[rules.lint.atomic_delegates]
+[rules.lint.mtds]
 level = "deny"
 
 [rules.lint.inline_trait_methods]

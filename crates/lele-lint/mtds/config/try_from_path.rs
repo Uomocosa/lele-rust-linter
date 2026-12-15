@@ -67,7 +67,7 @@ mod tests {
              file = \"src/cards/deck.rs\"\n\
              reason = \"at most 52 cards\"\n\
              \n\
-             [[rules.lint.atomic_delegates.exempt]]\n\
+             [[rules.lint.mtds.exempt]]\n\
              crate = \"crates/lele-snake-case\"\n\
              reason = \"cannot depend on the macros\"\n",
         )
@@ -90,8 +90,8 @@ mod tests {
         let delegates = section
             .rules
             .get("lint")
-            .and_then(|namespace| namespace.get("atomic_delegates"))
-            .expect("atomic_delegates table");
+            .and_then(|namespace| namespace.get("mtds"))
+            .expect("mtds table");
         assert_eq!(delegates.exempt.len(), 1);
         let mut project = Project {
             root: dir.path().to_path_buf(),
@@ -102,6 +102,34 @@ mod tests {
         project.apply_layout(&config).unwrap();
         assert_eq!(project.clippy_allow_whitelist.len(), 1);
         assert_eq!(project.collection_wrappers.len(), 1);
+        assert_eq!(project.no_delegates.len(), 1);
+    }
+
+    #[test]
+    fn old_atomic_delegates_exempt_name_still_populates_no_delegates() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[[rules.lint.atomic_delegates.exempt]]\n\
+             crate = \"crates/lele-snake-case\"\n\
+             reason = \"cannot depend on the macros\"\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(dir.path().join("src")).unwrap();
+        let config = Config::try_from(dir.path().join("lele.toml").as_path()).unwrap();
+        let section = config.as_ref().unwrap();
+        let delegates = section
+            .rules
+            .get("lint")
+            .and_then(|namespace| namespace.get("mtds"))
+            .expect("mtds table via the atomic_delegates alias");
+        assert_eq!(delegates.exempt.len(), 1);
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            src_dir: dir.path().join("src"),
+            ..Project::default()
+        };
+        project.apply_layout(&config).unwrap();
         assert_eq!(project.no_delegates.len(), 1);
     }
 

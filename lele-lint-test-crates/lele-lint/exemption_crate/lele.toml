@@ -23,7 +23,7 @@ level = "deny"
 [rules.lint.no_positional]
 level = "deny"
 
-[rules.lint.atomic_delegates]
+[rules.lint.mtds]
 level = "deny"
 
 [rules.lint.single_field_newtype]
@@ -38,22 +38,13 @@ level = "deny"
 [rules.lint.clippy_config_clippy]
 level = "deny"
 
-[rules.lint.methods_layout]
-level = "deny"
-
 [rules.lint.no_free_functions]
-level = "deny"
-
-[rules.lint.methods_are_delegates]
 level = "deny"
 
 [rules.lint.dunder_module_name]
 level = "deny"
 
 [rules.lint.no_stringified_errors]
-level = "deny"
-
-[rules.lint.method_visibility]
 level = "deny"
 
 [rules.lint.no_cross_domain_reexport]

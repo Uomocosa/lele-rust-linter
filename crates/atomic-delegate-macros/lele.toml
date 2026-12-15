@@ -45,7 +45,7 @@ workspace = true
 workspace = true
 
 # LELECORE009 · Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in…
-[rules.lint.atomic_delegates]
+[rules.lint.mtds]
 workspace = true
 
 # LELECORE010 · A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
@@ -64,10 +64,6 @@ workspace = true
 [rules.lint.clippy_config_clippy]
 workspace = true
 
-# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>`…
-[rules.lint.methods_layout]
-workspace = true
-
 # LELECORE015 · No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs`…
 [rules.lint.no_comments]
 workspace = true
@@ -76,20 +72,12 @@ workspace = true
 [rules.lint.no_free_functions]
 workspace = true
 
-# LELECORE017 · A `mtds/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
-[rules.lint.methods_are_delegates]
-workspace = true
-
 # LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
 [rules.lint.dunder_module_name]
 workspace = true
 
 # LELECORE019 · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a…
 [rules.lint.no_stringified_errors]
-workspace = true
-
-# LELE004 · A method file is a private module: declared with `mod`, never `pub mod` or `pub use`.
-[rules.lint.method_visibility]
 workspace = true
 
 # LELE005 · A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.

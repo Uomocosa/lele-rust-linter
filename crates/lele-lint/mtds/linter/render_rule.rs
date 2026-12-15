@@ -64,7 +64,7 @@ mod tests {
             .find(|rule| rule.code() == "LELE032")
             .unwrap();
         let text = render_rule(&linter, delegate.as_ref());
-        assert!(text.contains("**Requires:** LELECORE009 (atomic_delegates)"));
+        assert!(text.contains("**Requires:** LELECORE009 (mtds)"));
         let text = render_rule(&linter, linter.rules[0].as_ref());
         assert!(!text.contains("**Requires:**"));
     }

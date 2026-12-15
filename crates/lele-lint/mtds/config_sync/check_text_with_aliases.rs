@@ -194,8 +194,7 @@ mod tests {
         let linter = Linter::default();
         let mut text = String::from(config_format::HEADER);
         for name in [
-            "atomic_delegates",
-            "methods_layout",
+            "mtds",
             "delegate_macro",
             "inline_trait_methods",
             "domain_import",
@@ -320,11 +319,10 @@ mod tests {
     fn unlisted_requirement_is_reported_with_its_fix() {
         let linter = Linter::default();
         let delegate = rule_named(&linter, "delegate_macro");
-        let atomic = rule_named(&linter, "atomic_delegates");
+        let atomic = rule_named(&linter, "mtds");
         let delegate_comment = ConfigSync::rule_comment(delegate);
         let atomic_comment = ConfigSync::rule_comment(atomic);
-        let fix =
-            "add a table for LELECORE009 (atomic_delegates), required by LELE032 (delegate_macro)";
+        let fix = "add a table for LELECORE009 (mtds), required by LELE032 (delegate_macro)";
         let without = format!(
             "{header}{delegate_comment}\n[rules.lint.delegate_macro]\nlevel = \"deny\"\n",
             header = config_format::HEADER
@@ -335,7 +333,7 @@ mod tests {
                 .any(|problem| problem.contains(fix))
         );
         let with = format!(
-            "{header}{atomic_comment}\n[rules.lint.atomic_delegates]\nlevel = \"deny\"\n\
+            "{header}{atomic_comment}\n[rules.lint.mtds]\nlevel = \"deny\"\n\
              {delegate_comment}\n[rules.lint.delegate_macro]\nlevel = \"deny\"\n",
             header = config_format::HEADER
         );

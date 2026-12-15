@@ -7,4 +7,4 @@ situation, and the crate lints clean only because the first rule defers to the s
 - `no_free_functions__bevy_folder`: `no_free_functions` defers to `bevy_folder`; `spin` is a free function by design.
 - `constants_placement__flat_dir`: `constants_placement` defers to `flat_dir`; `lele.toml` declares the flat dir (clean), `lele.without.toml` drops it (`LELE019` fires).
 - `constants_placement__testing_layout`: `constants_placement` defers to `testing_layout`; `testing/__fixtures__/sample.rs` uses the const without forcing a lift.
-- `atomic_delegates__inline_trait_methods`: `atomic_delegates` defers to `inline_trait_methods`; `lele.toml` lists `Greet::greet` (clean), `lele.without.toml` drops it (`LELECORE009` fires).
+- `mtds__inline_trait_methods`: `mtds` defers to `inline_trait_methods`; `lele.toml` lists `Greet::greet` (clean), `lele.without.toml` drops it (`LELECORE009` fires).

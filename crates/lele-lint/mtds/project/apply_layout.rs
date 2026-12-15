@@ -59,13 +59,13 @@ pub fn apply_layout(project: &mut Project, config: &Config) -> Result<(), Error>
         if let Some(rule) = section
             .rules
             .get("lint")
-            .and_then(|namespace| namespace.get("atomic_delegates"))
+            .and_then(|namespace| namespace.get("mtds"))
         {
             for exempt in &rule.exempt {
                 let entry = toml::Value::Table(exempt.clone())
                     .try_into()
                     .map_err(|source| Error::BadRuleExempt {
-                        rule: "lint.atomic_delegates".to_string(),
+                        rule: "lint.mtds".to_string(),
                         source,
                     })?;
                 project.no_delegates.push(entry);

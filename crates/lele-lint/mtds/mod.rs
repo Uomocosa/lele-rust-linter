@@ -1,5 +1,4 @@
 pub mod allow_finder;
-pub mod atomic_delegates;
 pub mod atomic_file;
 pub mod boundary_imports;
 pub mod caught_error_scan;
@@ -41,11 +40,9 @@ pub mod item_marker;
 pub mod lint_session;
 pub mod linter;
 pub mod member_use_cache;
-pub mod method_visibility;
-pub mod methods_are_delegates;
-pub mod methods_layout;
 pub mod mod_rs_purity;
 pub mod module_info;
+pub mod mtds;
 pub mod no_allow_attributes;
 pub mod no_collection_newtype;
 pub mod no_comments;

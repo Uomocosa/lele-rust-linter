@@ -112,12 +112,12 @@ pub fn apply_rule_settings(
                 }
                 continue;
             }
-            if name == "atomic_delegates" {
+            if name == "mtds" {
                 for exempt in &table.exempt {
                     let entry: NoDelegatesEntry = toml::Value::Table(exempt.clone())
                         .try_into()
                         .map_err(|source| Error::BadRuleExempt {
-                            rule: "lint.atomic_delegates".to_string(),
+                            rule: "lint.mtds".to_string(),
                             source,
                         })?;
                     relaxed.push(RelaxedRule::Exempt {

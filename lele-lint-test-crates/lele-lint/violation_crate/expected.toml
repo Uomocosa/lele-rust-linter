@@ -1,6 +1,6 @@
 [[violations]]
 file = "src/bad_method_vis/mod.rs"
-code = "LELE004"
+code = "LELECORE009"
 
 [[violations]]
 file = "Cargo.toml"

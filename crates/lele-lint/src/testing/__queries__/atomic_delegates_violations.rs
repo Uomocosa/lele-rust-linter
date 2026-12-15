@@ -17,7 +17,7 @@ pub(crate) fn atomic_delegates_violations(src: &str) -> Vec<RuleViolation> {
         .parsed_files
         .insert(PathBuf::from("foo.rs"), syn::parse_str(src).unwrap());
     project.fill_rustfmt_answers().unwrap();
-    mtds::atomic_delegates::rule_check(&rules::atomic_delegates::AtomicDelegates, &project)
+    mtds::mtds::atomic_delegates_rule_check(&rules::mtds::Mtds, &project)
 }
 
 #[cfg(test)]

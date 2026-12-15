@@ -1,19 +1,19 @@
 [[violations]]
 file = "methods"
-code = "LELECORE014"
+code = "LELECORE009"
 
 [[violations]]
 file = "click_counter/increment.rs"
-code = "LELECORE014"
+code = "LELECORE009"
 
 [[violations]]
 file = "click_counter/add.rs"
-code = "LELECORE014"
+code = "LELECORE009"
 
 [[violations]]
 file = "click_counter/mod.rs"
-code = "LELECORE014"
+code = "LELECORE009"
 
 [[violations]]
 file = "mod.rs"
-code = "LELECORE014"
+code = "LELECORE009"

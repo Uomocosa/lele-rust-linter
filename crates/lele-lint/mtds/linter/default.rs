@@ -7,7 +7,6 @@ pub fn default() -> Linter {
     let mut rules: Vec<Box<dyn Rule>> = Vec::new();
     rules::atomic_file::AtomicFile::register(&mut rules);
     rules::snake_case_files::SnakeCaseFiles::register(&mut rules);
-    rules::method_file_co_location::MethodFileCoLocation::register(&mut rules);
     rules::method_visibility::MethodVisibility::register(&mut rules);
     rules::no_cross_domain_reexport::NoCrossDomainReexport::register(&mut rules);
     rules::no_dunder_tests::NoDunderTests::register(&mut rules);

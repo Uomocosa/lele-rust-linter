@@ -8,9 +8,6 @@ level = "deny"
 [rules.lint.snake_case_files]
 level = "deny"
 
-[rules.lint.method_file_co_location]
-level = "deny"
-
 [rules.lint.test_inline]
 level = "deny"
 

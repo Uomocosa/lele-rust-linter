@@ -1,9 +1,12 @@
+use std::collections::BTreeSet;
+
 use crate::CommonArgs;
 use crate::ConfigSync;
 use crate::Error;
 use crate::LintSession;
 use crate::Linter;
 use crate::Project;
+use crate::RULE_ALIASES;
 
 pub fn run_config_check(
     session: &LintSession,
@@ -23,6 +26,8 @@ pub fn run_config_check(
     };
     let mut problems = Vec::new();
     let mut texts = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+    let mut seen_notes: BTreeSet<String> = BTreeSet::new();
     for path in &paths {
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,
@@ -35,7 +40,15 @@ pub fn run_config_check(
         for problem in ConfigSync::check_text(&text, &linter.rules) {
             problems.push(format!("{}: {problem}", path.display()));
         }
+        for note in ConfigSync::alias_notes(&text, &linter.rules, RULE_ALIASES) {
+            if seen_notes.insert(note.clone()) {
+                notes.push(note);
+            }
+        }
         texts.push(text);
+    }
+    for note in &notes {
+        eprintln!("{note}");
     }
     if problems.is_empty() {
         let references: Vec<&str> = texts.iter().map(String::as_str).collect();
@@ -115,6 +128,31 @@ mod tests {
             })
             .sum();
         assert_eq!(headers, 1);
+    }
+
+    #[test]
+    fn check_accepts_a_removed_rule_table() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lele.toml");
+        std::fs::write(
+            &path,
+            format!(
+                "{}# LELECORE003 · Removed rule.\n[rules.lint.method_file_co_location]\nworkspace = true\n",
+                config_format::HEADER
+            ),
+        )
+        .unwrap();
+        let mut args = testing::lint_session_args(None, Some(path), None);
+        args.check = true;
+        assert_eq!(
+            run_config_check(
+                &lint_session(),
+                &Linter::default(),
+                &args,
+                &Project::default()
+            ),
+            Some(0)
+        );
     }
 
     #[test]

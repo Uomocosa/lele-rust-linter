@@ -16,10 +16,6 @@ workspace = true
 [rules.lint.snake_case_files]
 workspace = true
 
-# LELECORE003 · A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`.
-[rules.lint.method_file_co_location]
-workspace = true
-
 # LELECORE004 · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs`…
 [rules.lint.test_inline]
 workspace = true

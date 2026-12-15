@@ -1,5 +1,6 @@
 use crate::config_format;
 use crate::traits::Rule;
+use crate::RULE_ALIASES;
 
 pub fn not_enabled_line(texts: &[&str], rules: &[Box<dyn Rule>]) -> String {
     let mut missing = Vec::new();
@@ -23,6 +24,17 @@ pub fn not_enabled_line(texts: &[&str], rules: &[Box<dyn Rule>]) -> String {
                     .is_some()
                 {
                     listed = true;
+                }
+                for alias in RULE_ALIASES.iter().filter(|alias| {
+                    alias.namespace == rule.namespace() && alias.new == Some(rule.name())
+                }) {
+                    if section
+                        .and_then(|section| section.get(rule.namespace()))
+                        .and_then(|namespace| namespace.get(alias.old))
+                        .is_some()
+                    {
+                        listed = true;
+                    }
                 }
             }
         }

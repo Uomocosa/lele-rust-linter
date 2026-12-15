@@ -216,10 +216,6 @@ code = "LELECORE001"
 
 [[violations]]
 file = "src/bad_orphan_method/orphan_load.rs"
-code = "LELECORE003"
-
-[[violations]]
-file = "src/bad_orphan_method/orphan_load.rs"
 code = "LELECORE016"
 
 [[violations]]

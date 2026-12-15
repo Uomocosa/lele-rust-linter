@@ -21,9 +21,6 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 # LELECORE002 · File and folder names are snake_case.
 [workspace.rules.lint.snake_case_files]
 
-# LELECORE003 · A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`.
-[workspace.rules.lint.method_file_co_location]
-
 # LELECORE004 · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs`…
 [workspace.rules.lint.test_inline]
 

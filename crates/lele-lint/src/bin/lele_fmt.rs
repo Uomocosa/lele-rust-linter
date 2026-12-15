@@ -16,6 +16,14 @@ struct Args {
 
 fn main() {
     let args = Args::parse();
+    let text = std::fs::read_to_string(&args.config).unwrap_or_default();
+    for note in lele_lint::ConfigSync::alias_notes(
+        &text,
+        &lele_lint::Linter::default().rules,
+        lele_lint::RULE_ALIASES,
+    ) {
+        eprintln!("{note}");
+    }
     match ConfigFormat::format_file(&args.config, args.check) {
         Ok(is_changed) if args.check && *is_changed => {
             eprintln!("lele.toml is not canonically ordered; run lele-fmt");

@@ -41,7 +41,6 @@ pub mod item_marker;
 pub mod lint_session;
 pub mod linter;
 pub mod member_use_cache;
-pub mod method_file_co_location;
 pub mod method_visibility;
 pub mod methods_are_delegates;
 pub mod methods_layout;

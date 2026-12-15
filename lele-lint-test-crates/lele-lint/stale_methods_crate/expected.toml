@@ -1,8 +1,4 @@
 [[violations]]
-file = "methods"
-code = "LELECORE009"
-
-[[violations]]
 file = "click_counter/increment.rs"
 code = "LELECORE009"
 

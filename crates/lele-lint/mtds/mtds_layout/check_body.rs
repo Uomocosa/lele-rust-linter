@@ -2,11 +2,8 @@ use std::path::Path;
 
 use crate::rules;
 use crate::FnBody;
-use crate::Origin;
-use crate::ParsedSource;
 use crate::PlacementKind;
 use crate::Project;
-use crate::RawCode;
 use crate::RuleViolation;
 
 pub fn check_body(
@@ -54,25 +51,6 @@ pub fn check_body(
             PlacementKind::FewStatements | PlacementKind::Delegate => {}
         }
     }
-    if !(ParsedSource {
-        origin: Origin::Methods,
-        relative_path: rel,
-        file,
-    })
-    .has_test_usage()
-        && !rules::mtds_layout::MtdsLayout::read_methods_file(project, rel)
-            .is_some_and(|text| RawCode(&text).ends_with_test_usage_opt_out())
-    {
-        violations.push(rules::mtds_layout::MtdsLayout::file_violation(
-            project,
-            rel,
-            format!(
-                "`{}/{}` must carry its own `#[cfg(test)]` `test_usage`",
-                project.methods_root_name(),
-                rel.display()
-            ),
-        ));
-    }
     violations
 }
 
@@ -114,6 +92,14 @@ mod tests {
         assert!(violations
             .iter()
             .any(|d| d.message.contains("must define `pub fn spin`")));
+    }
+
+    #[test]
+    fn test_usage_body_without_test_usage_is_clean() {
+        let violations = testing::methods_body_violations(
+            "pub fn spin(w: &mut Widget) {\n    let n = 1;\n    let _ = n;\n}\n",
+        );
+        assert!(violations.is_empty());
     }
 
     #[test]

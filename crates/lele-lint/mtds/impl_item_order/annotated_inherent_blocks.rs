@@ -18,7 +18,7 @@ pub fn annotated_inherent_blocks(file: &syn::File, primary: &str, group: ImplIte
                         .iter()
                         .any(|attr| ItemMarker(attr).is_atomic_delegates())
                     && ImplBlock(block).self_type_last().as_deref() == Some(primary)
-                    && rules::mtds_layout::MtdsLayout::shell_order_groups(block).as_slice()
+                    && rules::impl_item_order::ImplItemOrder::shell_order_groups(block).as_slice()
                         == [group]
             }
             _ => false,
@@ -40,7 +40,7 @@ mod tests {
             }
         };
         assert_eq!(
-            rules::mtds_layout::MtdsLayout::annotated_inherent_blocks(
+            rules::impl_item_order::ImplItemOrder::annotated_inherent_blocks(
                 &file,
                 "Thing",
                 ImplItemGroup::PubFn
@@ -48,7 +48,7 @@ mod tests {
             1
         );
         assert_eq!(
-            rules::mtds_layout::MtdsLayout::annotated_inherent_blocks(
+            rules::impl_item_order::ImplItemOrder::annotated_inherent_blocks(
                 &file,
                 "Thing",
                 ImplItemGroup::Constructor

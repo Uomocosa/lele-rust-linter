@@ -103,8 +103,8 @@ pub fn methods_layout_rule_check(
         ));
     }
 
-    violations.extend(rules::mtds_layout::MtdsLayout::check_stale_methods_folder(
-        project,
+    violations.extend(rules::mtds_layout::MtdsLayout::check_type_name_collisions(
+        project, &declared,
     ));
 
     violations
@@ -129,28 +129,67 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_stale_methods_folder_reported() {
-        let dir = tempfile::tempdir().unwrap();
-        let methods_dir = dir.path().join("methods").join("widget");
-        std::fs::create_dir_all(&methods_dir).unwrap();
-        std::fs::write(methods_dir.join("spin.rs"), "pub fn spin() {}\n").unwrap();
-        let mut project = Project {
-            root: dir.path().to_path_buf(),
-            ..Project::default()
-        };
-        project.parsed_files.insert(
-            PathBuf::from("widget.rs"),
+    fn test_usage_type_name_collision_reported() {
+        let mut project = Project::default();
+        for rel in [PathBuf::from("a/foo.rs"), PathBuf::from("b/foo.rs")] {
+            project.parsed_files.insert(
+                rel,
+                syn::parse_str(
+                    "pub struct Foo;\n#[atomic_delegates]\nimpl Foo { pub fn spin(&self) {} }\n",
+                )
+                .unwrap(),
+            );
+        }
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
+        let collisions: Vec<_> = violations
+            .iter()
+            .filter(|d| d.message.contains("rename one of the types"))
+            .collect();
+        assert_eq!(
+            collisions.len(),
+            2,
+            "expected 2 collisions, got {violations:?}"
+        );
+        assert!(collisions.iter().all(|d| d.code == MtdsLayout::CODE));
+        assert!(collisions
+            .iter()
+            .any(|d| d.message.contains("`Foo` in `a/foo.rs`")
+                && d.message.contains("`Foo` in `b/foo.rs`")));
+
+        let mut shell_less = Project::default();
+        shell_less.parsed_files.insert(
+            PathBuf::from("a/foo.rs"),
             syn::parse_str(
-                "pub struct Widget;\n#[atomic_delegates]\nimpl Widget { pub fn spin(&self) {} }\n",
+                "pub struct Foo;\n#[atomic_delegates]\nimpl Foo { pub fn spin(&self) {} }\n",
             )
             .unwrap(),
         );
-        let violations = methods_layout_rule_check(&MtdsLayout, &project);
+        shell_less.parsed_files.insert(
+            PathBuf::from("b/foo.rs"),
+            syn::parse_str("pub struct Foo;\n").unwrap(),
+        );
+        let violations = methods_layout_rule_check(&MtdsLayout, &shell_less);
         assert!(
-            violations
+            !violations
                 .iter()
-                .any(|d| d.message.contains("git mv methods mtds")),
-            "expected stale-folder diagnostic, got {violations:?}"
+                .any(|d| d.message.contains("rename one of the types")),
+            "shell-less Foo must not collide: {violations:?}"
+        );
+
+        let mut same_file = Project::default();
+        same_file.parsed_files.insert(
+            PathBuf::from("terms/host.rs"),
+            syn::parse_str(
+                "pub struct Host { count: u32 }\npub struct HostFrom { count: u32 }\n#[atomic_delegates]\nimpl Host { pub fn reset(&self) {} }\n#[atomic_delegates]\nimpl HostFrom { pub fn go(&self) {} }\n",
+            )
+            .unwrap(),
+        );
+        let violations = methods_layout_rule_check(&MtdsLayout, &same_file);
+        assert!(
+            !violations
+                .iter()
+                .any(|d| d.message.contains("rename one of the types")),
+            "same-file types with different snakes must not collide: {violations:?}"
         );
     }
 

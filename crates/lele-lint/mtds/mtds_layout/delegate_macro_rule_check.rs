@@ -3,7 +3,6 @@ use std::collections::HashSet;
 use crate::common;
 use crate::rules;
 use crate::ImplBlock;
-use crate::ImplItemGroup;
 use crate::ItemMarker;
 use crate::Project;
 use crate::RuleViolation;
@@ -20,19 +19,6 @@ pub fn delegate_macro_rule_check(
         let Some(primary) = common::SourceFile(file).primary_type_name(stem) else {
             continue;
         };
-        for group in [
-            ImplItemGroup::Constructor,
-            ImplItemGroup::PubFn,
-            ImplItemGroup::CrateFn,
-        ] {
-            let blocks =
-                rules::mtds_layout::MtdsLayout::annotated_inherent_blocks(file, &primary, group);
-            if blocks > 1 {
-                violations.push(RuleViolation::from_file(project.absolute_src_path(rel_path), rules::mtds_layout::MtdsLayout::CODE, format!(
-                        "type `{primary}` has {blocks} `#[atomic_delegates]` impl blocks with {group} shells — merge into one block per `impl_item_order` group",
-                    )));
-            }
-        }
         let mut seen: HashSet<String> = HashSet::new();
         for item in &file.items {
             let syn::Item::Impl(impl_block) = item else {
@@ -93,18 +79,6 @@ pub fn delegate_macro_rule_check(
                 .iter()
                 .any(|attr| ItemMarker(attr).is_atomic_delegates())
             {
-                let groups = rules::mtds_layout::MtdsLayout::shell_order_groups(impl_block);
-                if groups.len() > 1 {
-                    let names = groups
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    violations.push(RuleViolation::from_file(project.absolute_src_path(rel_path), rules::mtds_layout::MtdsLayout::CODE, format!(
-                            "the `#[atomic_delegates]` impl for `{primary}` holds {names} shells in one block — split into one block per `impl_item_order` group"
-                        )));
-                    continue;
-                }
                 violations.extend(rules::mtds_layout::MtdsLayout::check_delegated_methods(
                     project, rel_path, &primary, impl_block, &mut seen,
                 ));
@@ -251,87 +225,6 @@ mod tests {
         assert!(messages
             .iter()
             .any(|m| m.contains("mtds/temperature/from_rankine.rs")));
-    }
-
-    #[test]
-    fn test_usage_one_block_per_group_is_clean() {
-        let mut project = Project::default();
-        project.parsed_files.insert(
-            PathBuf::from("foo.rs"),
-            syn::parse_str(
-                "pub struct Foo;\n#[atomic_delegates]\nimpl Foo { pub fn load() -> Self {} }\n#[atomic_delegates]\nimpl Foo { pub fn run(&self) {} }\n#[atomic_delegates]\nimpl Foo { pub(crate) fn step(&self) {} }\n",
-            )
-            .unwrap(),
-        );
-        let violations = delegate_macro_rule_check(&MtdsLayout, &project);
-        assert!(!violations
-            .iter()
-            .any(|d| d.message.contains("merge into one block")));
-        assert!(!violations
-            .iter()
-            .any(|d| d.message.contains("one block per `impl_item_order` group")));
-    }
-
-    #[test]
-    fn test_usage_flags_mixed_group_block() {
-        let mut project = Project::default();
-        project.parsed_files.insert(
-            PathBuf::from("foo.rs"),
-            syn::parse_str(
-                "pub struct Foo;\n#[atomic_delegates]\nimpl Foo { pub fn load() -> Self {} pub fn stop(&self) {} }\n",
-            )
-            .unwrap(),
-        );
-        let violations = delegate_macro_rule_check(&MtdsLayout, &project);
-        assert!(violations.iter().any(|d| d.message.contains(
-            "holds constructor, `pub` fn shells in one block — split into one block per `impl_item_order` group"
-        )));
-        let mut project = Project::default();
-        project.parsed_files.insert(
-            PathBuf::from("foo.rs"),
-            syn::parse_str(
-                "pub struct Foo;\n#[atomic_delegates]\nimpl Foo { pub fn stop(&self) {} pub(crate) fn step(&self) {} }\n",
-            )
-            .unwrap(),
-        );
-        let violations = delegate_macro_rule_check(&MtdsLayout, &project);
-        assert!(violations.iter().any(|d| d.message.contains(
-            "holds `pub` fn, `pub(crate)` fn shells in one block — split into one block per `impl_item_order` group"
-        )));
-    }
-
-    #[test]
-    fn test_usage_flags_multiple_annotated_inherent_blocks() {
-        let mut project = Project::default();
-        project.parsed_files.insert(
-            PathBuf::from("foo.rs"),
-            syn::parse_str(
-                "pub struct Foo;\n#[atomic_delegates]\nimpl Foo { pub fn run(&self) {} }\n#[atomic_delegates]\nimpl Foo { pub fn stop(&self) {} }\n",
-            )
-            .unwrap(),
-        );
-        let violations = delegate_macro_rule_check(&MtdsLayout, &project);
-        assert!(
-            violations
-                .iter()
-                .any(|d| d.message.contains("merge into one block")),
-            "expected merge diagnostic, got {violations:?}"
-        );
-    }
-
-    #[test]
-    fn test_usage_single_annotated_block_is_clean() {
-        let mut project = Project::default();
-        project.parsed_files.insert(
-            PathBuf::from("foo.rs"),
-            syn::parse_str(
-                "pub struct Foo;\n#[atomic_delegates]\nimpl Foo { pub fn run(&self) {} pub fn stop(&self) {} }\n",
-            )
-            .unwrap(),
-        );
-        assert!(!delegate_macro_rule_check(&MtdsLayout, &project)
-            .iter()
-            .any(|d| d.message.contains("merge into one block")));
     }
 
     #[test]

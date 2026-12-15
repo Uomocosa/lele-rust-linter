@@ -33,7 +33,6 @@ pub(crate) use fixtures::same_named_config_definitions::same_named_config_defini
 pub(crate) use fixtures::same_named_trait_definitions::same_named_trait_definitions;
 pub(crate) use fixtures::same_named_trait_map::same_named_trait_map;
 pub(crate) use fixtures::sorted_hints::sorted_hints;
-pub(crate) use fixtures::stale_methods_project::stale_methods_project;
 pub(crate) use fixtures::stock_definitions::stock_definitions;
 pub(crate) use fixtures::string_set::string_set;
 pub(crate) use fixtures::strings::strings;

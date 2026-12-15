@@ -28,7 +28,6 @@ pub(crate) mod same_named_config_definitions;
 pub(crate) mod same_named_trait_definitions;
 pub(crate) mod same_named_trait_map;
 pub(crate) mod sorted_hints;
-pub(crate) mod stale_methods_project;
 pub(crate) mod stock_definitions;
 pub(crate) mod string_set;
 pub(crate) mod strings;

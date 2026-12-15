@@ -1,12 +1,11 @@
 use std::collections::BTreeSet;
 
 use crate::Project;
-use lele_snake_case::traits::ToLeleSnakeCase;
 
 const WRAPPERS: [&str; 4] = ["Result", "Option", "Vec", "Box"];
 
 pub fn owner_hint(
-    project: &Project,
+    _project: &Project,
     sig: &syn::Signature,
     local_types: &BTreeSet<String>,
 ) -> String {
@@ -66,9 +65,7 @@ pub fn owner_hint(
             "no candidate owner is a crate type, so wrap the first argument in a newtype (or bundle the arguments in a struct) and make it the owner of `{name}`"
         ),
         [(owner, source)] => format!(
-            "move it to `#[atomic_delegates] impl {owner}` ({source}; an associated fn when it takes or returns a collection of `{owner}`), body in `{}/{}/{name}.rs`",
-            project.methods_root_name(),
-            owner.to_snake_case()
+            "move it to `#[atomic_delegates] impl {owner}` ({source}; an associated fn when it takes or returns a collection of `{owner}`) — where the body goes is decided by the `mtds` rule when it is enabled"
         ),
         candidates => format!(
             "pick its owner: {} — first argument for an operation, return type for a constructor",
@@ -80,7 +77,7 @@ pub fn owner_hint(
         ),
     };
     format!(
-        "free fn `{name}` has no owner type — {advice}; then run `lele-lint --sync-methods`. Only if the user confirms it is a process/task entry point, list it in `[[entry_points]]` instead"
+        "free fn `{name}` has no owner type — {advice}; then run `lele-lint --sync-methods` when the `mtds` rule is enabled. Only if the user confirms it is a process/task entry point, list it in `[[entry_points]]` instead"
     )
 }
 

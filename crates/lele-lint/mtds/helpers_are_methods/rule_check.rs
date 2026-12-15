@@ -37,7 +37,7 @@ pub fn rule_check(
                         0,
                         CODE,
                         format!(
-                            "private free fn `{}` is a helper — make it a `pub(crate)` method or associated fn of the type it serves (an `#[atomic_delegates]` shell, or inline under `#[rustfmt::skip]`)",
+                            "private free fn `{}` is a helper — make it a `pub(crate)` method or associated fn of the type it serves (an `#[atomic_delegates]` shell, or inline under `#[rustfmt::skip]`); where the body goes is decided by the `mtds` rule when it is enabled",
                             func.sig.ident
                         ),
                     ));
@@ -113,5 +113,11 @@ mod tests {
         assert!(messages.iter().any(|m| m.contains("`bin_helper`")));
         assert!(messages.iter().any(|m| m.contains("`hidden`")));
         assert!(messages.iter().any(|m| m.contains("`helper`")));
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.contains("decided by the `mtds` rule when it is enabled")),
+            "expected conditional mtds phrase, got {messages:?}"
+        );
     }
 }

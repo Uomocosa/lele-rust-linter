@@ -80,9 +80,6 @@ level = "deny"
 [rules.lint.impl_item_order]
 level = "deny"
 
-[rules.lint.delegate_macro]
-level = "deny"
-
 [rules.lint.no_tests_in_plain_data]
 level = "deny"
 

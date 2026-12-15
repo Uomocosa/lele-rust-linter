@@ -48,7 +48,7 @@ code = "LELECORE015"
 
 [[violations]]
 file = "src/bad_atomic_delegate/counter.rs"
-code = "LELE032"
+code = "LELECORE009"
 
 [[violations]]
 file = "src/bad_atomic/multiple_items.rs"
@@ -252,7 +252,7 @@ code = "LELECORE015"
 
 [[violations]]
 file = "src/bad_positional/positional.rs"
-code = "LELE032"
+code = "LELECORE009"
 
 [[violations]]
 file = "src/bad_single_caller/consumer.rs"

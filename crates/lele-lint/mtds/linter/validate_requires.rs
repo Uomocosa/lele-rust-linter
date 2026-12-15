@@ -63,10 +63,12 @@ mod tests {
         linter.rules.clear();
         linter.rules.push(Box::new(StubRule {
             code: "LELE001",
+            name: "first",
             requires: &["LELE002", "LELE999"],
         }));
         linter.rules.push(Box::new(StubRule {
             code: "LELE002",
+            name: "second",
             requires: &["LELE001"],
         }));
         let problems = validate_requires(&linter);

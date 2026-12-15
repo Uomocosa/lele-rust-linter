@@ -32,4 +32,16 @@ pub const RULE_ALIASES: &[RuleAlias] = &[
         new: Some("mtds"),
         removed_code: None,
     },
+    RuleAlias {
+        namespace: "lint",
+        old: "delegate_macro",
+        new: Some("mtds"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "inline_trait_methods",
+        new: Some("mtds"),
+        removed_code: None,
+    },
 ];

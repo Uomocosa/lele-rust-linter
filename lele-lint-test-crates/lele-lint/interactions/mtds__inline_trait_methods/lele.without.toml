@@ -1,6 +1,0 @@
-[package]
-
-depends_on = []
-
-[rules.lint.mtds]
-level = "deny"

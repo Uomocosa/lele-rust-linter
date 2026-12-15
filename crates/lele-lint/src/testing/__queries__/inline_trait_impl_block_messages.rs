@@ -21,14 +21,12 @@ pub(crate) fn inline_trait_impl_block_messages(
     let mut violations = Vec::new();
     for item in &file.items {
         if let syn::Item::Impl(impl_block) = item {
-            violations.extend(
-                rules::inline_trait_methods::InlineTraitMethods::impl_block_violations(
-                    &project,
-                    Path::new("foo.rs"),
-                    &file,
-                    impl_block,
-                ),
-            );
+            violations.extend(rules::mtds_layout::MtdsLayout::impl_block_violations(
+                &project,
+                Path::new("foo.rs"),
+                &file,
+                impl_block,
+            ));
         }
     }
     violations

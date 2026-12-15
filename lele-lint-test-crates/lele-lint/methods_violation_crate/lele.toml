@@ -5,9 +5,6 @@ depends_on = []
 [rules.lint.impl_item_order]
 level = "deny"
 
-[rules.lint.delegate_macro]
-level = "deny"
-
 [rules.lint.mtds]
 level = "deny"
 

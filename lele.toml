@@ -108,9 +108,6 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 # LELE027 · A type's impls in `src/` follow one order: `impl Default`, constructors (receiver-less fns…
 [workspace.rules.lint.impl_item_order]
 
-# LELE032 · Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl block per…
-[workspace.rules.lint.delegate_macro]
-
 # LELE033 · A `[[boundary]]` folder may not use any path from its `cannot_use` list.
 [workspace.rules.lint.boundary_imports]
 
@@ -128,9 +125,6 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 
 # LELE042 · Every `impl Trait for Type` in `src/` lives in the file that defines `Type` when `Type` is a crate…
 [workspace.rules.lint.trait_impl_co_location]
-
-# LELE043 · A trait method listed in `[[inline_trait_methods]]` (trait path plus method names, with a reason)…
-[workspace.rules.lint.inline_trait_methods]
 
 # LELE044 · A `[[flat_dir]]` dir holds only files, no subdirectories.
 [workspace.rules.lint.flat_dir]

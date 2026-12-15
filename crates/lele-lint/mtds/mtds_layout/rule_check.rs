@@ -7,7 +7,9 @@ pub fn rule_check(_self: &rules::mtds_layout::MtdsLayout, project: &Project) -> 
     violations.extend(_self.method_visibility_rule_check(project));
     violations.extend(_self.atomic_delegates_rule_check(project));
     violations.extend(_self.methods_layout_rule_check(project));
+    violations.extend(_self.delegate_macro_rule_check(project));
     violations.extend(_self.methods_are_delegates_rule_check(project));
+    violations.extend(_self.inline_trait_methods_rule_check(project));
     violations
 }
 

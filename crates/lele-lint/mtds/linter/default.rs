@@ -37,7 +37,6 @@ pub fn default() -> Linter {
     rules::clippy_config_cargo::ClippyConfigCargo::register(&mut rules);
     rules::clippy_config_clippy::ClippyConfigClippy::register(&mut rules);
     rules::no_comments::NoComments::register(&mut rules);
-    rules::delegate_macro::DelegateMacro::register(&mut rules);
     rules::boundary_imports::BoundaryImports::register(&mut rules);
     rules::no_free_functions::NoFreeFunctions::register(&mut rules);
     rules::conversion_is_from::ConversionIsFrom::register(&mut rules);
@@ -47,7 +46,6 @@ pub fn default() -> Linter {
     rules::error_message_omits_source::ErrorMessageOmitsSource::register(&mut rules);
     rules::trait_placement::TraitPlacement::register(&mut rules);
     rules::trait_impl_co_location::TraitImplCoLocation::register(&mut rules);
-    rules::inline_trait_methods::InlineTraitMethods::register(&mut rules);
     rules::flat_dir::FlatDir::register(&mut rules);
     rules::no_tests::NoTests::register(&mut rules);
     rules::docs::Docs::register(&mut rules);

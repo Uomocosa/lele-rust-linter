@@ -32,4 +32,4 @@ code = "LELECORE015"
 
 [[violations]]
 file = "src/clicker/click_counter.rs"
-code = "LELE032"
+code = "LELECORE009"

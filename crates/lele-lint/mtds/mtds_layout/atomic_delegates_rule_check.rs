@@ -48,9 +48,7 @@ pub fn atomic_delegates_rule_check(
             }
 
             let owned_block =
-                rules::inline_trait_methods::InlineTraitMethods::without_listed_methods(
-                    project, impl_block,
-                );
+                rules::mtds_layout::MtdsLayout::without_listed_methods(project, impl_block);
             let impl_block = &owned_block;
             let is_trait_impl = impl_block.trait_.is_some();
             let is_atomic_block = impl_block

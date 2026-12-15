@@ -44,6 +44,7 @@ pub fn render_rule(linter: &Linter, rule: &dyn Rule) -> String {
 #[cfg(test)]
 mod tests {
     use super::render_rule;
+    use crate::testing::StubRule;
     use crate::Linter;
 
     #[test]
@@ -57,14 +58,21 @@ mod tests {
 
     #[test]
     fn shows_requires_for_rules_that_have_them() {
-        let linter = Linter::default();
-        let delegate = linter
-            .rules
-            .iter()
-            .find(|rule| rule.code() == "LELE032")
-            .unwrap();
-        let text = render_rule(&linter, delegate.as_ref());
-        assert!(text.contains("**Requires:** LELECORE009 (mtds)"));
+        let mut linter = Linter::default();
+        linter.rules.clear();
+        linter.rules.push(Box::new(StubRule {
+            code: "LELE901",
+            name: "required",
+            requires: &[],
+        }));
+        linter.rules.push(Box::new(StubRule {
+            code: "LELE900",
+            name: "requirer",
+            requires: &["LELE901"],
+        }));
+        let requirer = &linter.rules[1];
+        let text = render_rule(&linter, requirer.as_ref());
+        assert!(text.contains("**Requires:** LELE901 (required)"));
         let text = render_rule(&linter, linter.rules[0].as_ref());
         assert!(!text.contains("**Requires:**"));
     }

@@ -182,6 +182,8 @@ mod tests {
     use super::check_text_with_aliases;
     use crate::config_format;
     use crate::testing::rule_named;
+    use crate::testing::StubRule;
+    use crate::traits::Rule;
     use crate::ConfigSync;
     use crate::Linter;
     use crate::RuleAlias;
@@ -193,12 +195,7 @@ mod tests {
 
         let linter = Linter::default();
         let mut text = String::from(config_format::HEADER);
-        for name in [
-            "mtds",
-            "delegate_macro",
-            "inline_trait_methods",
-            "domain_import",
-        ] {
+        for name in ["mtds", "domain_import"] {
             let comment = ConfigSync::rule_comment(rule_named(&linter, name));
             let _ = write!(text, "\n{comment}\n[rules.lint.{name}]\nlevel = \"deny\"\n");
         }
@@ -317,27 +314,34 @@ mod tests {
 
     #[test]
     fn unlisted_requirement_is_reported_with_its_fix() {
-        let linter = Linter::default();
-        let delegate = rule_named(&linter, "delegate_macro");
-        let atomic = rule_named(&linter, "mtds");
-        let delegate_comment = ConfigSync::rule_comment(delegate);
-        let atomic_comment = ConfigSync::rule_comment(atomic);
-        let fix = "add a table for LELECORE009 (mtds), required by LELE032 (delegate_macro)";
+        let rules: Vec<Box<dyn Rule>> = vec![
+            Box::new(StubRule {
+                code: "LELE901",
+                name: "required",
+                requires: &[],
+            }),
+            Box::new(StubRule {
+                code: "LELE900",
+                name: "requirer",
+                requires: &["LELE901"],
+            }),
+        ];
+        let base_comment = ConfigSync::rule_comment(rules[0].as_ref());
+        let top_comment = ConfigSync::rule_comment(rules[1].as_ref());
+        let fix = "add a table for LELE901 (required), required by LELE900 (requirer)";
         let without = format!(
-            "{header}{delegate_comment}\n[rules.lint.delegate_macro]\nlevel = \"deny\"\n",
+            "{header}{top_comment}\n[rules.lint.requirer]\nlevel = \"deny\"\n",
             header = config_format::HEADER
         );
-        assert!(
-            check_text_with_aliases(&without, &linter.rules, RULE_ALIASES)
-                .iter()
-                .any(|problem| problem.contains(fix))
-        );
+        assert!(check_text_with_aliases(&without, &rules, RULE_ALIASES)
+            .iter()
+            .any(|problem| problem.contains(fix)));
         let with = format!(
-            "{header}{atomic_comment}\n[rules.lint.mtds]\nlevel = \"deny\"\n\
-             {delegate_comment}\n[rules.lint.delegate_macro]\nlevel = \"deny\"\n",
+            "{header}{base_comment}\n[rules.lint.required]\nlevel = \"deny\"\n\
+             {top_comment}\n[rules.lint.requirer]\nlevel = \"deny\"\n",
             header = config_format::HEADER
         );
-        assert!(!check_text_with_aliases(&with, &linter.rules, RULE_ALIASES)
+        assert!(!check_text_with_aliases(&with, &rules, RULE_ALIASES)
             .iter()
             .any(|problem| problem.contains(fix)));
     }

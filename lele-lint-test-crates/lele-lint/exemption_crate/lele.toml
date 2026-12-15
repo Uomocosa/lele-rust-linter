@@ -92,9 +92,6 @@ level = "deny"
 [rules.lint.impl_item_order]
 level = "deny"
 
-[rules.lint.delegate_macro]
-level = "deny"
-
 [rules.lint.boundary_imports]
 level = "deny"
 
@@ -111,9 +108,6 @@ level = "deny"
 level = "deny"
 
 [rules.lint.trait_impl_co_location]
-level = "deny"
-
-[rules.lint.inline_trait_methods]
 level = "deny"
 
 [rules.lint.flat_dir]

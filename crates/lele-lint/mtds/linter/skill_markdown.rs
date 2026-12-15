@@ -104,6 +104,7 @@ pub fn skill_markdown(linter: &Linter) -> String {
 #[cfg(test)]
 mod tests {
     use super::skill_markdown;
+    use crate::testing::StubRule;
     use crate::Linter;
 
     #[test]
@@ -114,6 +115,23 @@ mod tests {
         for rule in &linter.rules {
             assert!(text.contains(&format!("**{} `{}`**", rule.code(), rule.name())));
         }
-        assert!(text.contains("  - Requires: LELECORE009 (mtds)"));
+    }
+
+    #[test]
+    fn shows_requires_for_rules_that_have_them() {
+        let mut linter = Linter::default();
+        linter.rules.clear();
+        linter.rules.push(Box::new(StubRule {
+            code: "LELE901",
+            name: "required",
+            requires: &[],
+        }));
+        linter.rules.push(Box::new(StubRule {
+            code: "LELE900",
+            name: "requirer",
+            requires: &["LELE901"],
+        }));
+        let text = skill_markdown(&linter);
+        assert!(text.contains("  - Requires: LELE901 (required)"));
     }
 }

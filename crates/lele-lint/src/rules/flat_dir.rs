@@ -8,39 +8,24 @@ use crate::RuleDoc;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::path::Path;
 use std::path::PathBuf;
 
 pub struct FlatDir;
 
-impl FlatDir {
-    pub const NAME: &'static str = "flat_dir";
-    pub const CODE: &'static str = "LELE044";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Layout,
-        summary: "A `[[flat_dir]]` dir holds only files, no subdirectories.",
-        why: "A flat dir holds one file per item with shared items at the crate root; a subdirectory hides files from that layout and invites the nesting the flat layout forbids.",
-        fix: "Move the nested files up into the flat dir itself, or delete the `[[flat_dir]]` entry if the dir is meant to nest.",
-        bad: rule_examples!("flat_dir/bad"),
-        good: rule_examples!("flat_dir/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELE044",
+    name = "flat_dir",
+    category = Layout,
+    summary = "A `[[flat_dir]]` dir holds only files, no subdirectories.",
+    why = "A flat dir holds one file per item with shared items at the crate root; a subdirectory hides files from that layout and invites the nesting the flat layout forbids.",
+    fix = "Move the nested files up into the flat dir itself, or delete the `[[flat_dir]]` entry if the dir is meant to nest.",
+)]
 #[rustfmt::skip]
 impl Rule for FlatDir {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(FlatDir, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl FlatDir {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(FlatDir));
-    }
 }
 
 impl FlatDir {

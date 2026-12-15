@@ -307,6 +307,7 @@ fn cross_rule_allowlist_suppresses_and_detects_stale_entries() {
 }
 
 /// Every file in `src/rules/` is registered in `Linter::default`, and codes are unique.
+/// The `mtds` rule lives in `mtds_layout.rs` because the methods mount owns the `mtds` module name.
 #[test]
 fn every_rule_file_is_registered() -> Result<(), Box<dyn std::error::Error>> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/rules");
@@ -317,6 +318,7 @@ fn every_rule_file_is_registered() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         };
         if stem != "mod" {
+            let stem = if stem == "mtds_layout" { "mtds" } else { stem };
             files.insert(stem.to_string());
         }
     }

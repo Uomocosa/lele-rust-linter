@@ -8,11 +8,11 @@ use crate::Project;
 use crate::RuleViolation;
 
 pub fn atomic_delegates_rule_check(
-    _self: &rules::mtds::Mtds,
+    _self: &rules::mtds_layout::MtdsLayout,
     project: &Project,
 ) -> Vec<RuleViolation> {
-    let mut violations = rules::mtds::Mtds::no_delegates_violations(project);
-    let listed = rules::mtds::Mtds::is_no_delegates_crate(project);
+    let mut violations = rules::mtds_layout::MtdsLayout::no_delegates_violations(project);
+    let listed = rules::mtds_layout::MtdsLayout::is_no_delegates_crate(project);
 
     for (rel_path, file) in &project.parsed_files {
         let Some(file_stem) = rel_path.file_stem().and_then(|s| s.to_str()) else {
@@ -35,7 +35,7 @@ pub fn atomic_delegates_rule_check(
                 continue;
             }
 
-            if !rules::mtds::Mtds::has_any_method(impl_block) {
+            if !rules::mtds_layout::MtdsLayout::has_any_method(impl_block) {
                 continue;
             }
 
@@ -77,7 +77,7 @@ pub fn atomic_delegates_rule_check(
                 .collect();
 
             if !methods_over_three.is_empty() && !listed {
-                let names = rules::mtds::Mtds::names_str(&methods_over_three);
+                let names = rules::mtds_layout::MtdsLayout::names_str(&methods_over_three);
                 let files = methods_over_three
                     .iter()
                     .map(|ident| {
@@ -89,14 +89,14 @@ pub fn atomic_delegates_rule_check(
                     })
                     .collect::<Vec<_>>()
                     .join(", ");
-                violations.push(RuleViolation::from_file(project.absolute_src_path(rel_path), rules::mtds::Mtds::CODE, format!(
+                violations.push(RuleViolation::from_file(project.absolute_src_path(rel_path), rules::mtds_layout::MtdsLayout::CODE, format!(
                         "method(s) `{names}` have >3 statements — move each body to {files} behind an empty shell in the type's `#[atomic_delegates]` block"
                     )));
                 continue;
             }
 
             if !is_atomic_block {
-                violations.extend(rules::mtds::Mtds::plain_block_violations(
+                violations.extend(rules::mtds_layout::MtdsLayout::plain_block_violations(
                     project, rel_path, impl_block,
                 ));
                 continue;
@@ -130,14 +130,15 @@ pub fn atomic_delegates_rule_check(
                         .any(|attr| ItemMarker(attr).is_atomic_delegates())
                 {
                     for method in &one_liners {
-                        let is_multi_line = !rules::mtds::Mtds::is_one_line_body(method);
+                        let is_multi_line =
+                            !rules::mtds_layout::MtdsLayout::is_one_line_body(method);
                         if FnBody(&method.block).is_delegate_call() && is_multi_line {
-                            violations.push(RuleViolation::from_file(project.absolute_src_path(rel_path), rules::mtds::Mtds::CODE, format!(
+                            violations.push(RuleViolation::from_file(project.absolute_src_path(rel_path), rules::mtds_layout::MtdsLayout::CODE, format!(
                                     "one-liner method `{}` spans several lines — put the body on one line, e.g. `{{ module::func(self) }}`",
                                     method.sig.ident
                                 )));
                         } else if has_skip && is_multi_line {
-                            violations.push(RuleViolation::from_file(project.absolute_src_path(rel_path), rules::mtds::Mtds::CODE, format!(
+                            violations.push(RuleViolation::from_file(project.absolute_src_path(rel_path), rules::mtds_layout::MtdsLayout::CODE, format!(
                                     "method `{}` is one statement spanning several lines — move its body to `{}/<type>/{}.rs` behind an empty shell in the type's `#[atomic_delegates]` block",
                                     method.sig.ident,
                                     project.methods_root_name(),
@@ -175,7 +176,7 @@ pub fn atomic_delegates_rule_check(
                     };
                     violations.push(RuleViolation::from_file(
                         project.absolute_src_path(rel_path),
-                        rules::mtds::Mtds::CODE,
+                        rules::mtds_layout::MtdsLayout::CODE,
                         message,
                     ));
                 }
@@ -196,7 +197,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let project = Project::default();
-        assert!(atomic_delegates_rule_check(&rules::mtds::Mtds, &project).is_empty());
+        assert!(atomic_delegates_rule_check(&rules::mtds_layout::MtdsLayout, &project).is_empty());
     }
 
     #[test]

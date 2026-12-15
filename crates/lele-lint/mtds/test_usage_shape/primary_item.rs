@@ -11,7 +11,7 @@ pub fn primary_item(
     origin: Origin,
 ) -> Option<rules::test_usage_shape::PrimaryItem> {
     if matches!(origin, Origin::Methods) {
-        let method = rules::mtds::Mtds::file_stem(rel_path)?;
+        let method = rules::mtds_layout::MtdsLayout::file_stem(rel_path)?;
         return Some(rules::test_usage_shape::PrimaryItem {
             kind: PrimaryKind::Method,
             name: method,

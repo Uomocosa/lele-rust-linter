@@ -5,7 +5,7 @@ use crate::Project;
 use crate::RuleViolation;
 
 pub fn methods_are_delegates_rule_check(
-    _self: &rules::mtds::Mtds,
+    _self: &rules::mtds_layout::MtdsLayout,
     project: &Project,
 ) -> Vec<RuleViolation> {
     let mut violations = Vec::new();
@@ -53,7 +53,7 @@ pub fn methods_are_delegates_rule_check(
             if let Some(message) = message {
                 violations.push(RuleViolation::from_file(
                     project.absolute_path(Origin::Methods, rel_path),
-                    rules::mtds::Mtds::CODE,
+                    rules::mtds_layout::MtdsLayout::CODE,
                     message,
                 ));
             }
@@ -67,7 +67,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::methods_are_delegates_rule_check;
-    use crate::rules::mtds::Mtds;
+    use crate::rules::mtds_layout::MtdsLayout;
     use crate::Project;
 
     #[test]
@@ -84,7 +84,7 @@ mod tests {
             PathBuf::from("player/mod.rs"),
             syn::parse_str("mod heal; pub use heal::heal;").unwrap(),
         );
-        let messages: Vec<String> = methods_are_delegates_rule_check(&Mtds, &project)
+        let messages: Vec<String> = methods_are_delegates_rule_check(&MtdsLayout, &project)
             .into_iter()
             .map(|v| v.message)
             .collect();

@@ -14,10 +14,10 @@ pub fn check_root_index(
     let root_mod = Path::new("mod.rs");
     let expected = common::DeclaredType::root_index_content(declared);
     if project.methods_parsed_files.contains_key(root_mod) {
-        if rules::mtds::Mtds::read_methods_file(project, root_mod).as_deref()
+        if rules::mtds_layout::MtdsLayout::read_methods_file(project, root_mod).as_deref()
             != Some(expected.as_str())
         {
-            return vec![rules::mtds::Mtds::file_violation(
+            return vec![rules::mtds_layout::MtdsLayout::file_violation(
                 project,
                 root_mod,
                 format!("`{root}/mod.rs` is out of date — run `lele-lint --sync-methods`"),
@@ -25,7 +25,7 @@ pub fn check_root_index(
         }
         return Vec::new();
     }
-    vec![rules::mtds::Mtds::file_violation(
+    vec![rules::mtds_layout::MtdsLayout::file_violation(
         project,
         root_mod,
         format!("missing `{root}/mod.rs` — run `lele-lint --sync-methods`"),

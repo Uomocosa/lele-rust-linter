@@ -15,9 +15,9 @@ mod tests {
         let alpha: syn::Ident = syn::parse_quote! { alpha };
         let beta: syn::Ident = syn::parse_quote! { beta };
         assert_eq!(
-            rules::mtds::Mtds::names_str(&[&alpha, &beta]),
+            rules::mtds_layout::MtdsLayout::names_str(&[&alpha, &beta]),
             "alpha, beta"
         );
-        assert_eq!(rules::mtds::Mtds::names_str(&[]), "");
+        assert_eq!(rules::mtds_layout::MtdsLayout::names_str(&[]), "");
     }
 }

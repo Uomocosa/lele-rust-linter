@@ -8,7 +8,7 @@ pub fn file_violation(project: &Project, rel: &Path, message: String) -> RuleVio
         .methods_dir
         .as_ref()
         .map_or_else(|| rel.to_path_buf(), |dir| dir.join(rel));
-    RuleViolation::from_file(file, rules::mtds::Mtds::CODE, message)
+    RuleViolation::from_file(file, rules::mtds_layout::MtdsLayout::CODE, message)
 }
 
 // no test_usage necessary

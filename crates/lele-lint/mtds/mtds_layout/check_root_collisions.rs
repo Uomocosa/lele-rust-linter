@@ -39,7 +39,7 @@ pub fn check_root_collisions(project: &Project) -> Vec<RuleViolation> {
         if reported.insert(name.clone()) {
             violations.push(RuleViolation::from_file(
                 project.absolute_src_path(rel),
-                rules::mtds::Mtds::CODE,
+                rules::mtds_layout::MtdsLayout::CODE,
                 format!(
                     "`{}` collides with source root `{name}` — no top-level path under the first root may share its name with another source root; rename the file or folder, or the root",
                     rel.display()

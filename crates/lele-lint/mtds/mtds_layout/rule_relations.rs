@@ -1,7 +1,7 @@
 use crate::rules;
 use crate::RuleRelation;
 
-pub fn rule_relations(_self: &rules::mtds::Mtds) -> &'static [RuleRelation] {
+pub fn rule_relations(_self: &rules::mtds_layout::MtdsLayout) -> &'static [RuleRelation] {
     &[RuleRelation {
         defers_to: "inline_trait_methods",
         context: "methods listed in `[[inline_trait_methods]]` stay inline instead of delegated",
@@ -15,7 +15,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let found = rule_relations(&rules::mtds::Mtds);
+        let found = rule_relations(&rules::mtds_layout::MtdsLayout);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].defers_to, "inline_trait_methods");
     }

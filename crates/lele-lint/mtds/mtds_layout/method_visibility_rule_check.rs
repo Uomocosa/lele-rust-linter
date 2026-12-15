@@ -4,15 +4,16 @@ use crate::Project;
 use crate::RuleViolation;
 
 pub fn method_visibility_rule_check(
-    _self: &rules::mtds::Mtds,
+    _self: &rules::mtds_layout::MtdsLayout,
     project: &Project,
 ) -> Vec<RuleViolation> {
     let mut violations = Vec::new();
 
-    let dir_groups = rules::mtds::Mtds::group_entries_by_parent_dir(&project.entries);
+    let dir_groups = rules::mtds_layout::MtdsLayout::group_entries_by_parent_dir(&project.entries);
 
     for (parent_dir, files) in &dir_groups {
-        let struct_names = rules::mtds::Mtds::collect_struct_names(files, parent_dir, project);
+        let struct_names =
+            rules::mtds_layout::MtdsLayout::collect_struct_names(files, parent_dir, project);
 
         for file_name in files.iter().filter(|f| f.ends_with(".rs")) {
             let Some(struct_name) = file_name
@@ -22,31 +23,33 @@ pub fn method_visibility_rule_check(
             else {
                 continue;
             };
-            if !rules::mtds::Mtds::is_actually_method_file(file_name, parent_dir, project) {
+            if !rules::mtds_layout::MtdsLayout::is_actually_method_file(
+                file_name, parent_dir, project,
+            ) {
                 continue;
             }
 
             let method_mod_name = file_name.strip_suffix(".rs").unwrap_or(file_name);
 
-            if let Some(declared_pub) = rules::mtds::Mtds::declared_as_pub_mod(
+            if let Some(declared_pub) = rules::mtds_layout::MtdsLayout::declared_as_pub_mod(
                 &project.module_info,
                 parent_dir,
                 method_mod_name,
             ) {
-                violations.push(RuleViolation::from_file(project.absolute_src_path(&declared_pub), rules::mtds::Mtds::CODE, format!(
+                violations.push(RuleViolation::from_file(project.absolute_src_path(&declared_pub), rules::mtds_layout::MtdsLayout::CODE, format!(
                         "method file `{}` of struct `{}` is declared `pub mod` — declare it with plain `mod`",
                         file_name, struct_name
                     )));
             }
 
-            if let Some(reexported_at) = rules::mtds::Mtds::reexported_in_pub_use(
+            if let Some(reexported_at) = rules::mtds_layout::MtdsLayout::reexported_in_pub_use(
                 &project.module_info,
                 parent_dir,
                 method_mod_name,
             ) {
                 violations.push(RuleViolation::from_file(
                     project.absolute_src_path(&reexported_at),
-                    rules::mtds::Mtds::CODE,
+                    rules::mtds_layout::MtdsLayout::CODE,
                     format!(
                         "method file `{}` of struct `{}` is re-exported with `pub use` — remove the re-export",
                         file_name, struct_name
@@ -61,7 +64,7 @@ pub fn method_visibility_rule_check(
 
 #[cfg(test)]
 mod tests {
-    use crate::rules::mtds::Mtds;
+    use crate::rules::mtds_layout::MtdsLayout;
     use crate::testing;
     use crate::Entry;
     use crate::EntryKind;
@@ -103,7 +106,7 @@ mod tests {
         );
         project.module_info = ModuleInfo::build(&entries);
         project.entries = entries;
-        let violations = method_visibility_rule_check(&Mtds, &project);
+        let violations = method_visibility_rule_check(&MtdsLayout, &project);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("declared `pub mod`"));
     }

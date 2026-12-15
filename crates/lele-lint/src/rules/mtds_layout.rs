@@ -16,7 +16,7 @@ use std::collections::BTreeSet;
 use std::collections::HashSet;
 use std::path::Path;
 
-pub struct Mtds;
+pub struct MtdsLayout;
 
 #[lele_rule(
     code = "LELECORE009",
@@ -27,22 +27,22 @@ pub struct Mtds;
     fix = "Write one-liners on one line in a `#[rustfmt::skip]` impl block. In a trait impl that mixes one-liners with multi-line methods, add `#[rustfmt::skip]` to the one-liner method itself. Keep real constructors inline in a skip-free `impl` block: do not delegate them or add `#[rustfmt::skip]` (LELE018). Write a single simple `match`/`if`/loop, or a method of 2 or 3 statements, in a plain `impl` block so rustfmt formats it. Move anything else (a statement rustfmt prints over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) behind an empty shell in the type's `#[atomic_delegates]` block, with its body at `mtds/<type>/<method>.rs` (a trait method's file is named by its trait-prefixed stem, e.g. `rule_check.rs`) as `pub fn <method>` (the receiver becomes the first argument) with a `test_usage` test, then run `lele-lint --sync-methods <crate>` to update the `mtds/` `mod.rs` indexes. If a delegate body is a single one-line statement, do not create the file: write the method inline in a `#[rustfmt::skip]` impl block, then delete the file; if it is a single simple `match`/`if`/loop, write it inline in a plain `impl` block (rustfmt formats it), then delete the file. Never pad a body or change a signature to keep a delegate file. Method files: declare with plain `mod`, never `pub mod`, and remove any `pub use` of them; move every helper fn, type or impl out of a method file into `src/` as a `pub(crate)` method or type of the type it serves, leaving only `use` lines, private `const`s, `pub fn <method>` and its tests. To rename a stale root-level `methods/` folder: `git mv methods mtds` and update the `#[path]` mount to `#[path = \"../mtds/mod.rs\"]`. Same for a stale `__methods__/` folder: `git mv __methods__ mtds` and update the same `#[path]` mount. Exemption: a crate listed in `[[rules.lint.mtds.exempt]]` (the entry is the user's decision, never yours; it needs a reason and an existing crate path) may keep anything-else methods in a plain `impl` block; justified only when the crate cannot depend on `atomic-delegate-macros`, which is the case for `lele-snake-case`.",
 )]
 #[rustfmt::skip]
-impl Rule for Mtds {
-    #[atomic_delegate(Mtds, Rule)]
+impl Rule for MtdsLayout {
+    #[atomic_delegate(MtdsLayout, Rule)]
     fn relations(&self) -> &'static [RuleRelation] {}
-    #[atomic_delegate(Mtds, Rule)]
+    #[atomic_delegate(MtdsLayout, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
 }
 
 #[rustfmt::skip]
-impl Mtds {
+impl MtdsLayout {
     pub(crate) fn is_index_file(rel: &Path) -> bool {
         Self::file_stem(rel).is_some_and(|stem| stem == "mod")
     }
 }
 
 #[atomic_delegates]
-impl Mtds {
+impl MtdsLayout {
     pub(crate) fn has_any_method(impl_block: &syn::ItemImpl) -> bool {}
     pub(crate) fn names_str(idents: &[&syn::Ident]) -> String {}
     pub(crate) fn is_one_line_body(method: &syn::ImplItemFn) -> bool {}

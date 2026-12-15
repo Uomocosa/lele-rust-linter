@@ -16,17 +16,17 @@ pub fn check_root_indexes(
     let glue = Path::new("mod.rs");
     let expected_glue = common::DeclaredType::glue_index_content(&root_names);
     if project.methods_parsed_files.contains_key(glue) {
-        if rules::mtds::Mtds::read_methods_file(project, glue).as_deref()
+        if rules::mtds_layout::MtdsLayout::read_methods_file(project, glue).as_deref()
             != Some(expected_glue.as_str())
         {
-            violations.push(rules::mtds::Mtds::file_violation(
+            violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                 project,
                 glue,
                 format!("`{label}/mod.rs` is out of date — run `lele-lint --sync-methods`"),
             ));
         }
     } else {
-        violations.push(rules::mtds::Mtds::file_violation(
+        violations.push(rules::mtds_layout::MtdsLayout::file_violation(
             project,
             glue,
             format!("missing `{label}/mod.rs` — run `lele-lint --sync-methods`"),
@@ -41,10 +41,10 @@ pub fn check_root_indexes(
         let mod_rel = Path::new(root).join("mod.rs");
         let expected = common::DeclaredType::root_index_content(&in_root);
         if project.methods_parsed_files.contains_key(&mod_rel) {
-            if rules::mtds::Mtds::read_methods_file(project, &mod_rel).as_deref()
+            if rules::mtds_layout::MtdsLayout::read_methods_file(project, &mod_rel).as_deref()
                 != Some(expected.as_str())
             {
-                violations.push(rules::mtds::Mtds::file_violation(
+                violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                     project,
                     &mod_rel,
                     format!(
@@ -54,7 +54,7 @@ pub fn check_root_indexes(
                 ));
             }
         } else {
-            violations.push(rules::mtds::Mtds::file_violation(
+            violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                 project,
                 &mod_rel,
                 format!(

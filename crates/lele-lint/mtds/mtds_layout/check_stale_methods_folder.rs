@@ -31,7 +31,7 @@ pub fn check_stale_methods_folder(project: &Project) -> Vec<RuleViolation> {
         }
         violations.push(RuleViolation::from_file(
             stale,
-            rules::mtds::Mtds::CODE,
+            rules::mtds_layout::MtdsLayout::CODE,
             format!(
                 "crate-root folder `{name}/` holds delegate bodies — rename it with `git mv {name} {DEFAULT_FOLDER_NAME}` and update the `#[path]` mount to `#[path = \"../{DEFAULT_FOLDER_NAME}/mod.rs\"]`"
             ),

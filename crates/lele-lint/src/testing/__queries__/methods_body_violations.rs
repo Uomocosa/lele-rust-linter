@@ -19,7 +19,7 @@ pub(crate) fn methods_body_violations(src: &str) -> Vec<RuleViolation> {
         .methods_parsed_files
         .insert(PathBuf::from("widget/spin.rs"), file.clone());
     project.fill_rustfmt_answers().unwrap();
-    mtds::mtds::check_body(
+    mtds::mtds_layout::check_body(
         &project,
         "widget",
         "spin",

@@ -14,7 +14,7 @@ pub fn check_orphans(
 ) -> Vec<RuleViolation> {
     let mut violations = Vec::new();
     for rel in project.methods_parsed_files.keys() {
-        if rules::mtds::Mtds::is_index_file(rel) {
+        if rules::mtds_layout::MtdsLayout::is_index_file(rel) {
             continue;
         }
         let (actual_root, inner) = if multi {
@@ -22,10 +22,10 @@ pub fn check_orphans(
         } else {
             (None, rel.clone())
         };
-        let Some(parent) = rules::mtds::Mtds::parent_dir(&inner) else {
+        let Some(parent) = rules::mtds_layout::MtdsLayout::parent_dir(&inner) else {
             continue;
         };
-        let Some(stem) = rules::mtds::Mtds::file_stem(&inner) else {
+        let Some(stem) = rules::mtds_layout::MtdsLayout::file_stem(&inner) else {
             continue;
         };
         if declared
@@ -43,10 +43,10 @@ pub fn check_orphans(
             if placed {
                 continue;
             }
-            violations.push(rules::mtds::Mtds::file_violation(
+            violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                 project,
                 rel,
-                rules::mtds::Mtds::wrong_root_message(
+                rules::mtds_layout::MtdsLayout::wrong_root_message(
                     project,
                     rel,
                     actual_root.as_ref(),
@@ -56,7 +56,7 @@ pub fn check_orphans(
             ));
             continue;
         }
-        violations.push(rules::mtds::Mtds::file_violation(
+        violations.push(rules::mtds_layout::MtdsLayout::file_violation(
             project,
             rel,
             format!(

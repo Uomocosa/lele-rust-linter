@@ -19,7 +19,7 @@ pub(crate) mod helpers_are_methods;
 pub(crate) mod impl_item_order;
 pub(crate) mod inline_trait_methods;
 pub(crate) mod mod_rs_purity;
-pub(crate) mod mtds;
+pub(crate) mod mtds_layout;
 pub(crate) mod no_allow_attributes;
 pub(crate) mod no_collection_newtype;
 pub(crate) mod no_comments;

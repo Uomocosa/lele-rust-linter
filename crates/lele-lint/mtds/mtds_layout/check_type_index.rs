@@ -14,10 +14,10 @@ pub fn check_type_index(
     let mod_rel = Path::new(type_snake).join("mod.rs");
     let expected = declared_type.index_content();
     if project.methods_parsed_files.contains_key(&mod_rel) {
-        if rules::mtds::Mtds::read_methods_file(project, &mod_rel).as_deref()
+        if rules::mtds_layout::MtdsLayout::read_methods_file(project, &mod_rel).as_deref()
             != Some(expected.as_str())
         {
-            return vec![rules::mtds::Mtds::file_violation(
+            return vec![rules::mtds_layout::MtdsLayout::file_violation(
                 project,
                 &mod_rel,
                 format!(
@@ -27,7 +27,7 @@ pub fn check_type_index(
         }
         return Vec::new();
     }
-    vec![rules::mtds::Mtds::file_violation(
+    vec![rules::mtds_layout::MtdsLayout::file_violation(
         project,
         &mod_rel,
         format!("missing `{root}/{type_snake}/mod.rs` — run `lele-lint --sync-methods`"),

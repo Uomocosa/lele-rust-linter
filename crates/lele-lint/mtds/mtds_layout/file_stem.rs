@@ -14,7 +14,7 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            rules::mtds::Mtds::file_stem(Path::new("src/thing/run.rs")),
+            rules::mtds_layout::MtdsLayout::file_stem(Path::new("src/thing/run.rs")),
             Some("run".to_string())
         );
     }

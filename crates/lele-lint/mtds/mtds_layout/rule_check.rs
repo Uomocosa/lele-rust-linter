@@ -2,7 +2,7 @@ use crate::rules;
 use crate::Project;
 use crate::RuleViolation;
 
-pub fn rule_check(_self: &rules::mtds::Mtds, project: &Project) -> Vec<RuleViolation> {
+pub fn rule_check(_self: &rules::mtds_layout::MtdsLayout, project: &Project) -> Vec<RuleViolation> {
     let mut violations = Vec::new();
     violations.extend(_self.method_visibility_rule_check(project));
     violations.extend(_self.atomic_delegates_rule_check(project));
@@ -19,6 +19,6 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert!(rule_check(&rules::mtds::Mtds, &Project::default()).is_empty());
+        assert!(rule_check(&rules::mtds_layout::MtdsLayout, &Project::default()).is_empty());
     }
 }

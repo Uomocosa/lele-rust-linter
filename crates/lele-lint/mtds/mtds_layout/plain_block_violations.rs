@@ -20,9 +20,9 @@ pub fn plain_block_violations(
         .iter()
         .any(|attr| ItemMarker(attr).is_rustfmt_skip());
     let file = project.absolute_src_path(rel_path);
-    let code = rules::mtds::Mtds::CODE;
+    let code = rules::mtds_layout::MtdsLayout::CODE;
     let root = project.methods_root_name();
-    let listed = rules::mtds::Mtds::is_no_delegates_crate(project);
+    let listed = rules::mtds_layout::MtdsLayout::is_no_delegates_crate(project);
     let impl_block_type = ImplBlock(impl_block).self_type_last().unwrap_or_default();
     let is_trait_impl = impl_block.trait_.is_some();
     let mut violations = Vec::new();
@@ -57,7 +57,8 @@ pub fn plain_block_violations(
             .any(|attr| ItemMarker(attr).is_rustfmt_skip());
         if !has_skip && method_has_skip {
             let is_method_one_liner = kind == PlacementKind::OneLiner
-                && (!block.is_delegate_call() || rules::mtds::Mtds::is_one_line_body(method));
+                && (!block.is_delegate_call()
+                    || rules::mtds_layout::MtdsLayout::is_one_line_body(method));
             if !is_method_one_liner {
                 violations.push(RuleViolation::from_file(file.clone(), code, format!(
                     "method `{name}` has `#[rustfmt::skip]` but is not a one-liner — remove the attribute so rustfmt formats it"
@@ -70,7 +71,9 @@ pub fn plain_block_violations(
         }
         match kind {
             PlacementKind::OneLiner if has_skip => {
-                if block.is_delegate_call() && !rules::mtds::Mtds::is_one_line_body(method) {
+                if block.is_delegate_call()
+                    && !rules::mtds_layout::MtdsLayout::is_one_line_body(method)
+                {
                     violations.push(RuleViolation::from_file(file.clone(), code, format!(
                         "one-liner method `{name}` spans several lines — put the body on one line, e.g. `{{ module::func(self) }}`"
                     )));
@@ -171,8 +174,13 @@ mod tests {
         let syn::Item::Impl(empty) = &file.items[3] else {
             panic!("expected an impl block");
         };
-        let check =
-            |block| rules::mtds::Mtds::plain_block_violations(&project, Path::new("foo.rs"), block);
+        let check = |block| {
+            rules::mtds_layout::MtdsLayout::plain_block_violations(
+                &project,
+                Path::new("foo.rs"),
+                block,
+            )
+        };
         assert!(check(two_statements).is_empty());
         assert_eq!(check(long_chain).len(), 1);
         assert!(check(empty).is_empty());
@@ -210,8 +218,13 @@ mod tests {
         let syn::Item::Impl(skipped) = &file.items[3] else {
             panic!("expected an impl block");
         };
-        let check =
-            |block| rules::mtds::Mtds::plain_block_violations(&project, Path::new("foo.rs"), block);
+        let check = |block| {
+            rules::mtds_layout::MtdsLayout::plain_block_violations(
+                &project,
+                Path::new("foo.rs"),
+                block,
+            )
+        };
         assert!(check(plain).is_empty());
         assert_eq!(check(skipped).len(), 1);
     }

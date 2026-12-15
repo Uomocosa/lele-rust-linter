@@ -15,9 +15,9 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            rules::mtds::Mtds::parent_dir(Path::new("src/thing/mod.rs")),
+            rules::mtds_layout::MtdsLayout::parent_dir(Path::new("src/thing/mod.rs")),
             Some("thing".to_string())
         );
-        assert!(rules::mtds::Mtds::parent_dir(Path::new("mod.rs")).is_none());
+        assert!(rules::mtds_layout::MtdsLayout::parent_dir(Path::new("mod.rs")).is_none());
     }
 }

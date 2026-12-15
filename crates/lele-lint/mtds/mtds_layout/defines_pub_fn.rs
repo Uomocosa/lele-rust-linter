@@ -16,7 +16,9 @@ mod tests {
     #[test]
     fn test_usage() {
         let file: syn::File = syn::parse_quote! { pub fn run() {} fn hidden() {} };
-        assert!(rules::mtds::Mtds::defines_pub_fn(&file, "run"));
-        assert!(!rules::mtds::Mtds::defines_pub_fn(&file, "hidden"));
+        assert!(rules::mtds_layout::MtdsLayout::defines_pub_fn(&file, "run"));
+        assert!(!rules::mtds_layout::MtdsLayout::defines_pub_fn(
+            &file, "hidden"
+        ));
     }
 }

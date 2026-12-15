@@ -14,7 +14,7 @@ pub fn check_duplicates(project: &Project) -> Vec<RuleViolation> {
         };
         violations.push(RuleViolation::from_file(
             project.absolute_src_path(rel),
-            rules::mtds::Mtds::CODE,
+            rules::mtds_layout::MtdsLayout::CODE,
             format!(
                 "type `{type_snake}` is declared in more than one source root (`{names}`) — declare each type in exactly one root"
             ),

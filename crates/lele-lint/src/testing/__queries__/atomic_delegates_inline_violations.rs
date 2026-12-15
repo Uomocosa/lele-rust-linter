@@ -27,7 +27,7 @@ pub(crate) fn atomic_delegates_inline_violations(
         .parsed_files
         .insert(PathBuf::from("foo.rs"), syn::parse_str(src).unwrap());
     project.fill_rustfmt_answers().unwrap();
-    mtds::mtds::atomic_delegates_rule_check(&rules::mtds::Mtds, &project)
+    mtds::mtds_layout::atomic_delegates_rule_check(&rules::mtds_layout::MtdsLayout, &project)
 }
 
 #[cfg(test)]

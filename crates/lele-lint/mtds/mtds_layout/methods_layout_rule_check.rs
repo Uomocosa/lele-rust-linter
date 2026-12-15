@@ -7,7 +7,7 @@ use crate::Project;
 use crate::RuleViolation;
 
 pub fn methods_layout_rule_check(
-    _self: &rules::mtds::Mtds,
+    _self: &rules::mtds_layout::MtdsLayout,
     project: &Project,
 ) -> Vec<RuleViolation> {
     let mut violations = Vec::new();
@@ -41,7 +41,7 @@ pub fn methods_layout_rule_check(
             for rel in &expected {
                 match project.methods_parsed_files.get(rel) {
                     Some(file) => violations.extend(
-                        rules::mtds::Mtds::check_body(
+                        rules::mtds_layout::MtdsLayout::check_body(
                             project,
                             type_snake,
                             method,
@@ -49,7 +49,7 @@ pub fn methods_layout_rule_check(
                             file,
                         ),
                     ),
-                    None => violations.push(rules::mtds::Mtds::file_violation(
+                    None => violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                         project,
                         rel,
                         format!(
@@ -63,13 +63,13 @@ pub fn methods_layout_rule_check(
         }
 
         if multi {
-            violations.extend(rules::mtds::Mtds::check_type_indexes(
+            violations.extend(rules::mtds_layout::MtdsLayout::check_type_indexes(
                 project,
                 &shell_roots,
                 type_snake,
             ));
         } else {
-            violations.extend(rules::mtds::Mtds::check_type_index(
+            violations.extend(rules::mtds_layout::MtdsLayout::check_type_index(
                 project,
                 type_snake,
                 declared_type,
@@ -77,7 +77,7 @@ pub fn methods_layout_rule_check(
         }
     }
 
-    violations.extend(rules::mtds::Mtds::check_orphans(
+    violations.extend(rules::mtds_layout::MtdsLayout::check_orphans(
         project,
         &declared,
         &shell_roots,
@@ -86,18 +86,26 @@ pub fn methods_layout_rule_check(
 
     if !declared.is_empty() {
         if multi {
-            violations.extend(rules::mtds::Mtds::check_root_indexes(project, &declared));
+            violations.extend(rules::mtds_layout::MtdsLayout::check_root_indexes(
+                project, &declared,
+            ));
         } else {
-            violations.extend(rules::mtds::Mtds::check_root_index(project, &declared));
+            violations.extend(rules::mtds_layout::MtdsLayout::check_root_index(
+                project, &declared,
+            ));
         }
     }
 
     if multi {
-        violations.extend(rules::mtds::Mtds::check_duplicates(project));
-        violations.extend(rules::mtds::Mtds::check_root_collisions(project));
+        violations.extend(rules::mtds_layout::MtdsLayout::check_duplicates(project));
+        violations.extend(rules::mtds_layout::MtdsLayout::check_root_collisions(
+            project,
+        ));
     }
 
-    violations.extend(rules::mtds::Mtds::check_stale_methods_folder(project));
+    violations.extend(rules::mtds_layout::MtdsLayout::check_stale_methods_folder(
+        project,
+    ));
 
     violations
 }
@@ -108,14 +116,14 @@ mod tests {
 
     use super::methods_layout_rule_check;
     use crate::rules;
-    use crate::rules::mtds::Mtds;
+    use crate::rules::mtds_layout::MtdsLayout;
     use crate::Entry;
     use crate::EntryKind;
     use crate::Project;
 
     #[test]
     fn test_usage() {
-        let rule = rules::mtds::Mtds;
+        let rule = rules::mtds_layout::MtdsLayout;
         let project = Project::default();
         assert!(methods_layout_rule_check(&rule, &project).is_empty());
     }
@@ -137,7 +145,7 @@ mod tests {
             )
             .unwrap(),
         );
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         assert!(
             violations
                 .iter()
@@ -156,7 +164,7 @@ mod tests {
             )
             .unwrap(),
         );
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         let body = violations
             .iter()
             .find(|d| d.message.contains("mtds/widget/spin.rs"))
@@ -188,7 +196,7 @@ mod tests {
             syn::parse_str(spin).unwrap(),
         );
         project.fill_rustfmt_answers().unwrap();
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         assert!(
             violations
                 .iter()
@@ -214,7 +222,7 @@ mod tests {
             )
             .unwrap(),
         );
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         assert!(!violations
             .iter()
             .any(|d| d.message.contains("body is a one-liner")));
@@ -230,7 +238,7 @@ mod tests {
             )
             .unwrap(),
         );
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         let body = violations
             .iter()
             .find(|d| d.message.contains("mtds/foo/rule_check.rs"))
@@ -249,7 +257,7 @@ mod tests {
             )
             .unwrap(),
         );
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         let body = violations
             .iter()
             .find(|d| d.message.contains("mtds/host_from/go.rs"))
@@ -275,7 +283,7 @@ mod tests {
             )
             .unwrap(),
         );
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         assert!(
             !violations
                 .iter()
@@ -308,7 +316,7 @@ mod tests {
             syn::parse_str(go).unwrap(),
         );
         project.fill_rustfmt_answers().unwrap();
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         assert!(
             violations.iter().any(|d| {
                 d.message.contains("body is a one-liner") && d.message.contains("host_from/go.rs")
@@ -381,7 +389,7 @@ mod tests {
                 .methods_parsed_files
                 .insert(PathBuf::from(rel), syn::parse_str(content).unwrap());
         }
-        let violations = methods_layout_rule_check(&Mtds, &project);
+        let violations = methods_layout_rule_check(&MtdsLayout, &project);
         assert!(
             violations.is_empty(),
             "companion body was reported: {violations:?}"

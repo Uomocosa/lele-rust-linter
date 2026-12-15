@@ -17,9 +17,10 @@ mod tests {
     fn test_usage() {
         let file: syn::File = syn::parse_quote! { pub fn run() -> u8 { 1 } };
         assert_eq!(
-            rules::mtds::Mtds::pub_fn_block(&file, "run").map(|block| block.stmts.len()),
+            rules::mtds_layout::MtdsLayout::pub_fn_block(&file, "run")
+                .map(|block| block.stmts.len()),
             Some(1)
         );
-        assert!(rules::mtds::Mtds::pub_fn_block(&file, "walk").is_none());
+        assert!(rules::mtds_layout::MtdsLayout::pub_fn_block(&file, "walk").is_none());
     }
 }

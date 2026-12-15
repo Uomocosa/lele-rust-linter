@@ -17,8 +17,8 @@ pub fn check_body(
     file: &syn::File,
 ) -> Vec<RuleViolation> {
     let mut violations = Vec::new();
-    if !rules::mtds::Mtds::defines_pub_fn(file, method) {
-        violations.push(rules::mtds::Mtds::file_violation(
+    if !rules::mtds_layout::MtdsLayout::defines_pub_fn(file, method) {
+        violations.push(rules::mtds_layout::MtdsLayout::file_violation(
             project,
             rel,
             format!(
@@ -27,13 +27,13 @@ pub fn check_body(
                 rel.display()
             ),
         ));
-    } else if let Some(block) = rules::mtds::Mtds::pub_fn_block(file, method) {
+    } else if let Some(block) = rules::mtds_layout::MtdsLayout::pub_fn_block(file, method) {
         let rustfmt_one_line = block
             .stmts
             .first()
             .is_some_and(|stmt| project.rustfmt_one_liner(rel, stmt));
         match FnBody(block).placement_kind(rustfmt_one_line) {
-            PlacementKind::OneLiner => violations.push(rules::mtds::Mtds::file_violation(
+            PlacementKind::OneLiner => violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                 project,
                 rel,
                 format!(
@@ -42,7 +42,7 @@ pub fn check_body(
                     rel.display()
                 ),
             )),
-            PlacementKind::SimpleBlock => violations.push(rules::mtds::Mtds::file_violation(
+            PlacementKind::SimpleBlock => violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                 project,
                 rel,
                 format!(
@@ -60,10 +60,10 @@ pub fn check_body(
         file,
     })
     .has_test_usage()
-        && !rules::mtds::Mtds::read_methods_file(project, rel)
+        && !rules::mtds_layout::MtdsLayout::read_methods_file(project, rel)
             .is_some_and(|text| RawCode(&text).ends_with_test_usage_opt_out())
     {
-        violations.push(rules::mtds::Mtds::file_violation(
+        violations.push(rules::mtds_layout::MtdsLayout::file_violation(
             project,
             rel,
             format!(

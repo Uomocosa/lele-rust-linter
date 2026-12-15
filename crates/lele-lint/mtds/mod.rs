@@ -42,7 +42,7 @@ pub mod linter;
 pub mod member_use_cache;
 pub mod mod_rs_purity;
 pub mod module_info;
-pub mod mtds;
+pub mod mtds_layout;
 pub mod no_allow_attributes;
 pub mod no_collection_newtype;
 pub mod no_comments;

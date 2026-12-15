@@ -32,13 +32,17 @@ mod tests {
             no_delegates: vec![entry.clone()],
             ..Project::default()
         };
-        assert!(rules::mtds::Mtds::is_no_delegates_crate(&listed));
+        assert!(rules::mtds_layout::MtdsLayout::is_no_delegates_crate(
+            &listed
+        ));
         let unlisted = Project {
             root: dir.path().join("crates/other"),
             config_dir: dir.path().to_path_buf(),
             no_delegates: vec![entry],
             ..Project::default()
         };
-        assert!(!rules::mtds::Mtds::is_no_delegates_crate(&unlisted));
+        assert!(!rules::mtds_layout::MtdsLayout::is_no_delegates_crate(
+            &unlisted
+        ));
     }
 }

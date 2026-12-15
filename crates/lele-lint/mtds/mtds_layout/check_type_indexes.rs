@@ -28,10 +28,10 @@ pub fn check_type_indexes(
         let mod_rel = Path::new(root).join(type_snake).join("mod.rs");
         let expected = scoped.index_content();
         if project.methods_parsed_files.contains_key(&mod_rel) {
-            if rules::mtds::Mtds::read_methods_file(project, &mod_rel).as_deref()
+            if rules::mtds_layout::MtdsLayout::read_methods_file(project, &mod_rel).as_deref()
                 != Some(expected.as_str())
             {
-                violations.push(rules::mtds::Mtds::file_violation(
+                violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                     project,
                     &mod_rel,
                     format!(
@@ -41,7 +41,7 @@ pub fn check_type_indexes(
                 ));
             }
         } else {
-            violations.push(rules::mtds::Mtds::file_violation(
+            violations.push(rules::mtds_layout::MtdsLayout::file_violation(
                 project,
                 &mod_rel,
                 format!(

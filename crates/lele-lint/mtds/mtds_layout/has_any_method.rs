@@ -12,8 +12,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let with_fn: syn::ItemImpl = syn::parse_quote! { impl Thing { fn run(&self) {} } };
-        assert!(rules::mtds::Mtds::has_any_method(&with_fn));
+        assert!(rules::mtds_layout::MtdsLayout::has_any_method(&with_fn));
         let without_fn: syn::ItemImpl = syn::parse_quote! { impl Thing { const N: u8 = 1; } };
-        assert!(!rules::mtds::Mtds::has_any_method(&without_fn));
+        assert!(!rules::mtds_layout::MtdsLayout::has_any_method(&without_fn));
     }
 }

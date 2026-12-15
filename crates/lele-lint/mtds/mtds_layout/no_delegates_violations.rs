@@ -4,7 +4,7 @@ use crate::Project;
 use crate::RuleViolation;
 
 pub fn no_delegates_violations(project: &Project) -> Vec<RuleViolation> {
-    let code = rules::mtds::Mtds::CODE;
+    let code = rules::mtds_layout::MtdsLayout::CODE;
     let config_path = project.config_base().join(config::CONFIG_FILENAME);
     let mut violations = Vec::new();
     for entry in &project.no_delegates {
@@ -54,7 +54,7 @@ mod tests {
             ],
             ..Project::default()
         };
-        let violations = rules::mtds::Mtds::no_delegates_violations(&project);
+        let violations = rules::mtds_layout::MtdsLayout::no_delegates_violations(&project);
         assert_eq!(violations.len(), 2);
         assert!(violations[0].message.contains("has no reason"));
         assert!(violations[1]

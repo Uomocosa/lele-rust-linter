@@ -23,7 +23,7 @@ pub fn default() -> Linter {
     rules::no_trivial_accessors::NoTrivialAccessors::register(&mut rules);
     rules::root_reexport::RootReexport::register(&mut rules);
     rules::domain_import::DomainImport::register(&mut rules);
-    rules::mtds::Mtds::register(&mut rules);
+    rules::mtds_layout::MtdsLayout::register(&mut rules);
     rules::constructor_no_skip::ConstructorNoSkip::register(&mut rules);
     rules::constants_placement::ConstantsPlacement::register(&mut rules);
     rules::container_placement::ContainerPlacement::register(&mut rules);

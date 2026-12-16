@@ -29,6 +29,7 @@ pub(crate) const TESTING_ROLE_TABLE: [(&str, TestingRole); 5] = [
     summary = "`src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`, `__fixtures__/`, `__fakes__/`.",
     why = "One place per kind of test helper means the next test finds the app builder, the world query, the fixture, the fake or the shared behaviour-free item instead of copying it (RATIONALE §17).",
     fix = "Move the file into `src/testing/__basic__/` (a behaviour-free item shared by two or more roles), `src/testing/__app__/` (an app builder), `src/testing/__queries__/` (a world query), `src/testing/__fixtures__/` (plain data) or `src/testing/__fakes__/` (a fake), or keep `src/testing/mod.rs` as the re-export. A `[[prelude]]` entry (`path`, `reason`) allows exactly that dir inside `src/testing/`.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for TestingLayout {

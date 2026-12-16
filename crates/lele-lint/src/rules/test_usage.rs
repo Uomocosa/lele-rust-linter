@@ -19,6 +19,7 @@ pub struct TestUsage;
     summary = "Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files (including alias-only files) and `__bevy_systems__/` system files need neither a test nor the opt-out.",
     why = "The usage test is the function's documentation: it shows how to call it and proves it works.",
     fix = "Add `#[cfg(test)] mod tests { #[test] fn test_usage() { .. } }` that calls the file's item and asserts its result; only a file with nothing to test ends with `// no test_usage necessary`. Plain-data files and `__bevy_systems__/` system files need no test and no opt-out — delete a stray opt-out there. A `[rules.lint.test_usage]` entry with `mode = \"branching-only\"` and `folders` requires a test in those folders only when the file's primary type has a branching (`if`/`match`/`?`/loop) body. Files under an active `[rules.lint.no_tests]` folder need no test and no opt-out.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for TestUsage {

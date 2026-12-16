@@ -17,6 +17,7 @@ pub struct NoAllowAttributes;
     summary = "No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and a reason (the file is relative to that lele.toml).",
     why = "Every silenced lint is a decision the user made on purpose, recorded with its reason.",
     fix = "Remove the `#[allow]`/`#[expect]` and fix the code the lint points at; a whitelist entry in `lele.toml` is the user's decision, never yours.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for NoAllowAttributes {

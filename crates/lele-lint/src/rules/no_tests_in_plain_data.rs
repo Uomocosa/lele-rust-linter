@@ -19,6 +19,7 @@ pub struct NoTestsInPlainData;
     summary = "No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`). No `#[cfg(test)]` inside `__basic__/` containers.",
     why = "Plain data has no behaviour of its own; it is tested through the code that uses it. Tuning values live in constants.rs and are not asserted (D8). Containers hold declarations only; test the function or method that uses the types instead.",
     fix = "Delete the `#[cfg(test)]` block from the plain-data file or the `__basic__/` file and test the method or function that uses the type instead.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for NoTestsInPlainData {

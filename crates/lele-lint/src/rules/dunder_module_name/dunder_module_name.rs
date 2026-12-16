@@ -24,6 +24,7 @@ impl DunderModuleName {
     summary = "A dunder folder or file (`__basic__/`) is declared `#[path = \"__basic__/mod.rs\"] mod basic;` under its plain name with the mount visibility the layout gives it — `basic` and the configured methods mount private, `traits`/`bevy_systems` `pub` or `pub(crate)` — and no `pub use`/`pub(crate) use` path goes through a code-dunder mount.",
     why = "The dunders mark the folder on disk (sorted first, not a domain); in code they are noise, so the module carries the plain name. Every item keeps exactly one public path: container items are re-exported flat from the owning module, and trait/system items are reached as `domain::traits::Trait` / `domain::bevy_systems::system`.",
     fix = "Declare the folder as `#[path = \"__basic__/mod.rs\"] mod basic;` (`basic` and the configured methods mount private; `traits`/`bevy_systems` `pub` or `pub(crate)`), write `basic::` in every path, never `__basic__`, and delete every `pub use traits::X;` / `pub use bevy_systems::y;` — refer to the item as `domain::traits::X` / `domain::bevy_systems::y` (`bevy_systems` re-exports are reported by lele-bevy-lint's `bevy_export`).",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for DunderModuleName {

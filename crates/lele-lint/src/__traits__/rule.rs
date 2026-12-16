@@ -15,13 +15,7 @@ pub trait Rule {
         &[]
     }
     fn namespace(&self) -> &'static str {
-        if self.code().starts_with("LELEBEVY") {
-            "bevy"
-        } else if self.code().starts_with("LELE") {
-            "lint"
-        } else {
-            "local"
-        }
+        "local"
     }
 }
 

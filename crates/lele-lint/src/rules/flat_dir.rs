@@ -21,6 +21,7 @@ pub struct FlatDir;
     summary = "A `[[flat_dir]]` dir holds only files, no subdirectories.",
     why = "A flat dir holds one file per item with shared items at the crate root; a subdirectory hides files from that layout and invites the nesting the flat layout forbids.",
     fix = "Move the nested files up into the flat dir itself, or delete the `[[flat_dir]]` entry if the dir is meant to nest.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for FlatDir {

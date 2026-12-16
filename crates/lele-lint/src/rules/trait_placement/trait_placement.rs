@@ -20,6 +20,7 @@ pub struct TraitPlacement;
     summary = "Every trait in `src/` lives in `<domain>/__traits__/<trait_snake>.rs` (crate-root traits in `__traits__/`), one trait per file named after it; a trait never repeats the `Trait` suffix.",
     why = "The `__traits__/` folder is the domain's implementable-role edge: the folder says what the files hold, so each trait keeps its atomic file, named after it, mounted `pub mod traits;` and reached as `domain::traits::<Trait>`.",
     fix = "Move the trait into `<domain>/__traits__/<trait_snake>.rs`, mount the folder with `#[path = \"__traits__/mod.rs\"] pub mod traits;` and refer to the trait as `domain::traits::<Trait>` — never re-export it (`pub use traits::X;` is a LELECORE018 error); rename a `…Trait` trait to its bare name — the folder already says it is a trait.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for TraitPlacement {

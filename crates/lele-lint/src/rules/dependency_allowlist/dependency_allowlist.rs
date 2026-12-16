@@ -17,6 +17,7 @@ pub struct DependencyAllowlist;
     summary = "`Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member; a `workspace = true` path outside the workspace root is external and ignored.",
     why = "A crate's workspace dependencies are its reviewed external surface; `depends_on` is the declared list, so an unlisted path dependency is either a missing declaration or a dependency that should not exist. A `workspace = true` entry whose root `path` resolves outside the workspace root belongs to another workspace and is not part of this surface.",
     fix = "Add the missing member to `[package] depends_on` in the crate's `lele.toml` (its package name or its directory name), or drop the `Cargo.toml` dependency; remove `depends_on` names that match no workspace member. A `workspace = true` dep only counts when its root `path` resolves to a workspace member; outside-root paths need no `depends_on` entry. A `[rules.lint.dependency_allowlist]` entry (`level`, no `mode`/`folders`) turns the check on.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for DependencyAllowlist {

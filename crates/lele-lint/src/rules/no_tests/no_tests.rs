@@ -18,6 +18,7 @@ pub struct NoTests;
     summary = "Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.",
     why = "Data and generated-mirror folders are covered where their types are used; tests there duplicate that coverage and rot with the mirror.",
     fix = "Delete the `#[cfg(test)]` block or `#[test]` from the file under the listed folder and cover the behaviour in the test of the method or function that uses the type. A `[rules.lint.no_tests]` entry (`folders`, `level`, no `mode`) lists the folders.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for NoTests {

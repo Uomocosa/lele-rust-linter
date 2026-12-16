@@ -18,6 +18,7 @@ pub struct ImplItemOrder;
     summary = "A type's impls in `src/` follow one order: `impl Default`, constructors (receiver-less fns returning `Self`, `impl From`/`TryFrom`/`FromStr`), other trait impls, `pub` fns, then `pub(crate)` fns. Method shells sit in one `#[atomic_delegates]` block per group (constructor/pub/pub(crate)); no block mixes groups.",
     why = "Every type file reads the same way: how a value is made, what it is, its API, then its internal machinery.",
     fix = "Reorder the type's impl blocks and items: `impl Default`, constructors and `From`/`TryFrom`/`FromStr`, other trait impls, `pub` fns, then `pub(crate)` fns. Split `#[atomic_delegates]` blocks so each holds shells of one group only.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for ImplItemOrder {

@@ -30,6 +30,7 @@ pub struct Imports;
     summary = "Import the domain, not the item: `use crate::stock;` then `stock::Item`. `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`). `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).",
     why = "The domain prefix at every use site says where a name comes from, so names never need to be unique crate-wide. `super::` paths break when files move; domain paths read the same from every file. All cross-domain dependencies of a file are then visible in its `use` lines at the top.",
     fix = "Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site. Re-exports (`pub`/`pub(crate) use`, with or without cfg attributes) are exempt. A `[[glob_import]]` entry (`module`, `folders`, `reason`) allows exactly `use crate::<module>::*;` in the listed folders. Replace `super::x` with the domain path: add `use crate::<domain>;` and write `<domain>::x`. Move each `crate::a::B` used in the body into a `use` line at the top of the file and use the short name.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for Imports {

@@ -21,6 +21,7 @@ pub struct ContainerPlacement;
     summary = "Behavior-free types (plain structs, enums, newtypes, aliases, ECS markers) go in the domain's `__basic__/<role>.rs`.",
     why = "Small data types don't need a file and a test each; grouping them keeps atomic files for code that does something.",
     fix = "Move the behavior-free type into its domain's `__basic__/<role>.rs` (`structs.rs`, `enums.rs`, ...) and import it as `basic::<Type>`; a type with an `impl` keeps its own file.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for ContainerPlacement {

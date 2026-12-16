@@ -19,6 +19,7 @@ pub struct NoCollectionNewtype;
     summary = "No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use `Vec<Room>`. A wrapper that guards an invariant of the collection is allowed when listed in `[[rules.lint.no_collection_newtype.exempt]]` with a reason, and it has a private field, `Deref` without `DerefMut`, and an impl. A wrapper over an unsigned-integer collection (`Bytes(Vec<u8>)`) is exempt: neither `u8` nor `Vec<u8>` says what the bytes are.",
     why = "The element is the concept; a collection wrapper hides the standard collection API behind a new name.",
     fix = "Delete the collection wrapper; wrap the element instead (`Room(String)`) and hold a plain `Vec<Room>`. Bevy Resource types are exempt: Bevy needs a named type for a resource. Keep a wrapper only when the collection has a rule every holder must respect (size cap, ordering, uniqueness) — `Deck(Vec<Card>)` with at most 52 cards is one, `Rooms(Vec<Room>)` with nothing to enforce is not. Then ask the user to list it in `[[rules.lint.no_collection_newtype.exempt]]` (the entry is the user's decision, never yours; its `file` is relative to that lele.toml), give it a private field, `#[derive(Deref)]` without `DerefMut`, and check the invariant in `TryFrom` or its methods; inside them reach the collection with `let Self(cards) = self;`.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for NoCollectionNewtype {

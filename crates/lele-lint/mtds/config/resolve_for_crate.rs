@@ -182,6 +182,9 @@ mod tests {
             fn code(&self) -> &'static str {
                 "LELEBEVY999"
             }
+            fn namespace(&self) -> &'static str {
+                "bevy"
+            }
             fn doc(&self) -> RuleDoc {
                 RuleDoc {
                     category: Category::Style,

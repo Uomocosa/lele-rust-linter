@@ -313,12 +313,13 @@ fn every_rule_file_is_registered() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Codes are `LELEBEVY001..N` and `LELEBEVYTEST001..M` contiguous, each in
-/// registration order.
+/// the `bevy` namespace, in registration order.
 #[test]
 fn codes_are_contiguous_in_registration_order() {
     let mut bevy_next: u32 = 1;
     let mut test_next: u32 = 1;
     for rule in BevyLinter::default().rules.iter() {
+        assert_eq!(rule.namespace(), "bevy", "{}", rule.name());
         let code = rule.code();
         if let Some(suffix) = code.strip_prefix("LELEBEVYTEST") {
             assert_eq!(suffix, format!("{test_next:03}"), "{}", rule.name());

@@ -18,6 +18,7 @@ pub struct NoCrossDomainReexport;
     summary = "A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.",
     why = "Each domain's `mod.rs` then describes only that domain, and the crate's public surface is in one file.",
     fix = "Delete the `pub use` of another domain's item from this `mod.rs` and add it to `lib.rs` instead. A `[[prelude]]` entry (`path`, `reason`) allows exactly that dir's `mod.rs` to hold only `pub use` lines.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for NoCrossDomainReexport {

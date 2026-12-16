@@ -44,5 +44,6 @@ mod tests {
         };
         assert_eq!(rule.code(), "LELE001");
         assert_eq!(rule.name(), "stub");
+        assert_eq!(rule.namespace(), "local");
     }
 }

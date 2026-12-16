@@ -17,6 +17,7 @@ pub struct Docs;
     summary = "Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a `///` doc comment.",
     why = "In vocabulary-style folders the public surface is the product; a doc comment states the domain meaning where the item is defined.",
     fix = "Add a `///` doc comment stating what one value of the item is. A `[rules.lint.docs]` entry (`folders`, `level`, no `mode`) lists the folders; `no_comments` allows `///` there.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for Docs {

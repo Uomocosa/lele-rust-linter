@@ -24,6 +24,7 @@ pub struct AtomicFile;
     summary = "One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds `pub struct Guest`). Files under `__bevy_systems__/` are exempt from method-file inference (a Bevy system file may start with a type's stem).",
     why = "A file name tells you exactly what is inside; finding code means finding a file, and every unit gets its own test.",
     fix = "Give each extra public item its own file named after it (`pub struct Guest` → `guest.rs`), or rename the file to match its single item; then update the `mod`/`pub use` lines. Companions of the file's main type may stay when `companion_colocation` is active for the folder. An exported `macro_rules!` (`#[macro_export]` or re-exported with `pub`/`pub(crate) use` in the same file) counts as a public item named after the macro: a file named after that macro passes the filename check, while its other public items are still reported here. A macro named after the file (snake_case) beside the file's same-named primary type is that item's companion and is not reported as a second public item.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for AtomicFile {

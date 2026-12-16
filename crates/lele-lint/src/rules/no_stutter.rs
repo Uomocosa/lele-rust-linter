@@ -26,6 +26,7 @@ pub struct NoStutter;
     summary = "A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`). No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.",
     why = "Code always says `freenet::Client` through the domain prefix, so the prefix in the type name is said twice. The module and type say the same word twice; the type name alone is already unambiguous.",
     fix = "Drop the folder name from the type name (`freenet::FreenetClient` → `freenet::Client`) and update every use. Import the type once (`use crate::Meters;`) and write `Meters` instead of `meters::Meters`.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for NoStutter {

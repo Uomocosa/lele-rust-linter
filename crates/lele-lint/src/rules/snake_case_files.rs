@@ -17,6 +17,7 @@ pub struct SnakeCaseFiles;
     summary = "File and folder names are snake_case.",
     why = "Module names are derived from file names; one casing keeps paths predictable.",
     fix = "Rename the file or folder to snake_case and update the `mod` line that declares it.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for SnakeCaseFiles {

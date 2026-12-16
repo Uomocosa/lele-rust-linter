@@ -26,6 +26,7 @@ pub struct Errors;
     summary = "A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a helper taking `…Error`): keep it as a `#[source]`/`#[from]` field. An `#[error(\"…\")]` message does not print its own source (the `#[from]`/`#[source]`/`source` field); use `#[error(transparent)]` to forward it instead.",
     why = "Text throws away the error's type, its `source()` chain and `?` conversions; callers can only print it, never match or inspect it. Error reporters walk the `source()` chain and print every cause, so a message that also prints the source shows it twice. A binary reports `error: cause: cause…` by walking `source()` once, at the top.",
     fix = "Keep the caught error as a typed field: `#[from] source: io::Error` or `#[source]`, instead of `.to_string()` or `format!`. Remove the source field (`{0}`, `{source}`) from the `#[error(\"…\")]` text, or use `#[error(transparent)]` to forward it.",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for Errors {

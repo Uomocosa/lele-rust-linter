@@ -16,6 +16,7 @@ pub struct NoPositional;
     summary = "No positional field access (`.0`, `.1`).",
     why = "A single-field newtype derefs to its value and multi-field types have names, so a number never stands for a meaning.",
     fix = "Replace `.0` with deref (`*value`) on single-field newtypes; give tuple structs with two or more fields named fields; destructure a plain tuple instead (`let (a, b) = pair;`).",
+    namespace = "lint",
 )]
 #[rustfmt::skip]
 impl Rule for NoPositional {

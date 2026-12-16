@@ -330,15 +330,15 @@ mod tests {
         let top_comment = ConfigSync::rule_comment(rules[1].as_ref());
         let fix = "add a table for LELE901 (required), required by LELE900 (requirer)";
         let without = format!(
-            "{header}{top_comment}\n[rules.lint.requirer]\nlevel = \"deny\"\n",
+            "{header}{top_comment}\n[rules.local.requirer]\nlevel = \"deny\"\n",
             header = config_format::HEADER
         );
         assert!(check_text_with_aliases(&without, &rules, RULE_ALIASES)
             .iter()
             .any(|problem| problem.contains(fix)));
         let with = format!(
-            "{header}{base_comment}\n[rules.lint.required]\nlevel = \"deny\"\n\
-             {top_comment}\n[rules.lint.requirer]\nlevel = \"deny\"\n",
+            "{header}{base_comment}\n[rules.local.required]\nlevel = \"deny\"\n\
+             {top_comment}\n[rules.local.requirer]\nlevel = \"deny\"\n",
             header = config_format::HEADER
         );
         assert!(!check_text_with_aliases(&with, &rules, RULE_ALIASES)

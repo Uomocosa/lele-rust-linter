@@ -365,6 +365,7 @@ fn codes_are_contiguous_in_registration_order() {
     let mut letest = expected_letest.iter();
     let mut core_series = expected_core.iter();
     for rule in Linter::default().rules.iter() {
+        assert_eq!(rule.namespace(), "lint", "{}", rule.name());
         let code = rule.code();
         if code.starts_with("LELECORE") {
             assert_eq!(

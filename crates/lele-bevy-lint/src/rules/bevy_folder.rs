@@ -5,40 +5,26 @@ use lele_lint::Project;
 use lele_lint::RuleDoc;
 use lele_lint::RuleViolation;
 use lele_lint::traits::Rule;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use syn::visit::Visit;
 
 use crate::scan;
 
 pub struct BevyFolder;
 
-impl BevyFolder {
-    pub const NAME: &'static str = "bevy_folder";
-    pub const CODE: &'static str = "LELEBEVY002";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Layout,
-        summary: "A `pub fn` registered with `app.add_systems()` whose parameters read Bevy system types must live in the domain's `__bevy_systems__/` folder; a folder literally named `bevy_systems/` is reported for renaming.",
-        why: "Systems are the domain's Bevy edge; keeping them in one dunder folder makes the plugin surface readable.",
-        fix: "Move the system into `<domain>/__bevy_systems__/<system>.rs`, re-export it from `__bevy_systems__/mod.rs` only, and register it as `<domain>::bevy_systems::<system>`; a folder literally named `bevy_systems/` is renamed to `__bevy_systems__/` and mounted with `#[path = \"__bevy_systems__/mod.rs\"] pub mod bevy_systems;`.",
-        bad: rule_examples!("bevy_folder/bad"),
-        good: rule_examples!("bevy_folder/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELEBEVY002",
+    name = "bevy_folder",
+    category = Layout,
+    summary = "A `pub fn` registered with `app.add_systems()` whose parameters read Bevy system types must live in the domain's `__bevy_systems__/` folder; a folder literally named `bevy_systems/` is reported for renaming.",
+    why = "Systems are the domain's Bevy edge; keeping them in one dunder folder makes the plugin surface readable.",
+    fix = "Move the system into `<domain>/__bevy_systems__/<system>.rs`, re-export it from `__bevy_systems__/mod.rs` only, and register it as `<domain>::bevy_systems::<system>`; a folder literally named `bevy_systems/` is renamed to `__bevy_systems__/` and mounted with `#[path = \"__bevy_systems__/mod.rs\"] pub mod bevy_systems;`.",
+    namespace = "bevy",
+)]
 #[rustfmt::skip]
 impl Rule for BevyFolder {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(BevyFolder, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl BevyFolder {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(Self));
-    }
 }
 
 impl BevyFolder {

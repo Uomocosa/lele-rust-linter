@@ -9,7 +9,7 @@ use crate::RuleRelation;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::collections::HashSet;
@@ -17,35 +17,20 @@ use std::path::Path;
 
 pub struct AtomicFile;
 
-impl AtomicFile {
-    pub const NAME: &'static str = "atomic_file";
-    pub const CODE: &'static str = "LELECORE001";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Layout,
-        summary: "One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds `pub struct Guest`). Files under `__bevy_systems__/` are exempt from method-file inference (a Bevy system file may start with a type's stem).",
-        why: "A file name tells you exactly what is inside; finding code means finding a file, and every unit gets its own test.",
-        fix: "Give each extra public item its own file named after it (`pub struct Guest` → `guest.rs`), or rename the file to match its single item; then update the `mod`/`pub use` lines. Companions of the file's main type may stay when `companion_colocation` is active for the folder. An exported `macro_rules!` (`#[macro_export]` or re-exported with `pub`/`pub(crate) use` in the same file) counts as a public item named after the macro: a file named after that macro passes the filename check, while its other public items are still reported here. A macro named after the file (snake_case) beside the file's same-named primary type is that item's companion and is not reported as a second public item.",
-        bad: rule_examples!("atomic_file/bad"),
-        good: rule_examples!("atomic_file/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELECORE001",
+    name = "atomic_file",
+    category = Layout,
+    summary = "One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds `pub struct Guest`). Files under `__bevy_systems__/` are exempt from method-file inference (a Bevy system file may start with a type's stem).",
+    why = "A file name tells you exactly what is inside; finding code means finding a file, and every unit gets its own test.",
+    fix = "Give each extra public item its own file named after it (`pub struct Guest` → `guest.rs`), or rename the file to match its single item; then update the `mod`/`pub use` lines. Companions of the file's main type may stay when `companion_colocation` is active for the folder. An exported `macro_rules!` (`#[macro_export]` or re-exported with `pub`/`pub(crate) use` in the same file) counts as a public item named after the macro: a file named after that macro passes the filename check, while its other public items are still reported here. A macro named after the file (snake_case) beside the file's same-named primary type is that item's companion and is not reported as a second public item.",
+)]
 #[rustfmt::skip]
 impl Rule for AtomicFile {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(AtomicFile, Rule)]
     fn relations(&self) -> &'static [RuleRelation] {}
     #[atomic_delegate(AtomicFile, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl AtomicFile {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(AtomicFile));
-    }
 }
 
 #[atomic_delegates]

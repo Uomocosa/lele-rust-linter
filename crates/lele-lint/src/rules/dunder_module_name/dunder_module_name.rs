@@ -8,30 +8,25 @@ use crate::RuleDoc;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::path::Path;
 
 pub struct DunderModuleName;
 
 impl DunderModuleName {
-    pub const NAME: &'static str = "dunder_module_name";
-    pub const CODE: &'static str = "LELECORE018";
     pub(crate) const BEVY_OWNED_MOUNT: &'static str = "bevy_systems";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Layout,
-        summary: "A dunder folder or file (`__basic__/`) is declared `#[path = \"__basic__/mod.rs\"] mod basic;` under its plain name with the mount visibility the layout gives it — `basic` and the configured methods mount private, `traits`/`bevy_systems` `pub` or `pub(crate)` — and no `pub use`/`pub(crate) use` path goes through a code-dunder mount.",
-        why: "The dunders mark the folder on disk (sorted first, not a domain); in code they are noise, so the module carries the plain name. Every item keeps exactly one public path: container items are re-exported flat from the owning module, and trait/system items are reached as `domain::traits::Trait` / `domain::bevy_systems::system`.",
-        fix: "Declare the folder as `#[path = \"__basic__/mod.rs\"] mod basic;` (`basic` and the configured methods mount private; `traits`/`bevy_systems` `pub` or `pub(crate)`), write `basic::` in every path, never `__basic__`, and delete every `pub use traits::X;` / `pub use bevy_systems::y;` — refer to the item as `domain::traits::X` / `domain::bevy_systems::y` (`bevy_systems` re-exports are reported by lele-bevy-lint's `bevy_export`).",
-        bad: rule_examples!("dunder_module_name/bad"),
-        good: rule_examples!("dunder_module_name/good"),
-    };
 }
 
+#[lele_rule(
+    code = "LELECORE018",
+    name = "dunder_module_name",
+    category = Layout,
+    summary = "A dunder folder or file (`__basic__/`) is declared `#[path = \"__basic__/mod.rs\"] mod basic;` under its plain name with the mount visibility the layout gives it — `basic` and the configured methods mount private, `traits`/`bevy_systems` `pub` or `pub(crate)` — and no `pub use`/`pub(crate) use` path goes through a code-dunder mount.",
+    why = "The dunders mark the folder on disk (sorted first, not a domain); in code they are noise, so the module carries the plain name. Every item keeps exactly one public path: container items are re-exported flat from the owning module, and trait/system items are reached as `domain::traits::Trait` / `domain::bevy_systems::system`.",
+    fix = "Declare the folder as `#[path = \"__basic__/mod.rs\"] mod basic;` (`basic` and the configured methods mount private; `traits`/`bevy_systems` `pub` or `pub(crate)`), write `basic::` in every path, never `__basic__`, and delete every `pub use traits::X;` / `pub use bevy_systems::y;` — refer to the item as `domain::traits::X` / `domain::bevy_systems::y` (`bevy_systems` re-exports are reported by lele-bevy-lint's `bevy_export`).",
+)]
 #[rustfmt::skip]
 impl Rule for DunderModuleName {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(DunderModuleName, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
 }
@@ -43,13 +38,6 @@ impl DunderModuleName {
         file: &syn::File,
         project: &Project,
     ) -> Vec<rules::dunder_module_name::ReexportHit> {
-    }
-}
-
-#[rustfmt::skip]
-impl DunderModuleName {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(DunderModuleName));
     }
 }
 

@@ -7,38 +7,23 @@ use crate::RuleDoc;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::collections::HashSet;
 
 pub struct RootReexport;
 
-impl RootReexport {
-    pub const NAME: &'static str = "root_reexport";
-    pub const CODE: &'static str = "LELE015";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Imports,
-        summary: "A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root fn file is a private `mod` plus `pub use`.",
-        why: "Root items are used as `crate::Meters`, never `crate::meters::Meters`.",
-        fix: "In `lib.rs`, declare the root file as a private `mod meters;` and re-export its item with `pub use meters::Meters;`.",
-        bad: rule_examples!("root_reexport/bad"),
-        good: rule_examples!("root_reexport/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELE015",
+    name = "root_reexport",
+    category = Imports,
+    summary = "A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root fn file is a private `mod` plus `pub use`.",
+    why = "Root items are used as `crate::Meters`, never `crate::meters::Meters`.",
+    fix = "In `lib.rs`, declare the root file as a private `mod meters;` and re-export its item with `pub use meters::Meters;`.",
+)]
 #[rustfmt::skip]
 impl Rule for RootReexport {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(RootReexport, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl RootReexport {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(RootReexport));
-    }
 }
 
 #[atomic_delegates]

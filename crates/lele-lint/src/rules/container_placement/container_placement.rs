@@ -8,39 +8,24 @@ use crate::RuleViolation;
 use crate::Visibility;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::path::Path;
 use std::path::PathBuf;
 
 pub struct ContainerPlacement;
 
-impl ContainerPlacement {
-    pub const NAME: &'static str = "container_placement";
-    pub const CODE: &'static str = "LELE020";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Layout,
-        summary: "Behavior-free types (plain structs, enums, newtypes, aliases, ECS markers) go in the domain's `__basic__/<role>.rs`.",
-        why: "Small data types don't need a file and a test each; grouping them keeps atomic files for code that does something.",
-        fix: "Move the behavior-free type into its domain's `__basic__/<role>.rs` (`structs.rs`, `enums.rs`, ...) and import it as `basic::<Type>`; a type with an `impl` keeps its own file.",
-        bad: rule_examples!("container_placement/bad"),
-        good: rule_examples!("container_placement/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELE020",
+    name = "container_placement",
+    category = Layout,
+    summary = "Behavior-free types (plain structs, enums, newtypes, aliases, ECS markers) go in the domain's `__basic__/<role>.rs`.",
+    why = "Small data types don't need a file and a test each; grouping them keeps atomic files for code that does something.",
+    fix = "Move the behavior-free type into its domain's `__basic__/<role>.rs` (`structs.rs`, `enums.rs`, ...) and import it as `basic::<Type>`; a type with an `impl` keeps its own file.",
+)]
 #[rustfmt::skip]
 impl Rule for ContainerPlacement {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(ContainerPlacement, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl ContainerPlacement {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(ContainerPlacement));
-    }
 }
 
 impl ContainerPlacement {

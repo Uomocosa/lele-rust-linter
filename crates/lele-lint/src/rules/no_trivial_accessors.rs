@@ -6,39 +6,24 @@ use crate::RuleDoc;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::collections::HashMap;
 use std::collections::HashSet;
 
 pub struct NoTrivialAccessors;
 
-impl NoTrivialAccessors {
-    pub const NAME: &'static str = "no_trivial_accessors";
-    pub const CODE: &'static str = "LELE014";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Types,
-        summary: "No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)` or a plain conversion (`.clone()`, `.as_str()`, ...).",
-        why: "The field is already public; an accessor adds a second name for the same thing.",
-        fix: "Delete the getter or setter and make callers read or write the public field directly.",
-        bad: rule_examples!("no_trivial_accessors/bad"),
-        good: rule_examples!("no_trivial_accessors/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELE014",
+    name = "no_trivial_accessors",
+    category = Types,
+    summary = "No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)` or a plain conversion (`.clone()`, `.as_str()`, ...).",
+    why = "The field is already public; an accessor adds a second name for the same thing.",
+    fix = "Delete the getter or setter and make callers read or write the public field directly.",
+)]
 #[rustfmt::skip]
 impl Rule for NoTrivialAccessors {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(NoTrivialAccessors, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl NoTrivialAccessors {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(NoTrivialAccessors));
-    }
 }
 
 #[atomic_delegates]

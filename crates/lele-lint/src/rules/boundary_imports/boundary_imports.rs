@@ -8,7 +8,7 @@ use crate::RuleDoc;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::path::Path;
@@ -16,33 +16,18 @@ use std::path::PathBuf;
 
 pub struct BoundaryImports;
 
-impl BoundaryImports {
-    pub const NAME: &'static str = "boundary_imports";
-    pub const CODE: &'static str = "LELE033";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Imports,
-        summary: "A `[[boundary]]` folder may not use any path from its `cannot_use` list.",
-        why: "A boundary marks a pure core; forbidden imports are how I/O and frameworks leak in.",
-        fix: "Remove the forbidden import from the boundary folder and pass the needed data in from outside; never edit `lele.toml` to allow it.",
-        bad: rule_examples!("boundary_imports/bad"),
-        good: rule_examples!("boundary_imports/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELE033",
+    name = "boundary_imports",
+    category = Imports,
+    summary = "A `[[boundary]]` folder may not use any path from its `cannot_use` list.",
+    why = "A boundary marks a pure core; forbidden imports are how I/O and frameworks leak in.",
+    fix = "Remove the forbidden import from the boundary folder and pass the needed data in from outside; never edit `lele.toml` to allow it.",
+)]
 #[rustfmt::skip]
 impl Rule for BoundaryImports {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(BoundaryImports, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl BoundaryImports {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(BoundaryImports));
-    }
 }
 
 impl BoundaryImports {

@@ -7,7 +7,7 @@ use crate::RuleRelation;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::path::Path;
@@ -15,24 +15,16 @@ use std::path::PathBuf;
 
 pub struct ConstantsPlacement;
 
-impl ConstantsPlacement {
-    pub const NAME: &'static str = "constants_placement";
-    pub const CODE: &'static str = "LELE019";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Layout,
-        summary: "A constant lives in the nearest `constants.rs` (or `__basic__/constants.rs`) shared by all its users.",
-        why: "Constants placed too high leak across domains; placed too low they get duplicated. Every expression or type path whose last segment is the const counts, bare or qualified; `use` items never count, the defining file is never a user, files under `src/testing/` are never checked, and usages inside `#[cfg(test)]` modules never count.",
-        fix: "Move the constant into `constants.rs` (or `__basic__/constants.rs`) of the nearest folder that contains every file using it, creating the file if needed, and import it from there.",
-        bad: rule_examples!("constants_placement/bad"),
-        good: rule_examples!("constants_placement/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELE019",
+    name = "constants_placement",
+    category = Layout,
+    summary = "A constant lives in the nearest `constants.rs` (or `__basic__/constants.rs`) shared by all its users.",
+    why = "Constants placed too high leak across domains; placed too low they get duplicated. Every expression or type path whose last segment is the const counts, bare or qualified; `use` items never count, the defining file is never a user, files under `src/testing/` are never checked, and usages inside `#[cfg(test)]` modules never count.",
+    fix = "Move the constant into `constants.rs` (or `__basic__/constants.rs`) of the nearest folder that contains every file using it, creating the file if needed, and import it from there.",
+)]
 #[rustfmt::skip]
 impl Rule for ConstantsPlacement {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(ConstantsPlacement, Rule)]
     fn relations(&self) -> &'static [RuleRelation] {}
     #[atomic_delegate(ConstantsPlacement, Rule)]
@@ -41,9 +33,6 @@ impl Rule for ConstantsPlacement {
 
 #[rustfmt::skip]
 impl ConstantsPlacement {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(ConstantsPlacement));
-    }
     pub(crate) fn sibling_constants(rel_path: &Path, project: &Project) -> PathBuf {
         Self::constants_target(project, &Self::parent_dir(rel_path))
     }

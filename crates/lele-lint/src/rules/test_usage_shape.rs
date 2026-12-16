@@ -8,7 +8,7 @@ use crate::RuleDoc;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::path::Path;
 
 #[path = "test_usage_shape/__basic__/mod.rs"]
@@ -20,33 +20,18 @@ pub(crate) use test_usage_calls::TestUsageCalls;
 
 pub struct TestUsageShape;
 
-impl TestUsageShape {
-    pub const NAME: &'static str = "test_usage_shape";
-    pub const CODE: &'static str = "LELECORE007";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Tests,
-        summary: "A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that call produced.",
-        why: "One usage test per file is the file's documentation (D1); a `test_usage` that never calls the item, or asserts nothing, proves nothing (D4).",
-        fix: "Keep one `test_usage`: construct the type / call the method / add the plugin, bind the result and `assert*!` on it (or on its receiver/arguments when it returns `()`). Rename the other tests for their corner case; `#[rstest]` for honest ones. Files under an active `[rules.lint.no_tests]` folder are not checked.",
-        bad: rule_examples!("test_usage_shape/bad"),
-        good: rule_examples!("test_usage_shape/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELECORE007",
+    name = "test_usage_shape",
+    category = Tests,
+    summary = "A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that call produced.",
+    why = "One usage test per file is the file's documentation (D1); a `test_usage` that never calls the item, or asserts nothing, proves nothing (D4).",
+    fix = "Keep one `test_usage`: construct the type / call the method / add the plugin, bind the result and `assert*!` on it (or on its receiver/arguments when it returns `()`). Rename the other tests for their corner case; `#[rstest]` for honest ones. Files under an active `[rules.lint.no_tests]` folder are not checked.",
+)]
 #[rustfmt::skip]
 impl Rule for TestUsageShape {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(TestUsageShape, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl TestUsageShape {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(TestUsageShape));
-    }
 }
 
 #[atomic_delegates]

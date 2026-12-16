@@ -6,37 +6,22 @@ use crate::RuleDoc;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 
 pub struct SnakeCaseFiles;
 
-impl SnakeCaseFiles {
-    pub const NAME: &'static str = "snake_case_files";
-    pub const CODE: &'static str = "LELECORE002";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Layout,
-        summary: "File and folder names are snake_case.",
-        why: "Module names are derived from file names; one casing keeps paths predictable.",
-        fix: "Rename the file or folder to snake_case and update the `mod` line that declares it.",
-        bad: rule_examples!("snake_case_files/bad"),
-        good: rule_examples!("snake_case_files/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELECORE002",
+    name = "snake_case_files",
+    category = Layout,
+    summary = "File and folder names are snake_case.",
+    why = "Module names are derived from file names; one casing keeps paths predictable.",
+    fix = "Rename the file or folder to snake_case and update the `mod` line that declares it.",
+)]
 #[rustfmt::skip]
 impl Rule for SnakeCaseFiles {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(SnakeCaseFiles, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl SnakeCaseFiles {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(SnakeCaseFiles));
-    }
 }
 
 impl SnakeCaseFiles {

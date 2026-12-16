@@ -6,38 +6,23 @@ use crate::RuleDoc;
 use crate::RuleViolation;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 use std::path::Path;
 
 pub struct SingleFieldNewtype;
 
-impl SingleFieldNewtype {
-    pub const NAME: &'static str = "single_field_newtype";
-    pub const CODE: &'static str = "LELECORE010";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Types,
-        summary: "A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.",
-        why: "Field count decides the shape, so every single-value wrapper reads the same: `*meters`, never `meters.value`.",
-        fix: "Rewrite a one-field struct as `pub struct X(pub T)` with `#[derive(Deref)]` (`derive_more`) and read it as `*x`; give structs with two or more fields named fields.",
-        bad: rule_examples!("single_field_newtype/bad"),
-        good: rule_examples!("single_field_newtype/good"),
-    };
-}
-
+#[lele_rule(
+    code = "LELECORE010",
+    name = "single_field_newtype",
+    category = Types,
+    summary = "A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.",
+    why = "Field count decides the shape, so every single-value wrapper reads the same: `*meters`, never `meters.value`.",
+    fix = "Rewrite a one-field struct as `pub struct X(pub T)` with `#[derive(Deref)]` (`derive_more`) and read it as `*x`; give structs with two or more fields named fields.",
+)]
 #[rustfmt::skip]
 impl Rule for SingleFieldNewtype {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
     #[atomic_delegate(SingleFieldNewtype, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
-}
-
-#[rustfmt::skip]
-impl SingleFieldNewtype {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(SingleFieldNewtype));
-    }
 }
 
 #[atomic_delegates]

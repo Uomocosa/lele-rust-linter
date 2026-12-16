@@ -169,16 +169,15 @@ impl DelegateImpl {
                 ));
             }
         };
-        Ok(vec![syn::ImplItem::Fn(
-            DelegateShell {
-                module: self.module.clone(),
-                method: method.clone(),
-                body_suffix: self.body_suffix.clone(),
-                trait_ident: self.trait_ident.clone(),
-                macro_name: "`#[atomic_delegates]`",
-            }
-            .expanded()?,
-        )])
+        let delegates = DelegateShell {
+            module: self.module.clone(),
+            method: method.clone(),
+            body_suffix: self.body_suffix.clone(),
+            trait_ident: self.trait_ident.clone(),
+            macro_name: "`#[atomic_delegates]`",
+        }
+        .expanded()?;
+        Ok(delegates.into_iter().map(syn::ImplItem::Fn).collect())
     }
 }
 
@@ -220,11 +219,11 @@ impl DelegateShell {
         attr_tokens: proc_macro2::TokenStream,
         item_tokens: proc_macro2::TokenStream,
     ) -> syn::Result<proc_macro2::TokenStream> {
-        let delegate = Self::try_from_tokens(attr_tokens, item_tokens)?.expanded()?;
-        Ok(quote!(#delegate))
+        let delegates = Self::try_from_tokens(attr_tokens, item_tokens)?.expanded()?;
+        Ok(quote!(#(#delegates)*))
     }
 
-    pub fn expanded(self) -> syn::Result<syn::ImplItemFn> {
+    pub fn expanded(self) -> syn::Result<Vec<syn::ImplItemFn>> {
         if !self.method.block.stmts.is_empty() {
             return Err(syn::Error::new(
                 self.method.block.span(),
@@ -235,7 +234,176 @@ impl DelegateShell {
             ));
         }
         self.reserved_violation()?;
-        self.dispatching()
+        let predicates = self.cfg_predicates()?;
+        if predicates.is_empty() {
+            return Ok(vec![self.dispatching()?]);
+        }
+        let combinations = Self::cfg_combinations(predicates.len());
+        combinations
+            .iter()
+            .map(|combination| self.dispatching_for(&predicates, combination))
+            .collect()
+    }
+
+    pub(crate) fn cfg_predicates(&self) -> syn::Result<Vec<proc_macro2::TokenStream>> {
+        let mut predicates: Vec<proc_macro2::TokenStream> = Vec::new();
+        for input in &self.method.sig.inputs {
+            match input {
+                syn::FnArg::Receiver(receiver) => Self::reject_cfg_attr(&receiver.attrs)?,
+                syn::FnArg::Typed(pattern) => {
+                    if let Some(predicate) = Self::parameter_cfg_predicate(pattern)?
+                        && !predicates
+                            .iter()
+                            .any(|existing| existing.to_string() == predicate.to_string())
+                    {
+                        predicates.push(predicate);
+                    }
+                }
+            }
+        }
+        if predicates.len() > 3 {
+            return Err(syn::Error::new(
+                self.method.sig.ident.span(),
+                format!(
+                    "{} supports at most 3 distinct #[cfg] predicates on delegated parameters",
+                    self.macro_name
+                ),
+            ));
+        }
+        Ok(predicates)
+    }
+
+    pub(crate) fn parameter_cfg_predicate(
+        pattern: &syn::PatType,
+    ) -> syn::Result<Option<proc_macro2::TokenStream>> {
+        Self::reject_cfg_attr(&pattern.attrs)?;
+        let mut predicates = Vec::new();
+        for attribute in &pattern.attrs {
+            if attribute.path().is_ident("cfg") {
+                let syn::Meta::List(list) = &attribute.meta else {
+                    return Err(syn::Error::new(
+                        attribute.span(),
+                        "`#[cfg]` on a delegated parameter must carry a predicate: `#[cfg(...)]`",
+                    ));
+                };
+                predicates.push(list.tokens.clone());
+            }
+        }
+        if predicates.is_empty() {
+            return Ok(None);
+        }
+        if predicates.len() == 1 {
+            return Ok(predicates.pop());
+        }
+        Ok(Some(quote!(all(#(#predicates),*))))
+    }
+
+    pub(crate) fn reject_cfg_attr(attributes: &[syn::Attribute]) -> syn::Result<()> {
+        for attribute in attributes {
+            if attribute.path().is_ident("cfg_attr") {
+                return Err(syn::Error::new(
+                    attribute.span(),
+                    "cfg_attr on a delegated parameter is not supported",
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn cfg_combinations(predicate_count: usize) -> Vec<Vec<bool>> {
+        let mut combinations = vec![Vec::new()];
+        for _ in 0..predicate_count {
+            combinations = Self::combinations_appending_each(&combinations);
+        }
+        combinations
+    }
+
+    pub(crate) fn combinations_appending_each(combinations: &[Vec<bool>]) -> Vec<Vec<bool>> {
+        combinations
+            .iter()
+            .flat_map(|combination| {
+                let mut with_predicate_true = combination.clone();
+                with_predicate_true.push(true);
+                let mut with_predicate_false = combination.clone();
+                with_predicate_false.push(false);
+                [with_predicate_true, with_predicate_false]
+            })
+            .collect()
+    }
+
+    pub(crate) fn dispatching_for(
+        &self,
+        predicates: &[proc_macro2::TokenStream],
+        combination: &[bool],
+    ) -> syn::Result<syn::ImplItemFn> {
+        let arguments = self.arguments_for_combination(predicates, combination)?;
+        let call = self.call_tokens(&arguments);
+        let mut delegate = self.method.clone();
+        delegate.block = syn::parse_quote!({ #call });
+        delegate
+            .attrs
+            .insert(0, Self::cfg_gate(predicates, combination));
+        Ok(delegate)
+    }
+
+    pub(crate) fn arguments_for_combination(
+        &self,
+        predicates: &[proc_macro2::TokenStream],
+        combination: &[bool],
+    ) -> syn::Result<Vec<proc_macro2::TokenStream>> {
+        let mut arguments = Vec::new();
+        for input in &self.method.sig.inputs {
+            let argument = Self::argument(input, self.macro_name)?;
+            let is_argument_present = match input {
+                syn::FnArg::Receiver(_) => true,
+                syn::FnArg::Typed(pattern) => {
+                    Self::parameter_cfg_predicate(pattern)?.is_none_or(|predicate| {
+                        Self::is_predicate_true_in_combination(&predicate, predicates, combination)
+                    })
+                }
+            };
+            if is_argument_present {
+                arguments.push(argument);
+            }
+        }
+        Ok(arguments)
+    }
+
+    pub(crate) fn is_predicate_true_in_combination(
+        predicate: &proc_macro2::TokenStream,
+        predicates: &[proc_macro2::TokenStream],
+        combination: &[bool],
+    ) -> bool {
+        let predicate_key = predicate.to_string();
+        let predicate_index = predicates
+            .iter()
+            .position(|existing| existing.to_string() == predicate_key);
+        matches!(
+            predicate_index.and_then(|index| combination.get(index)),
+            Some(true)
+        )
+    }
+
+    pub(crate) fn cfg_gate(
+        predicates: &[proc_macro2::TokenStream],
+        combination: &[bool],
+    ) -> syn::Attribute {
+        let literals: Vec<proc_macro2::TokenStream> = predicates
+            .iter()
+            .zip(combination.iter())
+            .map(|(predicate, is_predicate_true)| {
+                if *is_predicate_true {
+                    predicate.clone()
+                } else {
+                    quote!(not(#predicate))
+                }
+            })
+            .collect();
+        if literals.len() == 1 {
+            syn::parse_quote!(#[cfg(#(#literals),*)])
+        } else {
+            syn::parse_quote!(#[cfg(all(#(#literals),*))])
+        }
     }
 
     pub(crate) fn parse_attr_args(
@@ -503,6 +671,151 @@ mod tests {
     fn test_usage_rejects_reserved_new() {
         let input = quote! { impl Foo { pub fn new() -> Self {} } };
         assert!(DelegateImpl::expanded(input).is_err());
+    }
+
+    #[test]
+    fn test_usage_cfg_param_expands_to_two_copies() {
+        let input = quote! {
+            impl Runner {
+                pub fn run(&self, a: i32, #[cfg(feature = "testing")] b: i32) {}
+            }
+        };
+        let expanded = DelegateImpl::expanded(input).unwrap().to_string();
+        assert_eq!(expanded.matches("pub fn run").count(), 2);
+        assert!(expanded.contains("# [cfg (feature = \"testing\")] pub fn run"));
+        assert!(expanded.contains("# [cfg (not (feature = \"testing\"))] pub fn run"));
+        assert!(expanded.contains("crate :: mtds :: runner :: run (self , a , b)"));
+        assert!(expanded.contains("crate :: mtds :: runner :: run (self , a)"));
+        let with_param_gate = expanded
+            .find("# [cfg (feature = \"testing\")] pub fn run")
+            .unwrap();
+        let with_param_call = expanded
+            .find("crate :: mtds :: runner :: run (self , a , b)")
+            .unwrap();
+        let without_param_gate = expanded
+            .find("# [cfg (not (feature = \"testing\"))] pub fn run")
+            .unwrap();
+        let without_param_call = expanded
+            .find("crate :: mtds :: runner :: run (self , a) }")
+            .unwrap();
+        assert!(with_param_gate < with_param_call && with_param_call < without_param_gate);
+        assert!(without_param_gate < without_param_call);
+    }
+
+    #[test]
+    fn test_usage_cfg_params_sharing_a_predicate_expand_to_two_copies() {
+        let input = quote! {
+            impl Foo {
+                pub fn run(&self, #[cfg(testing)] a: i32, #[cfg(testing)] b: i32) {}
+            }
+        };
+        let expanded = DelegateImpl::expanded(input).unwrap().to_string();
+        assert_eq!(expanded.matches("pub fn run").count(), 2);
+        assert!(expanded.contains("# [cfg (testing)] pub fn run"));
+        assert!(expanded.contains("# [cfg (not (testing))] pub fn run"));
+        assert!(expanded.contains("crate :: mtds :: foo :: run (self , a , b)"));
+        assert!(expanded.contains("crate :: mtds :: foo :: run (self) }"));
+    }
+
+    #[test]
+    fn test_usage_cfg_params_with_different_predicates_expand_to_four_copies() {
+        let input = quote! {
+            impl Foo {
+                pub fn run(&self, #[cfg(alpha)] a: i32, #[cfg(beta)] b: i32) {}
+            }
+        };
+        let expanded = DelegateImpl::expanded(input).unwrap().to_string();
+        assert_eq!(expanded.matches("pub fn run").count(), 4);
+        assert!(expanded.contains("# [cfg (all (alpha , beta))] pub fn run"));
+        assert!(expanded.contains("# [cfg (all (alpha , not (beta)))] pub fn run"));
+        assert!(expanded.contains("# [cfg (all (not (alpha) , beta))] pub fn run"));
+        assert!(expanded.contains("# [cfg (all (not (alpha) , not (beta)))] pub fn run"));
+        assert!(expanded.contains("crate :: mtds :: foo :: run (self , a , b)"));
+        assert!(expanded.contains("crate :: mtds :: foo :: run (self , a) }"));
+        assert!(expanded.contains("crate :: mtds :: foo :: run (self , b) }"));
+        assert!(expanded.contains("crate :: mtds :: foo :: run (self) }"));
+    }
+
+    #[test]
+    fn test_usage_cfg_param_on_async_generic_expands_with_await_and_turbofish() {
+        let input = quote! {
+            impl SuiteConfig {
+                pub async fn run<P>(&self, a: P, #[cfg(testing)] b: i32) {}
+            }
+        };
+        let expanded = DelegateImpl::expanded(input).unwrap().to_string();
+        assert_eq!(expanded.matches("pub async fn run").count(), 2);
+        assert!(expanded.contains("# [cfg (testing)] pub async fn run"));
+        assert!(expanded.contains("# [cfg (not (testing))] pub async fn run"));
+        assert!(
+            expanded
+                .contains("crate :: mtds :: suite_config :: run :: < P > (self , a , b) . await")
+        );
+        assert!(
+            expanded.contains("crate :: mtds :: suite_config :: run :: < P > (self , a) . await")
+        );
+    }
+
+    #[test]
+    fn test_usage_cfg_param_on_trait_method_expands_to_two_copies() {
+        let input = quote! {
+            impl Rule for Foo {
+                fn check(&self, #[cfg(testing)] project: &Project) {}
+            }
+        };
+        let expanded = DelegateImpl::expanded(input).unwrap().to_string();
+        assert_eq!(expanded.matches("fn check").count(), 2);
+        assert!(expanded.contains("# [cfg (testing)] fn check"));
+        assert!(expanded.contains("# [cfg (not (testing))] fn check"));
+        assert!(expanded.contains("crate :: mtds :: foo :: rule_check (self , project)"));
+        assert!(expanded.contains("crate :: mtds :: foo :: rule_check (self) }"));
+    }
+
+    #[test]
+    fn test_usage_single_fn_cfg_param_expands_to_two_copies() {
+        let input = quote! {
+            fn run(&self, #[cfg(testing)] b: i32) {}
+        };
+        let expanded = DelegateShell::expansion(quote!(Foo), input)
+            .unwrap()
+            .to_string();
+        assert_eq!(expanded.matches("fn run").count(), 2);
+        assert!(expanded.contains("# [cfg (testing)] fn run"));
+        assert!(expanded.contains("# [cfg (not (testing))] fn run"));
+        assert!(expanded.contains("crate :: mtds :: foo :: run (self , b)"));
+        assert!(expanded.contains("crate :: mtds :: foo :: run (self) }"));
+    }
+
+    #[test]
+    fn test_usage_rejects_more_than_three_distinct_cfg_predicates() {
+        let input = quote! {
+            impl Foo {
+                pub fn run(
+                    &self,
+                    #[cfg(alpha)] a: i32,
+                    #[cfg(beta)] b: i32,
+                    #[cfg(gamma)] c: i32,
+                    #[cfg(delta)] d: i32,
+                ) {}
+            }
+        };
+        let error = DelegateImpl::expanded(input).unwrap_err();
+        assert!(error.to_string().contains("at most 3 distinct"));
+    }
+
+    #[test]
+    fn test_usage_rejects_cfg_attr_on_a_parameter() {
+        let input = quote! {
+            impl Foo {
+                pub fn run(&self, #[cfg_attr(testing, allow(dead_code))] a: i32) {}
+            }
+        };
+        let error = DelegateImpl::expanded(input).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("cfg_attr on a delegated parameter is not supported")
+        );
     }
 
     #[test]

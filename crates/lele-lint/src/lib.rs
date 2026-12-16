@@ -18,7 +18,6 @@ pub mod config_format;
 pub use config_format::ConfigFormat;
 #[path = "__basic__/mod.rs"]
 mod basic;
-pub use basic::constants::RULE_ALIASES;
 pub use basic::enums::CanonicalBlock;
 pub use basic::enums::Category;
 pub use basic::enums::CodeDunderRole;
@@ -39,8 +38,8 @@ pub use basic::structs::{
     CrateToml, DirFacts, EntryPoint, ExampleFile, FlatDirEntry, GenericExemptEntry,
     GlobImportEntry, HonestySection, InlineTraitMethodsEntry, LayoutSection, LinterEntry, ModDecl,
     NoDelegatesEntry, PackageSection, ParseFailure, PreludeEntry, ProjectSection, Reexport,
-    RuleAlias, RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot, RuleTable, ScannedDir,
-    WorkspaceSection, WorkspaceToml,
+    RuleDoc, RuleOrderKey, RuleRelation, RuleSnapshot, RuleTable, ScannedDir, WorkspaceSection,
+    WorkspaceToml,
 };
 pub use basic::type_aliases::ModuleInfoMap;
 pub use basic::type_aliases::RustfmtKey;

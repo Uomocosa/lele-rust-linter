@@ -120,24 +120,6 @@ mod tests {
     }
 
     #[test]
-    fn removed_rule_table_is_preserved() {
-        let input = concat!(
-            "# LELECORE003 · Removed rule.\n[rules.lint.method_file_co_location]\nworkspace = true\n\n",
-            "# LELECORE001 · Atomic files.\n[rules.lint.atomic_file]\nlevel = \"deny\"\n",
-        );
-        let output = format_text(input).unwrap();
-        assert!(
-            output.contains("[rules.lint.method_file_co_location]"),
-            "{output}"
-        );
-        assert!(output.contains("workspace = true"), "{output}");
-        let atomic = output.find("[rules.lint.atomic_file]").unwrap();
-        let removed = output.find("[rules.lint.method_file_co_location]").unwrap();
-        assert!(atomic < removed, "{output}");
-        assert_eq!(format_text(&output).unwrap(), output);
-    }
-
-    #[test]
     fn parse_error() {
         let error = format_text("[package\n").unwrap_err();
         assert!(matches!(error, Error::FormatParse { .. }));

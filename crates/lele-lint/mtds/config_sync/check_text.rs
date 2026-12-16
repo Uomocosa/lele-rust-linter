@@ -3,14 +3,9 @@ use std::collections::HashSet;
 use crate::config_format;
 use crate::traits::Rule;
 use crate::ConfigSync;
-use crate::RuleAlias;
 use crate::RuleTable;
 
-pub fn check_text_with_aliases(
-    text: &str,
-    rules: &[Box<dyn Rule>],
-    aliases: &[RuleAlias],
-) -> Vec<String> {
+pub fn check_text(text: &str, rules: &[Box<dyn Rule>]) -> Vec<String> {
     let mut problems = Vec::new();
     let mut listed: HashSet<&str> = HashSet::new();
     if !text.starts_with(config_format::HEADER) {
@@ -72,20 +67,10 @@ pub fn check_text_with_aliases(
                 let Some(table) = value.as_table() else {
                     continue;
                 };
-                let alias = aliases
-                    .iter()
-                    .find(|alias| alias.namespace == namespace && alias.old == name);
-                if alias.is_some_and(|alias| alias.new.is_none()) {
-                    continue;
-                }
-                let effective_name = alias.and_then(|alias| alias.new).unwrap_or(name.as_str());
                 let Some(rule) = rules
                     .iter()
-                    .find(|rule| rule.namespace() == namespace && rule.name() == effective_name)
+                    .find(|rule| rule.namespace() == namespace && rule.name() == name)
                 else {
-                    if alias.is_some() {
-                        continue;
-                    }
                     let fix = ConfigSync::closest_rule(name, namespace, rules).map_or_else(
                         || String::from("remove the table"),
                         |known| format!("rename it to `{known}`"),
@@ -179,15 +164,13 @@ pub fn check_text_with_aliases(
 
 #[cfg(test)]
 mod tests {
-    use super::check_text_with_aliases;
+    use super::check_text;
     use crate::config_format;
     use crate::testing::rule_named;
     use crate::testing::StubRule;
     use crate::traits::Rule;
     use crate::ConfigSync;
     use crate::Linter;
-    use crate::RuleAlias;
-    use crate::RULE_ALIASES;
 
     #[test]
     fn test_usage() {
@@ -199,16 +182,13 @@ mod tests {
             let comment = ConfigSync::rule_comment(rule_named(&linter, name));
             let _ = write!(text, "\n{comment}\n[rules.lint.{name}]\nlevel = \"deny\"\n");
         }
-        assert_eq!(
-            check_text_with_aliases(&text, &linter.rules, RULE_ALIASES),
-            Vec::<String>::new()
-        );
+        assert_eq!(check_text(&text, &linter.rules), Vec::<String>::new());
     }
 
     #[test]
     fn missing_header_is_reported_with_the_expected_text() {
         let linter = Linter::default();
-        let problems = check_text_with_aliases("[package]\n", &linter.rules, RULE_ALIASES);
+        let problems = check_text("[package]\n", &linter.rules);
         assert!(problems
             .iter()
             .any(|problem| problem.contains("stale header")));
@@ -224,7 +204,7 @@ mod tests {
             "{}[lele.rules.lint.imports]\nlevel = \"deny\"\n",
             config_format::HEADER
         );
-        let problems = check_text_with_aliases(&text, &linter.rules, RULE_ALIASES);
+        let problems = check_text(&text, &linter.rules);
         assert!(
             problems
                 .iter()
@@ -242,13 +222,13 @@ mod tests {
             "{}[rules.lint.imports]\nlevel = \"deny\"\n",
             config_format::HEADER
         );
-        let problems = check_text_with_aliases(&missing, &linter.rules, RULE_ALIASES);
+        let problems = check_text(&missing, &linter.rules);
         assert!(problems.iter().any(|problem| problem.contains(&comment)));
         let stale = format!(
             "{}# LELE016 old words\n[rules.lint.imports]\nlevel = \"deny\"\n",
             config_format::HEADER
         );
-        assert!(check_text_with_aliases(&stale, &linter.rules, RULE_ALIASES)
+        assert!(check_text(&stale, &linter.rules)
             .iter()
             .any(|problem| problem.contains(&comment)));
     }
@@ -256,10 +236,9 @@ mod tests {
     #[test]
     fn unknown_rule_table_names_the_closest_known_rule() {
         let linter = Linter::default();
-        let problems = check_text_with_aliases(
+        let problems = check_text(
             &format!("{}[rules.lint.doc]\n", config_format::HEADER),
             &linter.rules,
-            RULE_ALIASES,
         );
         assert!(problems
             .iter()
@@ -275,7 +254,7 @@ mod tests {
             "{header}{comment}\n[rules.lint.imports]\nlevel = \"sometimes\"\n",
             header = config_format::HEADER
         );
-        let problems = check_text_with_aliases(&invalid_level, &linter.rules, RULE_ALIASES);
+        let problems = check_text(&invalid_level, &linter.rules);
         assert!(problems
             .iter()
             .any(|problem| problem.contains("invalid setting") && problem.contains("level")));
@@ -283,7 +262,7 @@ mod tests {
             "{header}{comment}\n[rules.lint.imports]\nmood = \"deny\"\n",
             header = config_format::HEADER
         );
-        let problems = check_text_with_aliases(&unknown_field, &linter.rules, RULE_ALIASES);
+        let problems = check_text(&unknown_field, &linter.rules);
         assert!(problems
             .iter()
             .any(|problem| problem.contains("invalid setting") && problem.contains("mood")));
@@ -291,7 +270,7 @@ mod tests {
             "{header}[package]\ninherit_all = true\n",
             header = config_format::HEADER
         );
-        let problems = check_text_with_aliases(&removed_field, &linter.rules, RULE_ALIASES);
+        let problems = check_text(&removed_field, &linter.rules);
         assert!(problems.iter().any(|problem| problem
             .contains("remove `inherit_all`: rules are opt-in, list each rule's table")));
     }
@@ -306,7 +285,7 @@ mod tests {
              [[rules.lint.imports.exempt]]\npath = \"src/legacy\"\n",
             header = config_format::HEADER
         );
-        let problems = check_text_with_aliases(&text, &linter.rules, RULE_ALIASES);
+        let problems = check_text(&text, &linter.rules);
         assert!(problems
             .iter()
             .any(|problem| problem.contains("reason") && problem.contains("exempt")));
@@ -333,7 +312,7 @@ mod tests {
             "{header}{top_comment}\n[rules.local.requirer]\nlevel = \"deny\"\n",
             header = config_format::HEADER
         );
-        assert!(check_text_with_aliases(&without, &rules, RULE_ALIASES)
+        assert!(check_text(&without, &rules)
             .iter()
             .any(|problem| problem.contains(fix)));
         let with = format!(
@@ -341,36 +320,21 @@ mod tests {
              {top_comment}\n[rules.local.requirer]\nlevel = \"deny\"\n",
             header = config_format::HEADER
         );
-        assert!(!check_text_with_aliases(&with, &rules, RULE_ALIASES)
+        assert!(!check_text(&with, &rules)
             .iter()
             .any(|problem| problem.contains(fix)));
     }
 
     #[test]
-    fn removed_rule_table_is_not_an_unknown_rule() {
+    fn old_rule_name_is_an_unknown_rule() {
         let linter = Linter::default();
         let text = format!(
-            "{}# LELECORE003 · Removed rule.\n[rules.lint.method_file_co_location]\nworkspace = true\n",
+            "{}[rules.lint.methods_layout]\nlevel = \"deny\"\n",
             config_format::HEADER
         );
-        let problems = check_text_with_aliases(&text, &linter.rules, RULE_ALIASES);
-        assert_eq!(problems, Vec::<String>::new(), "{problems:?}");
-    }
-
-    #[test]
-    fn renamed_rule_table_is_not_an_unknown_rule() {
-        let aliases = [RuleAlias {
-            namespace: "lint",
-            old: "old_rule",
-            new: Some("imports"),
-            removed_code: None,
-        }];
-        let linter = Linter::default();
-        let text = format!(
-            "{}[rules.lint.old_rule]\nlevel = \"deny\"\n",
-            config_format::HEADER
-        );
-        let problems = check_text_with_aliases(&text, &linter.rules, &aliases);
-        assert_eq!(problems, Vec::<String>::new(), "{problems:?}");
+        let problems = check_text(&text, &linter.rules);
+        assert!(problems
+            .iter()
+            .any(|problem| problem.contains("`rules.lint.methods_layout` is not a known rule")));
     }
 }

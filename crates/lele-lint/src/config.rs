@@ -13,12 +13,10 @@ use crate::DunderPath;
 use crate::Error;
 use crate::Linter;
 use crate::Project;
-use crate::RuleAlias;
 use crate::RuleTable;
 use crate::WorkspaceConfig;
 use crate::WorkspaceSection;
 use crate::WorkspaceToml;
-use crate::RULE_ALIASES;
 
 pub const CONFIG_FILENAME: &str = "lele.toml";
 
@@ -62,19 +60,16 @@ impl Config {
 #[rustfmt::skip]
 impl Config {
     pub(crate) fn is_synthesized_off(table: &RuleTable) -> bool { table.synthesized_off }
-    pub(crate) fn merge_rules(workspace: &WorkspaceSection, crate_file: &CrateToml, names: &BTreeSet<String>) -> Result<CrateLintConfig, Error> { Self::merge_rules_with_aliases(workspace, crate_file, names, RULE_ALIASES) }
 }
 
 #[atomic_delegates]
 impl Config {
-    pub(crate) fn merge_rules_with_aliases(
+    pub(crate) fn merge_rules(
         workspace: &WorkspaceSection,
         crate_file: &CrateToml,
         names: &BTreeSet<String>,
-        aliases: &[RuleAlias],
     ) -> Result<CrateLintConfig, Error> {
     }
-    pub(crate) fn combine_aliased_rule_tables(tables: &[RuleTable]) -> RuleTable {}
     pub(crate) fn validate_rule_knobs(config: &CrateLintConfig) -> Result<(), Error> {}
 }
 

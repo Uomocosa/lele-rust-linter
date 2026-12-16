@@ -1,6 +1,5 @@
 use crate::config_format;
 use crate::traits::Rule;
-use crate::RULE_ALIASES;
 
 pub fn not_enabled_line(texts: &[&str], rules: &[Box<dyn Rule>]) -> String {
     let mut missing = Vec::new();
@@ -24,17 +23,6 @@ pub fn not_enabled_line(texts: &[&str], rules: &[Box<dyn Rule>]) -> String {
                     .is_some()
                 {
                     listed = true;
-                }
-                for alias in RULE_ALIASES.iter().filter(|alias| {
-                    alias.namespace == rule.namespace() && alias.new == Some(rule.name())
-                }) {
-                    if section
-                        .and_then(|section| section.get(rule.namespace()))
-                        .and_then(|namespace| namespace.get(alias.old))
-                        .is_some()
-                    {
-                        listed = true;
-                    }
                 }
             }
         }
@@ -60,11 +48,11 @@ mod tests {
     #[test]
     fn test_usage() {
         let linter = Linter::default();
-        let listed = format!("{}[rules.lint.domain_import]\n", config_format::HEADER);
+        let listed = format!("{}[rules.lint.imports]\n", config_format::HEADER);
         let line = not_enabled_line(&[&listed], &linter.rules);
         assert!(line.starts_with("not enabled here: "), "{line}");
         assert!(line.contains("LELECORE015 no_comments"), "{line}");
-        assert!(!line.contains("LELE016 domain_import"), "{line}");
+        assert!(!line.contains("LELE016 imports"), "{line}");
     }
 
     #[test]

@@ -29,11 +29,6 @@ pub fn run(
         Ok(config) => config,
         Err(code) => return code,
     };
-    if let Some(section) = config.as_ref() {
-        for note in &section.alias_notes {
-            eprintln!("{note}");
-        }
-    }
 
     let snapshot = LintSession::collect_snapshot(linter);
 

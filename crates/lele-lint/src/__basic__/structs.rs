@@ -17,8 +17,6 @@ pub struct CrateLintConfig {
     pub project: ProjectSection,
     #[serde(default)]
     pub rules: std::collections::BTreeMap<String, std::collections::BTreeMap<String, RuleTable>>,
-    #[serde(skip, default)]
-    pub alias_notes: Vec<String>,
 }
 
 #[derive(Deserialize, Debug, Default)]
@@ -290,14 +288,6 @@ pub struct DirFacts {
 pub struct RuleRelation {
     pub defers_to: &'static str,
     pub context: &'static str,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RuleAlias {
-    pub namespace: &'static str,
-    pub old: &'static str,
-    pub new: Option<&'static str>,
-    pub removed_code: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Copy)]

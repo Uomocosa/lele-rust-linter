@@ -1,6 +1,4 @@
-mod alias_note;
-mod alias_notes;
-mod check_text_with_aliases;
+mod check_text;
 mod closest_rule;
 mod config_path;
 mod config_paths;
@@ -10,9 +8,7 @@ mod not_enabled_line;
 mod render_config_report;
 mod report_row;
 mod rule_comment;
-pub use alias_note::alias_note;
-pub use alias_notes::alias_notes;
-pub use check_text_with_aliases::check_text_with_aliases;
+pub use check_text::check_text;
 pub use closest_rule::closest_rule;
 pub use config_path::config_path;
 pub use config_paths::config_paths;

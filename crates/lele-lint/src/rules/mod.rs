@@ -23,7 +23,6 @@ pub(crate) mod no_collection_newtype;
 pub(crate) mod no_comments;
 pub(crate) mod no_crate_paths;
 pub(crate) mod no_cross_domain_reexport;
-pub(crate) mod no_dunder_tests;
 pub(crate) mod no_free_functions;
 pub(crate) mod no_inner_fns;
 pub(crate) mod no_positional;

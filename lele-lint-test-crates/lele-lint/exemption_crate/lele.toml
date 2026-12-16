@@ -125,9 +125,6 @@ level = "deny"
 [rules.lint.companion_colocation]
 level = "deny"
 
-[rules.lint.no_dunder_tests]
-level = "deny"
-
 [rules.lint.no_tests_in_plain_data]
 level = "deny"
 

@@ -44,4 +44,10 @@ pub const RULE_ALIASES: &[RuleAlias] = &[
         new: Some("mtds"),
         removed_code: None,
     },
+    RuleAlias {
+        namespace: "lint",
+        old: "no_dunder_tests",
+        new: Some("no_tests_in_plain_data"),
+        removed_code: None,
+    },
 ];

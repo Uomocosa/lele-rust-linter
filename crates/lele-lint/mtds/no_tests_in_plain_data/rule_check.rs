@@ -21,7 +21,8 @@ pub fn rule_check(
             if rules::test_module_items::TestModuleItems::is_testing_fixture_root(item) {
                 continue;
             }
-            let Some(line) = rules::no_dunder_tests::NoDunderTests::cfg_test_line(item) else {
+            let Some(line) = rules::no_tests_in_plain_data::NoTestsInPlainData::cfg_test_line(item)
+            else {
                 continue;
             };
             violations.push(RuleViolation::from_site(project.absolute_path(source.origin, rel_path), line, 0, rules::no_tests_in_plain_data::NoTestsInPlainData::CODE, format!(
@@ -31,6 +32,7 @@ pub fn rule_check(
         }
     }
 
+    violations.extend(_self.no_dunder_tests_rule_check(project));
     violations
 }
 

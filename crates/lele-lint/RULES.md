@@ -4381,8 +4381,7 @@ pub use config_text::ConfigText;
 - [LELECORE004 `test_inline`](#lelecore004-test_inline): Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs` files, no unlisted crate-level `tests/` dirs).
 - [LELECORE006 `test_usage`](#lelecore006-test_usage): Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with `// no test_usage necessary`. Plain-data files (including alias-only files) and `__bevy_systems__/` system files need neither a test nor the opt-out.
 - [LELECORE007 `test_usage_shape`](#lelecore007-test_usage_shape): A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that call produced.
-- [LELETEST001 `no_dunder_tests`](#leletest001-no_dunder_tests): No `#[cfg(test)]` inside `__basic__/` containers.
-- [LELETEST004 `no_tests_in_plain_data`](#leletest004-no_tests_in_plain_data): No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
+- [LELETEST004 `no_tests_in_plain_data`](#leletest004-no_tests_in_plain_data): No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`). No `#[cfg(test)]` inside `__basic__/` containers.
 - [LELETEST005 `test_module_items`](#leletest005-test_module_items): A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and `const`; an item used by one test may be nested inside that `#[test]` fn, since only the module's direct children are checked.
 - [LELETEST006 `testing_layout`](#leletest006-testing_layout): `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`, `__fixtures__/`, `__fakes__/`.
 
@@ -4740,20 +4739,49 @@ mod guest;
 pub use guest::Guest;
 ```
 
-### LELETEST001 `no_dunder_tests`
+### LELETEST004 `no_tests_in_plain_data`
 
-No `#[cfg(test)]` inside `__basic__/` containers.
+No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`). No `#[cfg(test)]` inside `__basic__/` containers.
 
-**Why:** Containers hold declarations only; test the function or method that uses the types instead.
+**Why:** Plain data has no behaviour of its own; it is tested through the code that uses it. Tuning values live in constants.rs and are not asserted (D8). Containers hold declarations only; test the function or method that uses the types instead.
 
-**Fix:** Delete the `#[cfg(test)]` block from the `__basic__/` file and test the method or function that uses the type instead.
+**Fix:** Delete the `#[cfg(test)]` block from the plain-data file or the `__basic__/` file and test the method or function that uses the type instead.
 
-**Bad** (reports LELETEST001):
+**Bad** (reports LELETEST004):
 
 `src/lib.rs`
 
 ```rust
+pub mod settings;
 pub mod stock;
+```
+
+`src/settings.rs`
+
+```rust
+pub struct Settings {
+    pub host: String,
+    pub port: u16,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            host: "localhost".to_string(),
+            port: 8080,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Settings::default().port, 8080);
+    }
+}
 ```
 
 `src/stock/mod.rs`
@@ -4799,84 +4827,9 @@ mod tests {
 `src/lib.rs`
 
 ```rust
-pub mod stock;
-```
-
-`src/stock/mod.rs`
-
-```rust
-#[path = "__basic__/mod.rs"]
-mod basic;
-
-pub use basic::structs::Item;
-```
-
-`src/stock/__basic__/mod.rs`
-
-```rust
-pub mod structs;
-```
-
-`src/stock/__basic__/structs.rs`
-
-```rust
-pub struct Item {
-    pub name: String,
-    pub price: u32,
-}
-```
-
-### LELETEST004 `no_tests_in_plain_data`
-
-No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
-
-**Why:** Plain data has no behaviour of its own; it is tested through the code that uses it. Tuning values live in constants.rs and are not asserted (D8).
-
-**Fix:** Delete the `#[cfg(test)]` block from the plain-data file and test the method or function that uses the type instead.
-
-**Bad** (reports LELETEST004):
-
-`src/lib.rs`
-
-```rust
-pub mod settings;
-```
-
-`src/settings.rs`
-
-```rust
-pub struct Settings {
-    pub host: String,
-    pub port: u16,
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            host: "localhost".to_string(),
-            port: 8080,
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Settings;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(Settings::default().port, 8080);
-    }
-}
-```
-
-**Good:**
-
-`src/lib.rs`
-
-```rust
 pub mod registry_plugin;
 pub mod retry_policy;
+pub mod stock;
 
 pub use registry_plugin::RegistryPlugin;
 pub use retry_policy::RetryPolicy;
@@ -4935,6 +4888,30 @@ mod tests {
     fn test_usage() {
         assert_eq!(RetryPolicy::new(0).attempts, 1);
     }
+}
+```
+
+`src/stock/mod.rs`
+
+```rust
+#[path = "__basic__/mod.rs"]
+mod basic;
+
+pub use basic::structs::Item;
+```
+
+`src/stock/__basic__/mod.rs`
+
+```rust
+pub mod structs;
+```
+
+`src/stock/__basic__/structs.rs`
+
+```rust
+pub struct Item {
+    pub name: String,
+    pub price: u32,
 }
 ```
 

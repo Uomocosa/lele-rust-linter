@@ -46,7 +46,6 @@ pub mod no_collection_newtype;
 pub mod no_comments;
 pub mod no_crate_paths;
 pub mod no_cross_domain_reexport;
-pub mod no_dunder_tests;
 pub mod no_free_functions;
 pub mod no_inner_fns;
 pub mod no_positional;

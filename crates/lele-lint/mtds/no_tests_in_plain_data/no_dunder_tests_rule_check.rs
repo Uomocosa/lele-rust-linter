@@ -2,8 +2,8 @@ use crate::rules;
 use crate::Project;
 use crate::RuleViolation;
 
-pub fn rule_check(
-    _self: &rules::no_dunder_tests::NoDunderTests,
+pub fn no_dunder_tests_rule_check(
+    _self: &rules::no_tests_in_plain_data::NoTestsInPlainData,
     project: &Project,
 ) -> Vec<RuleViolation> {
     let mut violations = Vec::new();
@@ -15,10 +15,11 @@ pub fn rule_check(
             continue;
         }
         for item in &file.items {
-            let Some(line) = rules::no_dunder_tests::NoDunderTests::cfg_test_line(item) else {
+            let Some(line) = rules::no_tests_in_plain_data::NoTestsInPlainData::cfg_test_line(item)
+            else {
                 continue;
             };
-            violations.push(RuleViolation::from_site(project.absolute_path(source.origin, rel_path), line, 0, rules::no_dunder_tests::NoDunderTests::CODE, "`#[cfg(test)]` is not allowed in a `__basic__` container — cover the function or method that uses these types instead"
+            violations.push(RuleViolation::from_site(project.absolute_path(source.origin, rel_path), line, 0, rules::no_tests_in_plain_data::NoTestsInPlainData::CODE, "`#[cfg(test)]` is not allowed in a `__basic__` container — cover the function or method that uses these types instead"
                     .to_string()));
         }
     }
@@ -28,8 +29,8 @@ pub fn rule_check(
 
 #[cfg(test)]
 mod tests {
-    use super::rule_check;
-    use crate::rules::no_dunder_tests::NoDunderTests;
+    use super::no_dunder_tests_rule_check;
+    use crate::rules::no_tests_in_plain_data::NoTestsInPlainData;
     use crate::testing;
 
     #[test]
@@ -41,7 +42,7 @@ mod tests {
                 "#[cfg(test)] mod tests { #[test] fn test_usage() {} }",
             )],
         );
-        let violations = rule_check(&NoDunderTests, &project);
+        let violations = no_dunder_tests_rule_check(&NoTestsInPlainData, &project);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("__basic__"));
     }
@@ -55,7 +56,7 @@ mod tests {
                 "#[cfg(test)] mod tests { #[test] fn test_usage() {} }",
             )],
         );
-        assert!(rule_check(&NoDunderTests, &project).is_empty());
+        assert!(no_dunder_tests_rule_check(&NoTestsInPlainData, &project).is_empty());
     }
 
     #[test]
@@ -67,7 +68,7 @@ mod tests {
                 "#[cfg(test)] mod tests { #[test] fn test_usage() {} }",
             )],
         );
-        assert!(rule_check(&NoDunderTests, &project).is_empty());
+        assert!(no_dunder_tests_rule_check(&NoTestsInPlainData, &project).is_empty());
     }
 }
 

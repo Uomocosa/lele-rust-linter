@@ -178,10 +178,6 @@ workspace = true
 [rules.lint.companion_colocation]
 workspace = true
 
-# LELETEST001 · No `#[cfg(test)]` inside `__basic__/` containers.
-[rules.lint.no_dunder_tests]
-workspace = true
-
 # LELETEST004 · No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
 [rules.lint.no_tests_in_plain_data]
 workspace = true

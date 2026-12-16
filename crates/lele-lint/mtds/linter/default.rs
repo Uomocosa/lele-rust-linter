@@ -8,7 +8,6 @@ pub fn default() -> Linter {
     rules::atomic_file::AtomicFile::register(&mut rules);
     rules::snake_case_files::SnakeCaseFiles::register(&mut rules);
     rules::no_cross_domain_reexport::NoCrossDomainReexport::register(&mut rules);
-    rules::no_dunder_tests::NoDunderTests::register(&mut rules);
     rules::test_inline::TestInline::register(&mut rules);
     rules::helpers_are_methods::HelpersAreMethods::register(&mut rules);
     rules::test_usage::TestUsage::register(&mut rules);

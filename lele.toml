@@ -141,9 +141,6 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 # LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
 [workspace.rules.lint.companion_colocation]
 
-# LELETEST001 · No `#[cfg(test)]` inside `__basic__/` containers.
-[workspace.rules.lint.no_dunder_tests]
-
 # LELETEST004 · No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
 [workspace.rules.lint.no_tests_in_plain_data]
 

@@ -336,7 +336,7 @@ fn every_rule_file_is_registered() -> Result<(), Box<dyn std::error::Error>> {
 
 /// `LELE` codes are numbers 1-47 minus retired [1, 2, 3, 4, 6, 7, 8, 9, 10, 17,
 /// 22, 24, 28, 29, 30, 31, 32, 34, 35, 38, 39, 43], `LELETEST` codes are numbers 1-7
-/// minus retired [2, 3, 7], and `LELECORE` codes are numbers 1-19 minus
+/// minus retired [1, 2, 3, 7], and `LELECORE` codes are numbers 1-19 minus
 /// retired [3, 14, 17], each in registration order. A retired number is never reused.
 #[test]
 fn codes_are_contiguous_in_registration_order() {
@@ -344,7 +344,7 @@ fn codes_are_contiguous_in_registration_order() {
         1, 2, 3, 4, 6, 7, 8, 9, 10, 17, 22, 24, 28, 29, 30, 31, 32, 34, 35, 38, 39, 43,
     ];
     const MAX_LELE: u32 = 48;
-    const RETIRED_LETEST: [u32; 3] = [2, 3, 7];
+    const RETIRED_LETEST: [u32; 4] = [1, 2, 3, 7];
     const MAX_LETEST: u32 = 7;
     const RETIRED_CORE: [u32; 3] = [3, 14, 17];
     const MAX_CORE: u32 = 19;

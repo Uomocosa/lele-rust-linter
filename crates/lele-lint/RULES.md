@@ -1214,119 +1214,11 @@ pub struct Item {
 
 ## Delegates: shells and `mtds/`
 
-- [LELE018 `constructor_no_skip`](#lele018-constructor_no_skip): `impl Default` and real constructors are never `#[rustfmt::skip]`.
 - [LELE021 `no_inner_fns`](#lele021-no_inner_fns): No `fn` inside a function body, except a tree walk's inner `fn recursion`.
 - [LELE027 `impl_item_order`](#lele027-impl_item_order): A type's impls in `src/` follow one order: `impl Default`, constructors (receiver-less fns returning `Self`, `impl From`/`TryFrom`/`FromStr`), other trait impls, `pub` fns, then `pub(crate)` fns. Method shells sit in one `#[atomic_delegates]` block per group (constructor/pub/pub(crate)); no block mixes groups.
 - [LELECORE005 `helpers_are_methods`](#lelecore005-helpers_are_methods): No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of the type it serves, never a private free fn or a private method. `fn main` in `main.rs` or a `src/bin/*.rs` binary and test code are exempt.
 - [LELECORE009 `mtds`](#lelecore009-mtds): Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in `[[inline_trait_methods]]` are exempt) has one of four kinds, and each kind has its home: a one-liner (one statement that rustfmt prints on one line) sits in a `#[rustfmt::skip]` block; a single simple `match`/`if`/loop, or a method of 2 or 3 statements, sits in a plain `impl` block; anything else (a statement rustfmt breaks over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) lives in `mtds/`. Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>`; a body file holds only `use` lines, private `const`s, `pub fn <method>` and `#[cfg(test)] mod tests`, and is a private module (`mod`, never `pub mod` or `pub use`). Two types in one crate that both have delegate shells must not share a snake_case name, or they would share `mtds/<snake>/`. `new` is never delegated. A trait method listed in `[[inline_trait_methods]]` (trait path plus method names, with a reason) keeps its body inline in the trait impl: it is not delegated to `mtds/`, it has no `#[atomic_delegate]` or `#[atomic_delegates]` annotation, its body is not empty, and it is not a single call to a delegate shell of the same type; each listed entry needs a reason, at least one method, and no method named twice.
 - [LELECORE016 `no_free_functions`](#lelecore016-no_free_functions): A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first argument's type or the return type; body in `mtds/<type>/<method>.rs` — where the body goes is decided by the `mtds` rule when it is enabled. `__bevy_systems__/`, `__basic__/`, `main.rs`, `build.rs` and `[[entry_points]]` are exempt. Paths in lele.toml are relative to the directory that holds that lele.toml.
-
-### LELE018 `constructor_no_skip`
-
-`impl Default` and real constructors are never `#[rustfmt::skip]`.
-
-**Why:** Constructors list every field; rustfmt keeps them one field per line so diffs stay readable.
-
-**Fix:** Move `impl Default` and real constructors out of the `#[rustfmt::skip]` block into an impl block without the attribute.
-
-**Bad** (reports LELE018):
-
-`src/lib.rs`
-
-```rust
-pub mod player;
-```
-
-`src/player/mod.rs`
-
-```rust
-mod player;
-
-pub use player::Player;
-```
-
-`src/player/player.rs`
-
-```rust
-pub struct Player {
-    pub name: String,
-    pub health: u32,
-}
-
-#[rustfmt::skip]
-impl Default for Player {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            health: 100,
-        }
-    }
-}
-```
-
-**Good:**
-
-`src/lib.rs`
-
-```rust
-pub mod player;
-```
-
-`src/player/mod.rs`
-
-```rust
-mod player;
-
-pub use player::Player;
-```
-
-`src/player/player.rs`
-
-```rust
-pub struct Player {
-    pub name: String,
-    pub health: u32,
-}
-
-impl Default for Player {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            health: 100,
-        }
-    }
-}
-
-impl Player {
-    pub fn new(health: u32) -> Self {
-        let bounded = health.clamp(1, 100);
-        let name = String::from("player");
-        let labelled = format!("{name}-{bounded}");
-        let trimmed = labelled.trim().to_string();
-        Self {
-            name: trimmed,
-            health: bounded,
-        }
-    }
-}
-
-#[rustfmt::skip]
-impl Player {
-    pub fn is_alive(&self) -> bool { self.health > 0 }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::player;
-
-    #[test]
-    fn test_usage() {
-        let player = player::Player::new(50);
-        assert_eq!(player.health, 50);
-        assert!(player.is_alive());
-    }
-}
-```
 
 ### LELE021 `no_inner_fns`
 
@@ -1984,7 +1876,7 @@ Each hand-written method of an impl block (inherent or trait; `impl Default` and
 
 **Why:** rustfmt is the judge of layout: a long chain typed on one line under `#[rustfmt::skip]` is not a one-liner. The `mtds/` folder (mounted as the `crate::mtds` module) hides bodies until you need them; the type file stays a short list of what the type can do, and method bodies are reached only through the type's methods, so callers can't depend on the file layout. `mtds/` holds bodies of the functions `src/` declares and nothing else; a helper or type there is machinery nobody finds from the type, so it becomes a `pub(crate)` method or type in `src/`. The macro wires each shell to `mtds/<type>/<method>.rs`. Some traits are called by a framework that expects the method in the impl itself; Bevy's `Plugin::build` is the usual case, and a body that only forwards to an inherent shell hides the wiring the framework reads. The reason is recorded in the config so the exception is a decision, not an accident.
 
-**Fix:** Write one-liners on one line in a `#[rustfmt::skip]` impl block. In a trait impl that mixes one-liners with multi-line methods, add `#[rustfmt::skip]` to the one-liner method itself. Keep real constructors inline in a skip-free `impl` block: do not delegate them or add `#[rustfmt::skip]` (LELE018). Write a single simple `match`/`if`/loop, or a method of 2 or 3 statements, in a plain `impl` block so rustfmt formats it. Move anything else (a statement rustfmt prints over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) behind an empty shell in the type's `#[atomic_delegates]` block, with its body at `mtds/<type>/<method>.rs` (a trait method's file is named by its trait-prefixed stem, e.g. `rule_check.rs`) as `pub fn <method>` (the receiver becomes the first argument), then run `lele-lint --sync-methods <crate>` to update the `mtds/` `mod.rs` indexes. If a delegate body is a single one-line statement, do not create the file: write the method inline in a `#[rustfmt::skip]` impl block, then delete the file; if it is a single simple `match`/`if`/loop, write it inline in a plain `impl` block (rustfmt formats it), then delete the file. Never pad a body or change a signature to keep a delegate file. Method files: declare with plain `mod`, never `pub mod`, and remove any `pub use` of them; move every helper fn, type or impl out of a method file into `src/` as a `pub(crate)` method or type of the type it serves, leaving only `use` lines, private `const`s, `pub fn <method>` and its tests. Exemption: a crate listed in `[[rules.lint.mtds.exempt]]` (the entry is the user's decision, never yours; it needs a reason and an existing crate path) may keep anything-else methods in a plain `impl` block; justified only when the crate cannot depend on `atomic-delegate-macros`, which is the case for `lele-snake-case`. Never delegate `new`; keep hand-written methods in a plain block. If two types with delegate shells share a snake_case name, rename one of them. Write a listed trait method's body inline in the trait impl and delete its `mtds/<type>/<file>.rs` body; remove any `#[atomic_delegate]` on the method and any `#[atomic_delegates]` on the impl block; only the user adds or changes `[[inline_trait_methods]]` entries, and a trait path matches an impl when the last segments agree (`bevy::app::Plugin` matches `impl Plugin` and `impl bevy::prelude::Plugin`, and `impl other::Plugin` does not).
+**Fix:** Write one-liners on one line in a `#[rustfmt::skip]` impl block. In a trait impl that mixes one-liners with multi-line methods, add `#[rustfmt::skip]` to the one-liner method itself. Keep real constructors inline in a skip-free `impl` block: do not delegate them or add `#[rustfmt::skip]` (the `constructors` rule). Write a single simple `match`/`if`/loop, or a method of 2 or 3 statements, in a plain `impl` block so rustfmt formats it. Move anything else (a statement rustfmt prints over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) behind an empty shell in the type's `#[atomic_delegates]` block, with its body at `mtds/<type>/<method>.rs` (a trait method's file is named by its trait-prefixed stem, e.g. `rule_check.rs`) as `pub fn <method>` (the receiver becomes the first argument), then run `lele-lint --sync-methods <crate>` to update the `mtds/` `mod.rs` indexes. If a delegate body is a single one-line statement, do not create the file: write the method inline in a `#[rustfmt::skip]` impl block, then delete the file; if it is a single simple `match`/`if`/loop, write it inline in a plain `impl` block (rustfmt formats it), then delete the file. Never pad a body or change a signature to keep a delegate file. Method files: declare with plain `mod`, never `pub mod`, and remove any `pub use` of them; move every helper fn, type or impl out of a method file into `src/` as a `pub(crate)` method or type of the type it serves, leaving only `use` lines, private `const`s, `pub fn <method>` and its tests. Exemption: a crate listed in `[[rules.lint.mtds.exempt]]` (the entry is the user's decision, never yours; it needs a reason and an existing crate path) may keep anything-else methods in a plain `impl` block; justified only when the crate cannot depend on `atomic-delegate-macros`, which is the case for `lele-snake-case`. Never delegate `new`; keep hand-written methods in a plain block. If two types with delegate shells share a snake_case name, rename one of them. Write a listed trait method's body inline in the trait impl and delete its `mtds/<type>/<file>.rs` body; remove any `#[atomic_delegate]` on the method and any `#[atomic_delegates]` on the impl block; only the user adds or changes `[[inline_trait_methods]]` entries, and a trait path matches an impl when the last segments agree (`bevy::app::Plugin` matches `impl Plugin` and `impl bevy::prelude::Plugin`, and `impl other::Plugin` does not).
 
 **Bad** (reports LELECORE009):
 
@@ -2538,10 +2430,8 @@ mod tests {
 ## Imports and re-exports
 
 - [LELE005 `no_cross_domain_reexport`](#lele005-no_cross_domain_reexport): A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.
-- [LELE013 `no_super_imports`](#lele013-no_super_imports): `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`).
 - [LELE015 `root_reexport`](#lele015-root_reexport): A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root fn file is a private `mod` plus `pub use`.
-- [LELE016 `domain_import`](#lele016-domain_import): Import the domain, not the item: `use crate::stock;` then `stock::Item`.
-- [LELE025 `no_crate_paths`](#lele025-no_crate_paths): `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
+- [LELE016 `imports`](#lele016-imports): Import the domain, not the item: `use crate::stock;` then `stock::Item`. `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`). `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
 - [LELE033 `boundary_imports`](#lele033-boundary_imports): A `[[boundary]]` folder may not use any path from its `cannot_use` list.
 
 ### LELE005 `no_cross_domain_reexport`
@@ -2632,132 +2522,6 @@ pub struct Item {
 }
 ```
 
-### LELE013 `no_super_imports`
-
-`super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`).
-
-**Why:** `super::` paths break when files move; domain paths read the same from every file.
-
-**Fix:** Replace `super::x` with the domain path: add `use crate::<domain>;` and write `<domain>::x`.
-
-**Bad** (reports LELE013):
-
-`src/lib.rs`
-
-```rust
-pub mod stock;
-```
-
-`src/stock/mod.rs`
-
-```rust
-#[path = "__basic__/mod.rs"]
-mod basic;
-
-pub use basic::structs::Item;
-mod shelf;
-pub use shelf::Shelf;
-```
-
-`src/stock/shelf.rs`
-
-```rust
-use super::Item;
-
-pub struct Shelf {
-    pub label: String,
-    pub items: Vec<Item>,
-}
-
-#[rustfmt::skip]
-impl Shelf {
-    pub fn total_price(&self) -> u32 { self.items.iter().map(|item| item.price).sum() }
-}
-```
-
-`src/stock/__basic__/mod.rs`
-
-```rust
-pub mod structs;
-```
-
-`src/stock/__basic__/structs.rs`
-
-```rust
-pub struct Item {
-    pub name: String,
-    pub price: u32,
-}
-```
-
-**Good:**
-
-`src/lib.rs`
-
-```rust
-pub mod stock;
-```
-
-`src/stock/mod.rs`
-
-```rust
-#[path = "__basic__/mod.rs"]
-mod basic;
-
-pub use basic::structs::Item;
-mod shelf;
-pub use shelf::Shelf;
-```
-
-`src/stock/shelf.rs`
-
-```rust
-use crate::stock;
-
-pub struct Shelf {
-    pub label: String,
-    pub items: Vec<stock::Item>,
-}
-
-#[rustfmt::skip]
-impl Shelf {
-    pub fn total_price(&self) -> u32 { self.items.iter().map(|item| item.price).sum() }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Shelf;
-    use crate::stock::Item;
-
-    #[test]
-    fn test_usage() {
-        let shelf = Shelf {
-            label: "fruit".to_string(),
-            items: vec![Item {
-                name: "apple".to_string(),
-                price: 3,
-            }],
-        };
-        assert_eq!(shelf.total_price(), 3);
-    }
-}
-```
-
-`src/stock/__basic__/mod.rs`
-
-```rust
-pub mod structs;
-```
-
-`src/stock/__basic__/structs.rs`
-
-```rust
-pub struct Item {
-    pub name: String,
-    pub price: u32,
-}
-```
-
 ### LELE015 `root_reexport`
 
 A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root fn file is a private `mod` plus `pub use`.
@@ -2831,13 +2595,13 @@ mod tests {
 }
 ```
 
-### LELE016 `domain_import`
+### LELE016 `imports`
 
-Import the domain, not the item: `use crate::stock;` then `stock::Item`.
+Import the domain, not the item: `use crate::stock;` then `stock::Item`. `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`). `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
 
-**Why:** The domain prefix at every use site says where a name comes from, so names never need to be unique crate-wide.
+**Why:** The domain prefix at every use site says where a name comes from, so names never need to be unique crate-wide. `super::` paths break when files move; domain paths read the same from every file. All cross-domain dependencies of a file are then visible in its `use` lines at the top.
 
-**Fix:** Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site. Re-exports (`pub`/`pub(crate) use`, with or without cfg attributes) are exempt. A `[[glob_import]]` entry (`module`, `folders`, `reason`) allows exactly `use crate::<module>::*;` in the listed folders.
+**Fix:** Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site. Re-exports (`pub`/`pub(crate) use`, with or without cfg attributes) are exempt. A `[[glob_import]]` entry (`module`, `folders`, `reason`) allows exactly `use crate::<module>::*;` in the listed folders. Replace `super::x` with the domain path: add `use crate::<domain>;` and write `<domain>::x`. Move each `crate::a::B` used in the body into a `use` line at the top of the file and use the short name.
 
 **Bad** (reports LELE016):
 
@@ -2856,6 +2620,7 @@ use crate::stock::Item;
 pub struct Cart {
     pub owner: String,
     pub items: Vec<Item>,
+    pub featured: Option<crate::stock::Item>,
 }
 
 #[rustfmt::skip]
@@ -2876,6 +2641,7 @@ mod tests {
                 name: "apple".to_string(),
                 price: 3,
             }],
+            featured: None,
         };
         assert_eq!(cart.total(), 3);
     }
@@ -2897,6 +2663,24 @@ pub use cart::Cart;
 mod basic;
 
 pub use basic::structs::Item;
+mod shelf;
+pub use shelf::Shelf;
+```
+
+`src/stock/shelf.rs`
+
+```rust
+use super::Item;
+
+pub struct Shelf {
+    pub label: String,
+    pub items: Vec<Item>,
+}
+
+#[rustfmt::skip]
+impl Shelf {
+    pub fn total_price(&self) -> u32 { self.items.iter().map(|item| item.price).sum() }
+}
 ```
 
 `src/stock/__basic__/mod.rs`
@@ -2972,162 +2756,42 @@ pub use cart::Cart;
 mod basic;
 
 pub use basic::structs::Item;
+mod shelf;
+pub use shelf::Shelf;
 ```
 
-`src/stock/__basic__/mod.rs`
-
-```rust
-pub mod structs;
-```
-
-`src/stock/__basic__/structs.rs`
-
-```rust
-pub struct Item {
-    pub name: String,
-    pub price: u32,
-}
-```
-
-### LELE025 `no_crate_paths`
-
-`crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
-
-**Why:** All cross-domain dependencies of a file are then visible in its `use` lines at the top.
-
-**Fix:** Move each `crate::a::B` used in the body into a `use` line at the top of the file and use the short name.
-
-**Bad** (reports LELE025):
-
-`src/lib.rs`
-
-```rust
-pub mod shop;
-pub mod stock;
-```
-
-`src/shop/cart.rs`
-
-```rust
-pub struct Cart {
-    pub owner: String,
-    pub items: Vec<crate::stock::Item>,
-}
-
-#[rustfmt::skip]
-impl Cart {
-    pub fn total(&self) -> u32 { self.items.iter().map(|item| item.price).sum() }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::shop;
-    use crate::stock;
-
-    #[test]
-    fn test_usage() {
-        let cart = shop::Cart {
-            owner: "ada".to_string(),
-            items: vec![stock::Item {
-                name: "apple".to_string(),
-                price: 3,
-            }],
-        };
-        assert_eq!(cart.total(), 3);
-    }
-}
-```
-
-`src/shop/mod.rs`
-
-```rust
-mod cart;
-
-pub use cart::Cart;
-```
-
-`src/stock/mod.rs`
-
-```rust
-#[path = "__basic__/mod.rs"]
-mod basic;
-
-pub use basic::structs::Item;
-```
-
-`src/stock/__basic__/mod.rs`
-
-```rust
-pub mod structs;
-```
-
-`src/stock/__basic__/structs.rs`
-
-```rust
-pub struct Item {
-    pub name: String,
-    pub price: u32,
-}
-```
-
-**Good:**
-
-`src/lib.rs`
-
-```rust
-pub mod shop;
-pub mod stock;
-```
-
-`src/shop/cart.rs`
+`src/stock/shelf.rs`
 
 ```rust
 use crate::stock;
 
-pub struct Cart {
-    pub owner: String,
+pub struct Shelf {
+    pub label: String,
     pub items: Vec<stock::Item>,
 }
 
 #[rustfmt::skip]
-impl Cart {
-    pub fn total(&self) -> u32 { self.items.iter().map(|item| item.price).sum() }
+impl Shelf {
+    pub fn total_price(&self) -> u32 { self.items.iter().map(|item| item.price).sum() }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::shop;
-    use crate::stock;
+    use super::Shelf;
+    use crate::stock::Item;
 
     #[test]
     fn test_usage() {
-        let cart = shop::Cart {
-            owner: "ada".to_string(),
-            items: vec![stock::Item {
+        let shelf = Shelf {
+            label: "fruit".to_string(),
+            items: vec![Item {
                 name: "apple".to_string(),
                 price: 3,
             }],
         };
-        assert_eq!(cart.total(), 3);
+        assert_eq!(shelf.total_price(), 3);
     }
 }
-```
-
-`src/shop/mod.rs`
-
-```rust
-mod cart;
-
-pub use cart::Cart;
-```
-
-`src/stock/mod.rs`
-
-```rust
-#[path = "__basic__/mod.rs"]
-mod basic;
-
-pub use basic::structs::Item;
 ```
 
 `src/stock/__basic__/mod.rs`
@@ -3318,8 +2982,7 @@ mod tests {
 - [LELE012 `no_stutter`](#lele012-no_stutter): A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`). No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
 - [LELE014 `no_trivial_accessors`](#lele014-no_trivial_accessors): No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)` or a plain conversion (`.clone()`, `.as_str()`, ...).
 - [LELE026 `no_collection_newtype`](#lele026-no_collection_newtype): No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use `Vec<Room>`. A wrapper that guards an invariant of the collection is allowed when listed in `[[rules.lint.no_collection_newtype.exempt]]` with a reason, and it has a private field, `Deref` without `DerefMut`, and an impl. A wrapper over an unsigned-integer collection (`Bytes(Vec<u8>)`) is exempt: neither `u8` nor `Vec<u8>` says what the bytes are.
-- [LELE036 `conversion_is_from`](#lele036-conversion_is_from): An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a conversion: write it as `impl From<A> for Self` (`TryFrom<A>` when fallible). `new`, `Option<Self>`, trait impls and fns taking a `Self` argument (merges) are exempt. `async fn`, `const fn` and fns whose argument is generic (`impl Trait` or a type parameter) cannot be written as a trait impl and are exempt. Types with two or more one-argument builders sharing one argument type are named constructors (for example `Duration::from_secs` / `from_millis`), not conversions, and are exempt.
-- [LELE037 `constructor_naming`](#lele037-constructor_naming): An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`; one returning `Result<Self, _>` or `Option<Self>` is named `try_from_*`. `new`, trait impls and fns taking a `Self` argument (merges) are exempt.
+- [LELE036 `constructors`](#lele036-constructors): An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a conversion: write it as `impl From<A> for Self` (`TryFrom<A>` when fallible). `new`, `Option<Self>`, trait impls and fns taking a `Self` argument (merges) are exempt. `async fn`, `const fn` and fns whose argument is generic (`impl Trait` or a type parameter) cannot be written as a trait impl and are exempt. Types with two or more one-argument builders sharing one argument type are named constructors (for example `Duration::from_secs` / `from_millis`), not conversions, and are exempt. An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`; one returning `Result<Self, _>` or `Option<Self>` is named `try_from_*`. `impl Default` and real constructors are never `#[rustfmt::skip]`.
 - [LELECORE008 `no_positional`](#lelecore008-no_positional): No positional field access (`.0`, `.1`).
 - [LELECORE010 `single_field_newtype`](#lelecore010-single_field_newtype): A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
 - [LELECORE019 `errors`](#lelecore019-errors): A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a helper taking `…Error`): keep it as a `#[source]`/`#[from]` field. An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source` field); use `#[error(transparent)]` to forward it instead.
@@ -3767,20 +3430,48 @@ pub struct Card {
 }
 ```
 
-### LELE036 `conversion_is_from`
+### LELE036 `constructors`
 
-An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a conversion: write it as `impl From<A> for Self` (`TryFrom<A>` when fallible). `new`, `Option<Self>`, trait impls and fns taking a `Self` argument (merges) are exempt. `async fn`, `const fn` and fns whose argument is generic (`impl Trait` or a type parameter) cannot be written as a trait impl and are exempt. Types with two or more one-argument builders sharing one argument type are named constructors (for example `Duration::from_secs` / `from_millis`), not conversions, and are exempt.
+An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a conversion: write it as `impl From<A> for Self` (`TryFrom<A>` when fallible). `new`, `Option<Self>`, trait impls and fns taking a `Self` argument (merges) are exempt. `async fn`, `const fn` and fns whose argument is generic (`impl Trait` or a type parameter) cannot be written as a trait impl and are exempt. Types with two or more one-argument builders sharing one argument type are named constructors (for example `Duration::from_secs` / `from_millis`), not conversions, and are exempt. An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`; one returning `Result<Self, _>` or `Option<Self>` is named `try_from_*`. `impl Default` and real constructors are never `#[rustfmt::skip]`.
 
-**Why:** A conversion has one standard name in Rust; `Reading::from(x)` and `x.into()` work everywhere, while `Reading::from_sensor(x)` has to be looked up. A named argument type says what the number or string means at the call site (this avoids primitive obsession).
+**Why:** A conversion has one standard name in Rust; `Reading::from(x)` and `x.into()` work everywhere, while `Reading::from_sensor(x)` has to be looked up. A named argument type says what the number or string means at the call site (this avoids primitive obsession). Every constructor reads the same way at the call site: `from_` says it builds the type, `try_` says it can fail. Constructors list every field; rustfmt keeps them one field per line so diffs stay readable.
 
-**Fix:** Replace the one-argument builder with `impl From<A> for <Type>` (`impl TryFrom<A>` if it returns `Result`) and update callers to `Type::from(a)` or `a.into()`. When the argument is a bare primitive (`usize`, `&str`, `String`, ...), wrap it in a named newtype first and convert from that: `Deck::from(deck::Capacity(52))`, not `Deck::from(52)`.
+**Fix:** Replace the one-argument builder with `impl From<A> for <Type>` (`impl TryFrom<A>` if it returns `Result`) and update callers to `Type::from(a)` or `a.into()`. When the argument is a bare primitive (`usize`, `&str`, `String`, ...), wrap it in a named newtype first and convert from that: `Deck::from(deck::Capacity(52))`, not `Deck::from(52)`. Rename the constructor to `from_<what>` when it returns `Self`, or `try_from_<what>` when it returns `Result<Self, _>` or `Option<Self>`. Move `impl Default` and real constructors out of the `#[rustfmt::skip]` block into an impl block without the attribute.
 
 **Bad** (reports LELE036):
 
 `src/lib.rs`
 
 ```rust
+pub mod player;
 pub mod reading;
+```
+
+`src/player/mod.rs`
+
+```rust
+mod player;
+
+pub use player::Player;
+```
+
+`src/player/player.rs`
+
+```rust
+pub struct Player {
+    pub name: String,
+    pub health: u32,
+}
+
+#[rustfmt::skip]
+impl Default for Player {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            health: 100,
+        }
+    }
+}
 ```
 
 `src/reading/mod.rs`
@@ -3806,6 +3497,13 @@ impl Reading {
             celsius: 21,
         }
     }
+
+    pub fn at(sensor: &str, celsius: i32) -> Self {
+        Self {
+            sensor: sensor.to_string(),
+            celsius,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -3814,7 +3512,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let reading = reading::Reading::from_sensor("kitchen");
+        let reading = reading::Reading::at("kitchen", 21);
         assert_eq!(reading.celsius, 21);
     }
 }
@@ -3826,6 +3524,7 @@ mod tests {
 
 ```rust
 pub mod duration;
+pub mod player;
 pub mod reading;
 ```
 
@@ -3867,6 +3566,62 @@ mod duration;
 pub use duration::Duration;
 ```
 
+`src/player/mod.rs`
+
+```rust
+mod player;
+
+pub use player::Player;
+```
+
+`src/player/player.rs`
+
+```rust
+pub struct Player {
+    pub name: String,
+    pub health: u32,
+}
+
+impl Default for Player {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            health: 100,
+        }
+    }
+}
+
+impl Player {
+    pub fn new(health: u32) -> Self {
+        let bounded = health.clamp(1, 100);
+        let name = String::from("player");
+        let labelled = format!("{name}-{bounded}");
+        let trimmed = labelled.trim().to_string();
+        Self {
+            name: trimmed,
+            health: bounded,
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl Player {
+    pub fn is_alive(&self) -> bool { self.health > 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::player;
+
+    #[test]
+    fn test_usage() {
+        let player = player::Player::new(50);
+        assert_eq!(player.health, 50);
+        assert!(player.is_alive());
+    }
+}
+```
+
 `src/reading/mod.rs`
 
 ```rust
@@ -3874,117 +3629,6 @@ pub use duration::Duration;
 mod basic;
 
 pub use basic::newtypes::SensorName;
-mod reading;
-
-pub use reading::Reading;
-```
-
-`src/reading/reading.rs`
-
-```rust
-pub struct Reading {
-    pub sensor: String,
-    pub celsius: i32,
-}
-
-impl Reading {
-    pub fn new(sensor: String) -> Self {
-        Self {
-            sensor: format!("{sensor}_with_a_long_suffix_for_multiline_layout"),
-            celsius: 21,
-        }
-    }
-}
-
-impl From<reading::SensorName> for Reading {
-    fn from(sensor: reading::SensorName) -> Self {
-        Self {
-            sensor: (*sensor).clone(),
-            celsius: 21,
-        }
-    }
-}
-```
-
-`src/reading/__basic__/mod.rs`
-
-```rust
-pub mod newtypes;
-```
-
-`src/reading/__basic__/newtypes.rs`
-
-```rust
-use derive_more::Deref;
-
-#[derive(Debug, Clone, PartialEq, Eq, Deref)]
-pub struct SensorName(pub String);
-```
-
-### LELE037 `constructor_naming`
-
-An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`; one returning `Result<Self, _>` or `Option<Self>` is named `try_from_*`. `new`, trait impls and fns taking a `Self` argument (merges) are exempt.
-
-**Why:** Every constructor reads the same way at the call site: `from_` says it builds the type, `try_` says it can fail.
-
-**Fix:** Rename the constructor to `from_<what>` when it returns `Self`, or `try_from_<what>` when it returns `Result<Self, _>` or `Option<Self>`.
-
-**Bad** (reports LELE037):
-
-`src/lib.rs`
-
-```rust
-pub mod reading;
-```
-
-`src/reading/mod.rs`
-
-```rust
-mod reading;
-
-pub use reading::Reading;
-```
-
-`src/reading/reading.rs`
-
-```rust
-pub struct Reading {
-    pub sensor: String,
-    pub celsius: i32,
-}
-
-impl Reading {
-    pub fn at(sensor: &str, celsius: i32) -> Self {
-        Self {
-            sensor: sensor.to_string(),
-            celsius,
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::reading;
-
-    #[test]
-    fn test_usage() {
-        let reading = reading::Reading::at("kitchen", 21);
-        assert_eq!(reading.celsius, 21);
-    }
-}
-```
-
-**Good:**
-
-`src/lib.rs`
-
-```rust
-pub mod reading;
-```
-
-`src/reading/mod.rs`
-
-```rust
 mod reading;
 
 pub use reading::Reading;
@@ -4014,6 +3658,15 @@ impl Reading {
     }
 }
 
+impl From<reading::SensorName> for Reading {
+    fn from(sensor: reading::SensorName) -> Self {
+        Self {
+            sensor: (*sensor).clone(),
+            celsius: 21,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::reading;
@@ -4026,6 +3679,21 @@ mod tests {
         assert_eq!(fallback.celsius, 125);
     }
 }
+```
+
+`src/reading/__basic__/mod.rs`
+
+```rust
+pub mod newtypes;
+```
+
+`src/reading/__basic__/newtypes.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Debug, Clone, PartialEq, Eq, Deref)]
+pub struct SensorName(pub String);
 ```
 
 ### LELECORE008 `no_positional`

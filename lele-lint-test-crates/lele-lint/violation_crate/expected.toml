@@ -16,7 +16,7 @@ code = "LELECORE001"
 
 [[violations]]
 file = "src/bad_atomic_delegate/counter_increment.rs"
-code = "LELE013"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_atomic_delegate/counter_increment.rs"
@@ -28,7 +28,7 @@ code = "LELECORE016"
 
 [[violations]]
 file = "src/bad_atomic_delegate/counter.rs"
-code = "LELE013"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_atomic_delegate/counter.rs"
@@ -72,7 +72,7 @@ code = "LELECORE006"
 
 [[violations]]
 file = "src/bad_constructor_skip/defaults.rs"
-code = "LELE018"
+code = "LELE036"
 
 [[violations]]
 file = "src/bad_constructor_skip/defaults.rs"
@@ -84,7 +84,7 @@ code = "LELECORE006"
 
 [[violations]]
 file = "src/bad_crate_path/connect.rs"
-code = "LELE025"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_crate_path/connect.rs"
@@ -124,11 +124,11 @@ code = "LELECORE006"
 
 [[violations]]
 file = "src/bad_import/settings_new.rs"
-code = "LELE013"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_import/settings_new.rs"
-code = "LELE025"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_import/settings_new.rs"
@@ -180,7 +180,7 @@ code = "LELECORE006"
 
 [[violations]]
 file = "src/bad_method_vis/player_new.rs"
-code = "LELE013"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_method_vis/player_new.rs"
@@ -196,7 +196,7 @@ code = "LELECORE010"
 
 [[violations]]
 file = "src/bad_modrs_purity/mod.rs"
-code = "LELE013"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_modrs_purity/mod.rs"
@@ -224,7 +224,7 @@ code = "LELECORE001"
 
 [[violations]]
 file = "src/bad_positional/positional_new.rs"
-code = "LELE013"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_positional/positional_new.rs"
@@ -240,7 +240,7 @@ code = "LELECORE008"
 
 [[violations]]
 file = "src/bad_positional/positional.rs"
-code = "LELE013"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_positional/positional.rs"
@@ -260,7 +260,7 @@ code = "LELECORE001"
 
 [[violations]]
 file = "src/bad_single_caller/consumer.rs"
-code = "LELE013"
+code = "LELE016"
 
 [[violations]]
 file = "src/bad_single_caller/consumer.rs"

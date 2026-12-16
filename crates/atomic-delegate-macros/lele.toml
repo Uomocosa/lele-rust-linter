@@ -84,10 +84,6 @@ workspace = true
 [rules.lint.no_stutter]
 workspace = true
 
-# LELE013 · `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (…
-[rules.lint.no_super_imports]
-workspace = true
-
 # LELE014 · No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)`…
 [rules.lint.no_trivial_accessors]
 workspace = true
@@ -97,11 +93,7 @@ workspace = true
 workspace = true
 
 # LELE016 · Import the domain, not the item: `use crate::stock;` then `stock::Item`.
-[rules.lint.domain_import]
-workspace = true
-
-# LELE018 · `impl Default` and real constructors are never `#[rustfmt::skip]`.
-[rules.lint.constructor_no_skip]
+[rules.lint.imports]
 workspace = true
 
 # LELE019 · A constant lives in the nearest `constants.rs` (or `__basic__/constants.rs`) shared by all its…
@@ -120,10 +112,6 @@ workspace = true
 [rules.lint.mod_rs_purity]
 workspace = true
 
-# LELE025 · `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
-[rules.lint.no_crate_paths]
-workspace = true
-
 # LELE026 · No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use…
 [rules.lint.no_collection_newtype]
 workspace = true
@@ -137,11 +125,7 @@ workspace = true
 workspace = true
 
 # LELE036 · An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a…
-[rules.lint.conversion_is_from]
-workspace = true
-
-# LELE037 · An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`;…
-[rules.lint.constructor_naming]
+[rules.lint.constructors]
 workspace = true
 
 # LELE041 · Every trait in `src/` lives in `<domain>/__traits__/<trait_snake>.rs` (crate-root traits in…

@@ -86,4 +86,40 @@ pub const RULE_ALIASES: &[RuleAlias] = &[
         new: Some("no_stutter"),
         removed_code: None,
     },
+    RuleAlias {
+        namespace: "lint",
+        old: "conversion_is_from",
+        new: Some("constructors"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "constructor_naming",
+        new: Some("constructors"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "constructor_no_skip",
+        new: Some("constructors"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "domain_import",
+        new: Some("imports"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "no_super_imports",
+        new: Some("imports"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "no_crate_paths",
+        new: Some("imports"),
+        removed_code: None,
+    },
 ];

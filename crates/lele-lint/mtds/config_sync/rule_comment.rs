@@ -21,7 +21,7 @@ mod tests {
         let rule = linter
             .rules
             .iter()
-            .find(|rule| rule.name() == "domain_import")
+            .find(|rule| rule.name() == "imports")
             .unwrap();
         let expected = rule_comment(rule.as_ref());
         assert!(expected.starts_with("# LELE016 · "));

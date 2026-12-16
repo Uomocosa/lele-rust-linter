@@ -66,9 +66,6 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 # LELE012 · A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`).
 [workspace.rules.lint.no_stutter]
 
-# LELE013 · `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (…
-[workspace.rules.lint.no_super_imports]
-
 # LELE014 · No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)`…
 [workspace.rules.lint.no_trivial_accessors]
 
@@ -76,10 +73,7 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 [workspace.rules.lint.root_reexport]
 
 # LELE016 · Import the domain, not the item: `use crate::stock;` then `stock::Item`.
-[workspace.rules.lint.domain_import]
-
-# LELE018 · `impl Default` and real constructors are never `#[rustfmt::skip]`.
-[workspace.rules.lint.constructor_no_skip]
+[workspace.rules.lint.imports]
 
 # LELE019 · A constant lives in the nearest `constants.rs` (or `__basic__/constants.rs`) shared by all its…
 [workspace.rules.lint.constants_placement]
@@ -93,9 +87,6 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 # LELE023 · `mod.rs` holds only `mod`/`pub mod` declarations and `pub use` re-exports.
 [workspace.rules.lint.mod_rs_purity]
 
-# LELE025 · `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
-[workspace.rules.lint.no_crate_paths]
-
 # LELE026 · No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use…
 [workspace.rules.lint.no_collection_newtype]
 
@@ -106,10 +97,7 @@ exclude = ["target", ".devenv", ".git", "lele-lint-test-crates"]
 [workspace.rules.lint.boundary_imports]
 
 # LELE036 · An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a…
-[workspace.rules.lint.conversion_is_from]
-
-# LELE037 · An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`;…
-[workspace.rules.lint.constructor_naming]
+[workspace.rules.lint.constructors]
 
 # LELE041 · Every trait in `src/` lives in `<domain>/__traits__/<trait_snake>.rs` (crate-root traits in…
 [workspace.rules.lint.trait_placement]

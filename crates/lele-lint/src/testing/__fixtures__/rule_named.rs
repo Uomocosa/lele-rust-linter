@@ -18,6 +18,6 @@ mod tests {
     #[test]
     fn test_usage() {
         let linter = Linter::default();
-        assert_eq!(rule_named(&linter, "domain_import").code(), "LELE016");
+        assert_eq!(rule_named(&linter, "imports").code(), "LELE016");
     }
 }

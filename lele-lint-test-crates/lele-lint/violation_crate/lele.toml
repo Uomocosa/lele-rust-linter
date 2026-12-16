@@ -44,19 +44,13 @@ level = "deny"
 [rules.lint.no_stutter]
 level = "deny"
 
-[rules.lint.no_super_imports]
-level = "deny"
-
 [rules.lint.no_trivial_accessors]
 level = "deny"
 
 [rules.lint.root_reexport]
 level = "deny"
 
-[rules.lint.domain_import]
-level = "deny"
-
-[rules.lint.constructor_no_skip]
+[rules.lint.imports]
 level = "deny"
 
 [rules.lint.constants_placement]
@@ -66,9 +60,6 @@ level = "deny"
 level = "deny"
 
 [rules.lint.mod_rs_purity]
-level = "deny"
-
-[rules.lint.no_crate_paths]
 level = "deny"
 
 [rules.lint.impl_item_order]

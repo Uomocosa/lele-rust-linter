@@ -195,7 +195,7 @@ mod tests {
 
         let linter = Linter::default();
         let mut text = String::from(config_format::HEADER);
-        for name in ["mtds", "domain_import"] {
+        for name in ["mtds", "imports"] {
             let comment = ConfigSync::rule_comment(rule_named(&linter, name));
             let _ = write!(text, "\n{comment}\n[rules.lint.{name}]\nlevel = \"deny\"\n");
         }
@@ -221,7 +221,7 @@ mod tests {
     fn legacy_lele_table_is_reported() {
         let linter = Linter::default();
         let text = format!(
-            "{}[lele.rules.lint.domain_import]\nlevel = \"deny\"\n",
+            "{}[lele.rules.lint.imports]\nlevel = \"deny\"\n",
             config_format::HEADER
         );
         let problems = check_text_with_aliases(&text, &linter.rules, RULE_ALIASES);
@@ -236,16 +236,16 @@ mod tests {
     #[test]
     fn missing_and_stale_comment_lines_are_reported() {
         let linter = Linter::default();
-        let rule = rule_named(&linter, "domain_import");
+        let rule = rule_named(&linter, "imports");
         let comment = ConfigSync::rule_comment(rule);
         let missing = format!(
-            "{}[rules.lint.domain_import]\nlevel = \"deny\"\n",
+            "{}[rules.lint.imports]\nlevel = \"deny\"\n",
             config_format::HEADER
         );
         let problems = check_text_with_aliases(&missing, &linter.rules, RULE_ALIASES);
         assert!(problems.iter().any(|problem| problem.contains(&comment)));
         let stale = format!(
-            "{}# LELE016 old words\n[rules.lint.domain_import]\nlevel = \"deny\"\n",
+            "{}# LELE016 old words\n[rules.lint.imports]\nlevel = \"deny\"\n",
             config_format::HEADER
         );
         assert!(check_text_with_aliases(&stale, &linter.rules, RULE_ALIASES)
@@ -269,10 +269,10 @@ mod tests {
     #[test]
     fn invalid_level_and_unknown_field_are_reported() {
         let linter = Linter::default();
-        let rule = rule_named(&linter, "domain_import");
+        let rule = rule_named(&linter, "imports");
         let comment = ConfigSync::rule_comment(rule);
         let invalid_level = format!(
-            "{header}{comment}\n[rules.lint.domain_import]\nlevel = \"sometimes\"\n",
+            "{header}{comment}\n[rules.lint.imports]\nlevel = \"sometimes\"\n",
             header = config_format::HEADER
         );
         let problems = check_text_with_aliases(&invalid_level, &linter.rules, RULE_ALIASES);
@@ -280,7 +280,7 @@ mod tests {
             .iter()
             .any(|problem| problem.contains("invalid setting") && problem.contains("level")));
         let unknown_field = format!(
-            "{header}{comment}\n[rules.lint.domain_import]\nmood = \"deny\"\n",
+            "{header}{comment}\n[rules.lint.imports]\nmood = \"deny\"\n",
             header = config_format::HEADER
         );
         let problems = check_text_with_aliases(&unknown_field, &linter.rules, RULE_ALIASES);
@@ -299,11 +299,11 @@ mod tests {
     #[test]
     fn exemption_without_reason_is_reported() {
         let linter = Linter::default();
-        let rule = rule_named(&linter, "domain_import");
+        let rule = rule_named(&linter, "imports");
         let comment = ConfigSync::rule_comment(rule);
         let text = format!(
-            "{header}{comment}\n[rules.lint.domain_import]\n\
-             [[rules.lint.domain_import.exempt]]\npath = \"src/legacy\"\n",
+            "{header}{comment}\n[rules.lint.imports]\n\
+             [[rules.lint.imports.exempt]]\npath = \"src/legacy\"\n",
             header = config_format::HEADER
         );
         let problems = check_text_with_aliases(&text, &linter.rules, RULE_ALIASES);
@@ -362,7 +362,7 @@ mod tests {
         let aliases = [RuleAlias {
             namespace: "lint",
             old: "old_rule",
-            new: Some("domain_import"),
+            new: Some("imports"),
             removed_code: None,
         }];
         let linter = Linter::default();

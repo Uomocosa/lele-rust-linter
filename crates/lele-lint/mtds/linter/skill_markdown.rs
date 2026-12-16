@@ -48,8 +48,8 @@ A fix for one rule must not break another. Before saving, check the file against
   `// no test_usage necessary` when there is nothing to test (LELECORE006).
 - No comments (LELECORE015): before deleting one, move what it says into the item's name or its
   `test_usage` test. No `#[allow]`/`#[expect]` (LELECORE011).
-- Imports the domain, not the item (`use crate::stock;` then `stock::Item`, LELE016);
-  no `super::` outside tests (LELE013); `crate::` only in `use` lines (LELE025).
+- Imports the domain, not the item (`use crate::stock;` then `stock::Item`), no
+  `super::` outside tests, `crate::` only in `use` lines (LELE016).
 - Helpers are `pub(crate)` methods of a type, never private or free fns (LELECORE005, LELECORE016).
 - A data type with no `impl` goes in the domain's `__basic__/` (LELE020).
 - Method bodies have four kinds, decided by rustfmt: a one-liner (one statement rustfmt prints on one line) stays inline under `#[rustfmt::skip]`; a single simple `match`/`if`/loop, or a body of 2 or 3 statements, stays inline in a plain `impl` block; anything else (a statement rustfmt breaks over several lines, a `match`/`if`/loop whose branches do more than one thing, more than 3 statements) lives in `mtds/<type>/<method>.rs`. Never pad a body to change its kind (LELECORE009).

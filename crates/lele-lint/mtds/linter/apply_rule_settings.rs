@@ -188,22 +188,18 @@ mod tests {
     fn test_usage() {
         let mut linter = Linter::default();
         let before = linter.rules.len();
-        let config: CrateLintConfig = toml::from_str(
-            "[rules.lint.domain_import]\nlevel = \"off\"\nreason = \"legacy file\"\n",
-        )
-        .unwrap();
+        let config: CrateLintConfig =
+            toml::from_str("[rules.lint.imports]\nlevel = \"off\"\nreason = \"legacy file\"\n")
+                .unwrap();
         let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 1);
         let RelaxedRule::Off { name, reason, .. } = &relaxed[0] else {
             panic!("expected an Off entry");
         };
-        assert_eq!(name, "domain_import");
+        assert_eq!(name, "imports");
         assert_eq!(reason, "legacy file");
         assert_eq!(linter.rules.len(), before - 1);
-        assert!(linter
-            .rules
-            .iter()
-            .all(|rule| rule.name() != "domain_import"));
+        assert!(linter.rules.iter().all(|rule| rule.name() != "imports"));
     }
 
     #[test]
@@ -219,7 +215,7 @@ mod tests {
     fn off_without_reason_is_rejected() {
         let mut linter = Linter::default();
         let config: CrateLintConfig =
-            toml::from_str("[rules.lint.domain_import]\nlevel = \"off\"\n").unwrap();
+            toml::from_str("[rules.lint.imports]\nlevel = \"off\"\n").unwrap();
         let error = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap_err();
         assert!(matches!(error, Error::SettingWithoutReason { .. }));
     }
@@ -281,7 +277,7 @@ mod tests {
         let mut linter = Linter::default();
         let before = linter.rules.len();
         let config: CrateLintConfig =
-            toml::from_str("[rules.lint.domain_import]\nlevel = \"deny\"\n").unwrap();
+            toml::from_str("[rules.lint.imports]\nlevel = \"deny\"\n").unwrap();
         let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 0);
         assert_eq!(linter.rules.len(), before);
@@ -359,7 +355,7 @@ mod tests {
             rules: BTreeMap::from([(
                 String::from("lint"),
                 BTreeMap::from([(
-                    String::from("domain_import"),
+                    String::from("imports"),
                     RuleTable {
                         level: Some(RuleLevel::Off),
                         synthesized_off: true,
@@ -374,21 +370,17 @@ mod tests {
         let RelaxedRule::Off { name, reason, .. } = &relaxed[0] else {
             panic!("expected an Off entry");
         };
-        assert_eq!(name, "domain_import");
+        assert_eq!(name, "imports");
         assert_eq!(reason, "unlisted");
         assert_eq!(linter.rules.len(), before - 1);
-        assert!(linter
-            .rules
-            .iter()
-            .all(|rule| rule.name() != "domain_import"));
+        assert!(linter.rules.iter().all(|rule| rule.name() != "imports"));
     }
 
     #[test]
     fn only_flag_with_unrelated_table_succeeds() {
         let mut linter = Linter::default();
         let config: CrateLintConfig =
-            toml::from_str("[rules.lint.domain_import]\nlevel = \"off\"\nreason = \"legacy\"\n")
-                .unwrap();
+            toml::from_str("[rules.lint.imports]\nlevel = \"off\"\nreason = \"legacy\"\n").unwrap();
         let relaxed = apply_rule_settings(&mut linter, &Config(Some(config))).unwrap();
         assert_eq!(relaxed.len(), 1);
         let unknown = linter.retain_codes(&[String::from("no_comments")]);

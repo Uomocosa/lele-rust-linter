@@ -6,7 +6,7 @@ pub(crate) fn crate_path_hit_lines(source: &str) -> Vec<usize> {
     let file = syn::parse_file(source).unwrap();
     let mut hits = Vec::new();
     {
-        let mut visitor = rules::no_crate_paths::CratePathVisitor(&mut hits);
+        let mut visitor = rules::imports::CratePathVisitor(&mut hits);
         visitor.visit_file(&file);
     }
     std::mem::take(&mut hits)

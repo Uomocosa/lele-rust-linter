@@ -1,5 +1,5 @@
 use crate::rules;
-use crate::rules::no_crate_paths::crate_path_visitor::CratePathVisitor;
+use crate::rules::imports::crate_path_visitor::CratePathVisitor;
 use syn::spanned::Spanned;
 
 pub fn visit_path(this: &mut CratePathVisitor<'_>, path: &syn::Path) {
@@ -14,7 +14,7 @@ pub fn visit_path(this: &mut CratePathVisitor<'_>, path: &syn::Path) {
             .map(|seg| seg.ident.to_string())
             .collect::<Vec<_>>()
             .join("::");
-        this.push(rules::no_crate_paths::CratePathHit {
+        this.push(rules::imports::CratePathHit {
             line: path.span().start().line,
             path: path_str,
         });

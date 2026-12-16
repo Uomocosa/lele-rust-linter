@@ -6,7 +6,7 @@ pub(crate) fn super_path_hit_lines(source: &str) -> Vec<usize> {
     let file = syn::parse_file(source).unwrap();
     let mut hits = Vec::new();
     {
-        let mut visitor = rules::no_super_imports::SuperPathVisitor(&mut hits);
+        let mut visitor = rules::imports::SuperPathVisitor(&mut hits);
         visitor.visit_file(&file);
     }
     hits.into_iter().map(|hit| hit.line).collect()

@@ -2538,7 +2538,6 @@ mod tests {
 ## Imports and re-exports
 
 - [LELE005 `no_cross_domain_reexport`](#lele005-no_cross_domain_reexport): A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.
-- [LELE011 `no_stuttered_path`](#lele011-no_stuttered_path): No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
 - [LELE013 `no_super_imports`](#lele013-no_super_imports): `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`).
 - [LELE015 `root_reexport`](#lele015-root_reexport): A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root fn file is a private `mod` plus `pub use`.
 - [LELE016 `domain_import`](#lele016-domain_import): Import the domain, not the item: `use crate::stock;` then `stock::Item`.
@@ -2630,140 +2629,6 @@ pub mod structs;
 pub struct Item {
     pub name: String,
     pub price: u32,
-}
-```
-
-### LELE011 `no_stuttered_path`
-
-No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
-
-**Why:** The module and type say the same word twice; the type name alone is already unambiguous.
-
-**Fix:** Import the type once (`use crate::Meters;`) and write `Meters` instead of `meters::Meters`.
-
-**Bad** (reports LELE011):
-
-`src/lib.rs`
-
-```rust
-pub mod meters;
-pub use meters::Meters;
-mod track;
-pub use track::Track;
-```
-
-`src/meters.rs`
-
-```rust
-use derive_more::Deref;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deref)]
-pub struct Meters(pub u32);
-
-#[rustfmt::skip]
-impl Meters {
-    pub fn doubled(&self) -> u32 { **self * 2 }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::Meters;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(Meters(4).doubled(), 8);
-    }
-}
-```
-
-`src/track.rs`
-
-```rust
-use crate::meters;
-
-pub struct Track {
-    pub name: String,
-    pub length: meters::Meters,
-}
-
-#[rustfmt::skip]
-impl Track {
-    pub fn laps_for(&self, distance: u32) -> u32 { distance / *self.length }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::meters;
-    use crate::Track;
-
-    #[test]
-    fn test_usage() {
-        let track = Track { name: "oval".to_string(), length: meters::Meters(400) };
-        assert_eq!(track.laps_for(800), 2);
-    }
-}
-```
-
-**Good:**
-
-`src/lib.rs`
-
-```rust
-pub mod meters;
-pub use meters::Meters;
-mod track;
-pub use track::Track;
-```
-
-`src/meters.rs`
-
-```rust
-use derive_more::Deref;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deref)]
-pub struct Meters(pub u32);
-
-#[rustfmt::skip]
-impl Meters {
-    pub fn doubled(&self) -> u32 { **self * 2 }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::Meters;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(Meters(4).doubled(), 8);
-    }
-}
-```
-
-`src/track.rs`
-
-```rust
-use crate::Meters;
-
-pub struct Track {
-    pub name: String,
-    pub length: Meters,
-}
-
-#[rustfmt::skip]
-impl Track {
-    pub fn laps_for(&self, distance: u32) -> u32 { distance / *self.length }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::Meters;
-    use crate::Track;
-
-    #[test]
-    fn test_usage() {
-        let track = Track { name: "oval".to_string(), length: Meters(400) };
-        assert_eq!(track.laps_for(800), 2);
-    }
 }
 ```
 
@@ -3450,23 +3315,22 @@ mod tests {
 
 ## Types
 
-- [LELE012 `no_stuttered_type`](#lele012-no_stuttered_type): A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`).
+- [LELE012 `no_stutter`](#lele012-no_stutter): A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`). No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
 - [LELE014 `no_trivial_accessors`](#lele014-no_trivial_accessors): No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)` or a plain conversion (`.clone()`, `.as_str()`, ...).
 - [LELE026 `no_collection_newtype`](#lele026-no_collection_newtype): No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use `Vec<Room>`. A wrapper that guards an invariant of the collection is allowed when listed in `[[rules.lint.no_collection_newtype.exempt]]` with a reason, and it has a private field, `Deref` without `DerefMut`, and an impl. A wrapper over an unsigned-integer collection (`Bytes(Vec<u8>)`) is exempt: neither `u8` nor `Vec<u8>` says what the bytes are.
 - [LELE036 `conversion_is_from`](#lele036-conversion_is_from): An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a conversion: write it as `impl From<A> for Self` (`TryFrom<A>` when fallible). `new`, `Option<Self>`, trait impls and fns taking a `Self` argument (merges) are exempt. `async fn`, `const fn` and fns whose argument is generic (`impl Trait` or a type parameter) cannot be written as a trait impl and are exempt. Types with two or more one-argument builders sharing one argument type are named constructors (for example `Duration::from_secs` / `from_millis`), not conversions, and are exempt.
 - [LELE037 `constructor_naming`](#lele037-constructor_naming): An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`; one returning `Result<Self, _>` or `Option<Self>` is named `try_from_*`. `new`, trait impls and fns taking a `Self` argument (merges) are exempt.
-- [LELE040 `error_message_omits_source`](#lele040-error_message_omits_source): An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source` field); use `#[error(transparent)]` to forward it instead.
 - [LELECORE008 `no_positional`](#lelecore008-no_positional): No positional field access (`.0`, `.1`).
 - [LELECORE010 `single_field_newtype`](#lelecore010-single_field_newtype): A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
-- [LELECORE019 `no_stringified_errors`](#lelecore019-no_stringified_errors): A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a helper taking `…Error`): keep it as a `#[source]`/`#[from]` field.
+- [LELECORE019 `errors`](#lelecore019-errors): A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a helper taking `…Error`): keep it as a `#[source]`/`#[from]` field. An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source` field); use `#[error(transparent)]` to forward it instead.
 
-### LELE012 `no_stuttered_type`
+### LELE012 `no_stutter`
 
-A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`).
+A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`). No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
 
-**Why:** Code always says `freenet::Client` through the domain prefix, so the prefix in the type name is said twice.
+**Why:** Code always says `freenet::Client` through the domain prefix, so the prefix in the type name is said twice. The module and type say the same word twice; the type name alone is already unambiguous.
 
-**Fix:** Drop the folder name from the type name (`freenet::FreenetClient` → `freenet::Client`) and update every use.
+**Fix:** Drop the folder name from the type name (`freenet::FreenetClient` → `freenet::Client`) and update every use. Import the type once (`use crate::Meters;`) and write `Meters` instead of `meters::Meters`.
 
 **Bad** (reports LELE012):
 
@@ -3474,6 +3338,62 @@ A type does not repeat its folder's name (`freenet::Client`, not `freenet::Freen
 
 ```rust
 pub mod freenet;
+pub mod meters;
+pub use meters::Meters;
+mod track;
+pub use track::Track;
+```
+
+`src/meters.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct Meters(pub u32);
+
+#[rustfmt::skip]
+impl Meters {
+    pub fn doubled(&self) -> u32 { **self * 2 }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Meters;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Meters(4).doubled(), 8);
+    }
+}
+```
+
+`src/track.rs`
+
+```rust
+use crate::meters;
+
+pub struct Track {
+    pub name: String,
+    pub length: meters::Meters,
+}
+
+#[rustfmt::skip]
+impl Track {
+    pub fn laps_for(&self, distance: u32) -> u32 { distance / *self.length }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::meters;
+    use crate::Track;
+
+    #[test]
+    fn test_usage() {
+        let track = Track { name: "oval".to_string(), length: meters::Meters(400) };
+        assert_eq!(track.laps_for(800), 2);
+    }
+}
 ```
 
 `src/freenet/freenet_client.rs`
@@ -3518,6 +3438,62 @@ pub use freenet_client::FreenetClient;
 
 ```rust
 pub mod freenet;
+pub mod meters;
+pub use meters::Meters;
+mod track;
+pub use track::Track;
+```
+
+`src/meters.rs`
+
+```rust
+use derive_more::Deref;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct Meters(pub u32);
+
+#[rustfmt::skip]
+impl Meters {
+    pub fn doubled(&self) -> u32 { **self * 2 }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Meters;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Meters(4).doubled(), 8);
+    }
+}
+```
+
+`src/track.rs`
+
+```rust
+use crate::Meters;
+
+pub struct Track {
+    pub name: String,
+    pub length: Meters,
+}
+
+#[rustfmt::skip]
+impl Track {
+    pub fn laps_for(&self, distance: u32) -> u32 { distance / *self.length }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Meters;
+    use crate::Track;
+
+    #[test]
+    fn test_usage() {
+        let track = Track { name: "oval".to_string(), length: Meters(400) };
+        assert_eq!(track.laps_for(800), 2);
+    }
+}
 ```
 
 `src/freenet/client.rs`
@@ -4052,52 +4028,6 @@ mod tests {
 }
 ```
 
-### LELE040 `error_message_omits_source`
-
-An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source` field); use `#[error(transparent)]` to forward it instead.
-
-**Why:** Error reporters walk the `source()` chain and print every cause, so a message that also prints the source shows it twice. A binary reports `error: cause: cause…` by walking `source()` once, at the top.
-
-**Fix:** Remove the source field (`{0}`, `{source}`) from the `#[error("…")]` text, or use `#[error(transparent)]` to forward it.
-
-**Bad** (reports LELE040):
-
-`src/error.rs`
-
-```rust
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("i/o error: {0}")]
-    Io(#[from] std::io::Error),
-}
-```
-
-`src/lib.rs`
-
-```rust
-mod error;
-pub use error::Error;
-```
-
-**Good:**
-
-`src/error.rs`
-
-```rust
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("i/o error")]
-    Io(#[from] std::io::Error),
-}
-```
-
-`src/lib.rs`
-
-```rust
-mod error;
-pub use error::Error;
-```
-
 ### LELECORE008 `no_positional`
 
 No positional field access (`.0`, `.1`).
@@ -4243,13 +4173,13 @@ use derive_more::Deref;
 pub struct Meters(pub u32);
 ```
 
-### LELECORE019 `no_stringified_errors`
+### LELECORE019 `errors`
 
-A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a helper taking `…Error`): keep it as a `#[source]`/`#[from]` field.
+A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a helper taking `…Error`): keep it as a `#[source]`/`#[from]` field. An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source` field); use `#[error(transparent)]` to forward it instead.
 
-**Why:** Text throws away the error's type, its `source()` chain and `?` conversions; callers can only print it, never match or inspect it.
+**Why:** Text throws away the error's type, its `source()` chain and `?` conversions; callers can only print it, never match or inspect it. Error reporters walk the `source()` chain and print every cause, so a message that also prints the source shows it twice. A binary reports `error: cause: cause…` by walking `source()` once, at the top.
 
-**Fix:** Keep the caught error as a typed field: `#[from] source: io::Error` or `#[source]`, instead of `.to_string()` or `format!`.
+**Fix:** Keep the caught error as a typed field: `#[from] source: io::Error` or `#[source]`, instead of `.to_string()` or `format!`. Remove the source field (`{0}`, `{source}`) from the `#[error("…")]` text, or use `#[error(transparent)]` to forward it.
 
 **Bad** (reports LELECORE019):
 
@@ -4298,6 +4228,8 @@ use std::path::PathBuf;
 pub enum Error {
     #[error("cannot read {path}: {message}")]
     Read { path: PathBuf, message: String },
+    #[error("i/o error: {0}")]
+    Io(#[from] std::io::Error),
 }
 ```
 
@@ -4362,6 +4294,8 @@ pub enum Error {
         #[source]
         source: std::io::Error,
     },
+    #[error("i/o error")]
+    Io(#[from] std::io::Error),
 }
 ```
 
@@ -5457,8 +5391,7 @@ pub use guest::Guest;
 ## Crate config
 
 - [LELE047 `dependency_allowlist`](#lele047-dependency_allowlist): `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member; a `workspace = true` path outside the workspace root is external and ignored.
-- [LELECORE012 `clippy_config_cargo`](#lelecore012-clippy_config_cargo): `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace).
-- [LELECORE013 `clippy_config_clippy`](#lelecore013-clippy_config_clippy): `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.
+- [LELECORE012 `clippy_config`](#lelecore012-clippy_config): `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace). `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.
 
 ### LELE047 `dependency_allowlist`
 
@@ -5534,13 +5467,13 @@ use derive_more::Deref;
 pub struct Amount(pub u32);
 ```
 
-### LELECORE012 `clippy_config_cargo`
+### LELECORE012 `clippy_config`
 
-`Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace).
+`Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace). `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.
 
-**Why:** Every crate gets the same strict baseline, so no crate silently allows unwraps, panics or lossy casts.
+**Why:** Every crate gets the same strict baseline, so no crate silently allows unwraps, panics or lossy casts. Tests may unwrap and index freely; production code may not. The nearest `clippy.toml` (or `.clippy.toml`) in the crate directory or any parent directory is used, walking up to the filesystem root.
 
-**Fix:** Add the `[lints.clippy]` block shown by `lele-lint --explain LELECORE012` to `Cargo.toml`, or `[lints] workspace = true` in a workspace that defines it.
+**Fix:** Add the `[lints.clippy]` block shown by `lele-lint --explain LELECORE012` to `Cargo.toml`, or `[lints] workspace = true` in a workspace that defines it. Add `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` set to `true` in the nearest `clippy.toml` (or `.clippy.toml`) in the crate directory or any parent directory.
 
 **Bad** (reports LELECORE012):
 
@@ -5551,6 +5484,12 @@ pub struct Amount(pub u32);
 name = "example"
 version = "0.1.0"
 edition = "2021"
+```
+
+`clippy.toml`
+
+```toml
+allow-unwrap-in-tests = true
 ```
 
 **Good:**
@@ -5580,24 +5519,6 @@ panic = "deny"
 exit = "deny"
 as_conversions = "deny"
 ```
-
-### LELECORE013 `clippy_config_clippy`
-
-`clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.
-
-**Why:** Tests may unwrap and index freely; production code may not. The nearest `clippy.toml` (or `.clippy.toml`) in the crate directory or any parent directory is used, walking up to the filesystem root.
-
-**Fix:** Add `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` set to `true` in the nearest `clippy.toml` (or `.clippy.toml`) in the crate directory or any parent directory.
-
-**Bad** (reports LELECORE013):
-
-`clippy.toml`
-
-```toml
-allow-unwrap-in-tests = true
-```
-
-**Good:**
 
 `clippy.toml`
 

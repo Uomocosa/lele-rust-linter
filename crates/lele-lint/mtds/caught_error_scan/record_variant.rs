@@ -1,9 +1,6 @@
 use crate::rules;
 
-pub fn record_variant(
-    scan: &mut rules::no_stringified_errors::CaughtErrorScan<'_>,
-    path: &syn::Path,
-) {
+pub fn record_variant(scan: &mut rules::errors::CaughtErrorScan<'_>, path: &syn::Path) {
     let segments: Vec<String> = path
         .segments
         .iter()

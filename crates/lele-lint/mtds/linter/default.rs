@@ -16,8 +16,7 @@ pub fn default() -> Linter {
     rules::testing_layout::TestingLayout::register(&mut rules);
     rules::test_usage_shape::TestUsageShape::register(&mut rules);
     rules::no_positional::NoPositional::register(&mut rules);
-    rules::no_stuttered_path::NoStutteredPath::register(&mut rules);
-    rules::no_stuttered_type::NoStutteredType::register(&mut rules);
+    rules::no_stutter::NoStutter::register(&mut rules);
     rules::no_super_imports::NoSuperImports::register(&mut rules);
     rules::no_trivial_accessors::NoTrivialAccessors::register(&mut rules);
     rules::root_reexport::RootReexport::register(&mut rules);
@@ -33,16 +32,14 @@ pub fn default() -> Linter {
     rules::no_crate_paths::NoCratePaths::register(&mut rules);
     rules::no_collection_newtype::NoCollectionNewtype::register(&mut rules);
     rules::impl_item_order::ImplItemOrder::register(&mut rules);
-    rules::clippy_config_cargo::ClippyConfigCargo::register(&mut rules);
-    rules::clippy_config_clippy::ClippyConfigClippy::register(&mut rules);
+    rules::clippy_config::ClippyConfig::register(&mut rules);
     rules::no_comments::NoComments::register(&mut rules);
     rules::boundary_imports::BoundaryImports::register(&mut rules);
     rules::no_free_functions::NoFreeFunctions::register(&mut rules);
     rules::conversion_is_from::ConversionIsFrom::register(&mut rules);
     rules::constructor_naming::ConstructorNaming::register(&mut rules);
     rules::dunder_module_name::DunderModuleName::register(&mut rules);
-    rules::no_stringified_errors::NoStringifiedErrors::register(&mut rules);
-    rules::error_message_omits_source::ErrorMessageOmitsSource::register(&mut rules);
+    rules::errors::Errors::register(&mut rules);
     rules::trait_placement::TraitPlacement::register(&mut rules);
     rules::trait_impl_co_location::TraitImplCoLocation::register(&mut rules);
     rules::flat_dir::FlatDir::register(&mut rules);

@@ -57,11 +57,7 @@ workspace = true
 workspace = true
 
 # LELECORE012 · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
-[rules.lint.clippy_config_cargo]
-workspace = true
-
-# LELECORE013 · `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and…
-[rules.lint.clippy_config_clippy]
+[rules.lint.clippy_config]
 workspace = true
 
 # LELECORE015 · No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs`…
@@ -77,19 +73,15 @@ workspace = true
 workspace = true
 
 # LELECORE019 · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a…
-[rules.lint.no_stringified_errors]
+[rules.lint.errors]
 workspace = true
 
 # LELE005 · A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.
 [rules.lint.no_cross_domain_reexport]
 workspace = true
 
-# LELE011 · No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
-[rules.lint.no_stuttered_path]
-workspace = true
-
 # LELE012 · A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`).
-[rules.lint.no_stuttered_type]
+[rules.lint.no_stutter]
 workspace = true
 
 # LELE013 · `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (…
@@ -150,10 +142,6 @@ workspace = true
 
 # LELE037 · An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`;…
 [rules.lint.constructor_naming]
-workspace = true
-
-# LELE040 · An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source`…
-[rules.lint.error_message_omits_source]
 workspace = true
 
 # LELE041 · Every trait in `src/` lives in `<domain>/__traits__/<trait_snake>.rs` (crate-root traits in…

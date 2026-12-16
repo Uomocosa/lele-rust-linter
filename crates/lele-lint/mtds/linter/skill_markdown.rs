@@ -36,7 +36,7 @@ file (unknown tables, settings, `# CODE · summary` comment lines, header) and n
 4. Re-run the linter after each code: fixes cascade, so the list changes every time.
 5. Never silence or loosen a rule: no `#[allow]`/`#[expect]`, no new exemptions or allow
    entries in `lele.toml`, `Cargo.toml` or `clippy.toml` (adding the required clippy
-   baseline for LELECORE012/LELECORE013 is fine). If a fix seems to need one, stop and ask the user.
+   baseline for LELECORE012 is fine). If a fix seems to need one, stop and ask the user.
 
 ## Every file you create or edit
 

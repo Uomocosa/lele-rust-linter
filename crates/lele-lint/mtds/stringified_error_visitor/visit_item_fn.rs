@@ -1,4 +1,4 @@
-use crate::rules::no_stringified_errors::stringified_error_visitor::StringifiedErrorVisitor;
+use crate::rules::errors::stringified_error_visitor::StringifiedErrorVisitor;
 
 pub fn visit_item_fn(this: &mut StringifiedErrorVisitor<'_>, item: &syn::ItemFn) {
     let previous_from = this.is_from_impl_for_error_enum;

@@ -26,10 +26,7 @@ level = "deny"
 [rules.lint.single_field_newtype]
 level = "deny"
 
-[rules.lint.clippy_config_cargo]
-level = "deny"
-
-[rules.lint.clippy_config_clippy]
+[rules.lint.clippy_config]
 level = "deny"
 
 [rules.lint.no_comments]
@@ -44,10 +41,7 @@ level = "deny"
 [rules.lint.no_cross_domain_reexport]
 level = "deny"
 
-[rules.lint.no_stuttered_path]
-level = "deny"
-
-[rules.lint.no_stuttered_type]
+[rules.lint.no_stutter]
 level = "deny"
 
 [rules.lint.no_super_imports]

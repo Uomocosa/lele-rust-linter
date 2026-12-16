@@ -32,10 +32,7 @@ level = "deny"
 [rules.lint.no_allow_attributes]
 level = "deny"
 
-[rules.lint.clippy_config_cargo]
-level = "deny"
-
-[rules.lint.clippy_config_clippy]
+[rules.lint.clippy_config]
 level = "deny"
 
 [rules.lint.no_free_functions]
@@ -44,16 +41,13 @@ level = "deny"
 [rules.lint.dunder_module_name]
 level = "deny"
 
-[rules.lint.no_stringified_errors]
+[rules.lint.errors]
 level = "deny"
 
 [rules.lint.no_cross_domain_reexport]
 level = "deny"
 
-[rules.lint.no_stuttered_path]
-level = "deny"
-
-[rules.lint.no_stuttered_type]
+[rules.lint.no_stutter]
 level = "deny"
 
 [rules.lint.no_super_imports]
@@ -99,9 +93,6 @@ level = "deny"
 level = "deny"
 
 [rules.lint.constructor_naming]
-level = "deny"
-
-[rules.lint.error_message_omits_source]
 level = "deny"
 
 [rules.lint.trait_placement]

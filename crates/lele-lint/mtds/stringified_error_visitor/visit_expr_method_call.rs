@@ -1,4 +1,4 @@
-use crate::rules::no_stringified_errors::stringified_error_visitor::StringifiedErrorVisitor;
+use crate::rules::errors::stringified_error_visitor::StringifiedErrorVisitor;
 use syn::visit::Visit;
 
 pub fn visit_expr_method_call(this: &mut StringifiedErrorVisitor<'_>, call: &syn::ExprMethodCall) {

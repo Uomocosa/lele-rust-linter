@@ -2,11 +2,7 @@ use crate::rules;
 use crate::testing;
 
 pub(crate) fn error_message_violation_count(src: &str) -> usize {
-    testing::violation_messages(
-        &rules::error_message_omits_source::ErrorMessageOmitsSource,
-        &[("error.rs", src)],
-    )
-    .len()
+    testing::violation_messages(&rules::errors::Errors, &[("error.rs", src)]).len()
 }
 
 #[cfg(test)]

@@ -11,7 +11,7 @@ level = "deny"
 [rules.lint.test_usage]
 level = "deny"
 
-[rules.lint.clippy_config_cargo]
+[rules.lint.clippy_config]
 level = "deny"
 
 [rules.lint.no_comments]

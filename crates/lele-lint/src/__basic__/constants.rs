@@ -50,4 +50,40 @@ pub const RULE_ALIASES: &[RuleAlias] = &[
         new: Some("no_tests_in_plain_data"),
         removed_code: None,
     },
+    RuleAlias {
+        namespace: "lint",
+        old: "clippy_config_cargo",
+        new: Some("clippy_config"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "clippy_config_clippy",
+        new: Some("clippy_config"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "no_stringified_errors",
+        new: Some("errors"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "error_message_omits_source",
+        new: Some("errors"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "no_stuttered_type",
+        new: Some("no_stutter"),
+        removed_code: None,
+    },
+    RuleAlias {
+        namespace: "lint",
+        old: "no_stuttered_path",
+        new: Some("no_stutter"),
+        removed_code: None,
+    },
 ];

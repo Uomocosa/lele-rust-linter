@@ -1,4 +1,4 @@
-use crate::rules::no_stringified_errors::caught_error_scan::CaughtErrorScan;
+use crate::rules::errors::caught_error_scan::CaughtErrorScan;
 
 pub fn visit_expr_struct(this: &mut CaughtErrorScan<'_>, item: &syn::ExprStruct) {
     this.record_variant(&item.path);

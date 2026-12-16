@@ -5,13 +5,13 @@ use syn::visit::Visit;
 use crate::rules;
 
 struct Collector<'a> {
-    hits: &'a mut Vec<rules::no_stuttered_path::StutterHit>,
+    hits: &'a mut Vec<rules::no_stutter::StutterHit>,
     stems: &'a HashSet<String>,
 }
 
 impl<'ast> Visit<'ast> for Collector<'_> {
     fn visit_path(&mut self, path: &'ast syn::Path) {
-        rules::no_stuttered_path::NoStutteredPath::collect_stutter(path, self.stems, self.hits);
+        rules::no_stutter::NoStutter::collect_stutter(path, self.stems, self.hits);
         syn::visit::visit_path(self, path);
     }
 }

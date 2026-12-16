@@ -1,4 +1,4 @@
-use crate::rules::no_stringified_errors::caught_error_scan::CaughtErrorScan;
+use crate::rules::errors::caught_error_scan::CaughtErrorScan;
 
 pub fn visit_expr_method_call(this: &mut CaughtErrorScan<'_>, call: &syn::ExprMethodCall) {
     if call.method == "to_string" && this.is_error_name(&call.receiver) {

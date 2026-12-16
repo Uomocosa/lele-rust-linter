@@ -1,10 +1,10 @@
 use crate::rules;
-use crate::rules::no_stringified_errors::stringified_error_visitor::StringifiedErrorVisitor;
+use crate::rules::errors::stringified_error_visitor::StringifiedErrorVisitor;
 
 pub fn visit_item_impl(this: &mut StringifiedErrorVisitor<'_>, item: &syn::ItemImpl) {
     let previous_self = this.impl_self.take();
     let previous_from = this.is_from_impl_for_error_enum;
-    this.impl_self = rules::no_stringified_errors::NoStringifiedErrors::last_ident(&item.self_ty);
+    this.impl_self = rules::errors::Errors::last_ident(&item.self_ty);
     this.is_from_impl_for_error_enum = item.trait_.as_ref().is_some_and(|(_, path, _)| {
         path.segments
             .last()

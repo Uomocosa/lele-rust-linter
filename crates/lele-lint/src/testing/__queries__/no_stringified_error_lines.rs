@@ -5,7 +5,7 @@ const ERROR_ENUM: &str = "#[derive(Debug, thiserror::Error)]\npub enum Error {\n
 
 pub(crate) fn no_stringified_error_lines(src: &str) -> Vec<usize> {
     testing::violation_lines(
-        &rules::no_stringified_errors::NoStringifiedErrors,
+        &rules::errors::Errors,
         &[("error.rs", ERROR_ENUM), ("probe.rs", src)],
     )
 }

@@ -29,7 +29,7 @@ file (unknown tables, settings, `# CODE · summary` comment lines, header) and n
 4. Re-run the linter after each code: fixes cascade, so the list changes every time.
 5. Never silence or loosen a rule: no `#[allow]`/`#[expect]`, no new exemptions or allow
    entries in `lele.toml`, `Cargo.toml` or `clippy.toml` (adding the required clippy
-   baseline for LELECORE012/LELECORE013 is fine). If a fix seems to need one, stop and ask the user.
+   baseline for LELECORE012 is fine). If a fix seems to need one, stop and ask the user.
 
 ## Every file you create or edit
 
@@ -89,8 +89,6 @@ A fix for one rule must not break another. Before saving, check the file against
 
 - **LELE005 `no_cross_domain_reexport`**: A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.
   - Fix: Delete the `pub use` of another domain's item from this `mod.rs` and add it to `lib.rs` instead. A `[[prelude]]` entry (`path`, `reason`) allows exactly that dir's `mod.rs` to hold only `pub use` lines.
-- **LELE011 `no_stuttered_path`**: No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
-  - Fix: Import the type once (`use crate::Meters;`) and write `Meters` instead of `meters::Meters`.
 - **LELE013 `no_super_imports`**: `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`).
   - Fix: Replace `super::x` with the domain path: add `use crate::<domain>;` and write `<domain>::x`.
 - **LELE015 `root_reexport`**: A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root fn file is a private `mod` plus `pub use`.
@@ -104,8 +102,8 @@ A fix for one rule must not break another. Before saving, check the file against
 
 ## Types
 
-- **LELE012 `no_stuttered_type`**: A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`).
-  - Fix: Drop the folder name from the type name (`freenet::FreenetClient` → `freenet::Client`) and update every use.
+- **LELE012 `no_stutter`**: A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`). No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
+  - Fix: Drop the folder name from the type name (`freenet::FreenetClient` → `freenet::Client`) and update every use. Import the type once (`use crate::Meters;`) and write `Meters` instead of `meters::Meters`.
 - **LELE014 `no_trivial_accessors`**: No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)` or a plain conversion (`.clone()`, `.as_str()`, ...).
   - Fix: Delete the getter or setter and make callers read or write the public field directly.
 - **LELE026 `no_collection_newtype`**: No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use `Vec<Room>`. A wrapper that guards an invariant of the collection is allowed when listed in `[[rules.lint.no_collection_newtype.exempt]]` with a reason, and it has a private field, `Deref` without `DerefMut`, and an impl. A wrapper over an unsigned-integer collection (`Bytes(Vec<u8>)`) is exempt: neither `u8` nor `Vec<u8>` says what the bytes are.
@@ -114,14 +112,12 @@ A fix for one rule must not break another. Before saving, check the file against
   - Fix: Replace the one-argument builder with `impl From<A> for <Type>` (`impl TryFrom<A>` if it returns `Result`) and update callers to `Type::from(a)` or `a.into()`. When the argument is a bare primitive (`usize`, `&str`, `String`, ...), wrap it in a named newtype first and convert from that: `Deck::from(deck::Capacity(52))`, not `Deck::from(52)`.
 - **LELE037 `constructor_naming`**: An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`; one returning `Result<Self, _>` or `Option<Self>` is named `try_from_*`. `new`, trait impls and fns taking a `Self` argument (merges) are exempt.
   - Fix: Rename the constructor to `from_<what>` when it returns `Self`, or `try_from_<what>` when it returns `Result<Self, _>` or `Option<Self>`.
-- **LELE040 `error_message_omits_source`**: An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source` field); use `#[error(transparent)]` to forward it instead.
-  - Fix: Remove the source field (`{0}`, `{source}`) from the `#[error("…")]` text, or use `#[error(transparent)]` to forward it.
 - **LELECORE008 `no_positional`**: No positional field access (`.0`, `.1`).
   - Fix: Replace `.0` with deref (`*value`) on single-field newtypes; give tuple structs with two or more fields named fields; destructure a plain tuple instead (`let (a, b) = pair;`).
 - **LELECORE010 `single_field_newtype`**: A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
   - Fix: Rewrite a one-field struct as `pub struct X(pub T)` with `#[derive(Deref)]` (`derive_more`) and read it as `*x`; give structs with two or more fields named fields.
-- **LELECORE019 `no_stringified_errors`**: A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a helper taking `…Error`): keep it as a `#[source]`/`#[from]` field.
-  - Fix: Keep the caught error as a typed field: `#[from] source: io::Error` or `#[source]`, instead of `.to_string()` or `format!`.
+- **LELECORE019 `errors`**: A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a helper taking `…Error`): keep it as a `#[source]`/`#[from]` field. An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source` field); use `#[error(transparent)]` to forward it instead.
+  - Fix: Keep the caught error as a typed field: `#[from] source: io::Error` or `#[source]`, instead of `.to_string()` or `format!`. Remove the source field (`{0}`, `{source}`) from the `#[error("…")]` text, or use `#[error(transparent)]` to forward it.
 
 ## Tests
 
@@ -153,8 +149,6 @@ A fix for one rule must not break another. Before saving, check the file against
 
 - **LELE047 `dependency_allowlist`**: `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and every `depends_on` name is a workspace member; a `workspace = true` path outside the workspace root is external and ignored.
   - Fix: Add the missing member to `[package] depends_on` in the crate's `lele.toml` (its package name or its directory name), or drop the `Cargo.toml` dependency; remove `depends_on` names that match no workspace member. A `workspace = true` dep only counts when its root `path` resolves to a workspace member; outside-root paths need no `depends_on` entry. A `[rules.lint.dependency_allowlist]` entry (`level`, no `mode`/`folders`) turns the check on.
-- **LELECORE012 `clippy_config_cargo`**: `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace).
-  - Fix: Add the `[lints.clippy]` block shown by `lele-lint --explain LELECORE012` to `Cargo.toml`, or `[lints] workspace = true` in a workspace that defines it.
-- **LELECORE013 `clippy_config_clippy`**: `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.
-  - Fix: Add `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` set to `true` in the nearest `clippy.toml` (or `.clippy.toml`) in the crate directory or any parent directory.
+- **LELECORE012 `clippy_config`**: `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13 required deny lints (or inherits them from the workspace). `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` to `true`.
+  - Fix: Add the `[lints.clippy]` block shown by `lele-lint --explain LELECORE012` to `Cargo.toml`, or `[lints] workspace = true` in a workspace that defines it. Add `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and `allow-indexing-slicing-in-tests` set to `true` in the nearest `clippy.toml` (or `.clippy.toml`) in the crate directory or any parent directory.
 

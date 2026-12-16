@@ -1,4 +1,4 @@
-use crate::rules::no_stringified_errors::stringified_error_visitor::StringifiedErrorVisitor;
+use crate::rules::errors::stringified_error_visitor::StringifiedErrorVisitor;
 
 pub fn visit_impl_item_fn(this: &mut StringifiedErrorVisitor<'_>, item: &syn::ImplItemFn) {
     this.inspect_signature(&item.sig, &item.block);

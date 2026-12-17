@@ -11,4 +11,5 @@ pub(crate) struct PathHit {
     pub(crate) path: String,
     pub(crate) line: usize,
     pub(crate) glob: bool,
+    pub(crate) is_in_test_code: bool,
 }

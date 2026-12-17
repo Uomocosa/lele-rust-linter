@@ -27,6 +27,7 @@ pub fn walk_use_tree(
                 path: joined,
                 line,
                 glob: false,
+                is_in_test_code: collector.test_code_depth > 0,
             });
         }
         syn::UseTree::Rename(rename) => {
@@ -40,6 +41,7 @@ pub fn walk_use_tree(
                 path: joined,
                 line,
                 glob: false,
+                is_in_test_code: collector.test_code_depth > 0,
             });
         }
         syn::UseTree::Glob(_) => {
@@ -47,6 +49,7 @@ pub fn walk_use_tree(
                 path: prefix.join("::"),
                 line,
                 glob: true,
+                is_in_test_code: collector.test_code_depth > 0,
             });
         }
         syn::UseTree::Group(group) => {
@@ -70,6 +73,7 @@ mod tests {
         let mut collector = rules::boundary_imports::UseCollector {
             aliases: HashMap::new(),
             hits: Vec::new(),
+            test_code_depth: 0,
         };
         let mut prefix = Vec::new();
         rules::boundary_imports::BoundaryImports::walk_use_tree(

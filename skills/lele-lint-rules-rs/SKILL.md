@@ -92,7 +92,7 @@ A fix for one rule must not break another. Before saving, check the file against
 - **LELE016 `imports`**: Import the domain, not the item: `use crate::stock;` then `stock::Item`. `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (`use crate::stock;`). `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
   - Fix: Import the domain, not the item: `use crate::stock;` at the top, then write `stock::Item` at each use site. Re-exports (`pub`/`pub(crate) use`, with or without cfg attributes) are exempt. A `[[glob_import]]` entry (`module`, `folders`, `reason`) allows exactly `use crate::<module>::*;` in the listed folders. Replace `super::x` with the domain path: add `use crate::<domain>;` and write `<domain>::x`. Move each `crate::a::B` used in the body into a `use` line at the top of the file and use the short name.
 - **LELE033 `boundary_imports`**: A `[[boundary]]` folder may not use any path from its `cannot_use` list.
-  - Fix: Remove the forbidden import from the boundary folder and pass the needed data in from outside; never edit `lele.toml` to allow it.
+  - Fix: Remove the forbidden import from the boundary folder and pass the needed data in from outside; never edit `lele.toml` to allow it — except a path in `allow_in_tests` inside test-only code.
 
 ## Types
 

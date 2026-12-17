@@ -35,6 +35,18 @@ pub fn validate_boundary(boundary: &BoundaryEntry, base: &Path) -> Vec<RuleViola
             ),
         ));
     }
+    for allowed_in_tests in &boundary.allow_in_tests {
+        if !boundary.cannot_use.contains(allowed_in_tests) {
+            violations.push(RuleViolation::from_file(
+                base.join("lele.toml"),
+                rules::boundary_imports::BoundaryImports::CODE,
+                format!(
+                    "boundary `{}` lists `{allowed_in_tests}` in `allow_in_tests` but not in `cannot_use`",
+                    boundary.name
+                ),
+            ));
+        }
+    }
     violations
 }
 

@@ -276,10 +276,11 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     )?;
     std::fs::write(
         root.join("lele.toml"),
-        "[layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"mtds\"\n\n[[boundary]]\nname = \"src stays free of ui\"\nwhy = \"ui is an adapter\"\nfolders = [\"src\"]\ncannot_use = [\"crate::ui\"]\n",
+        "[layout]\nroots = [\"src\", \"ui\"]\nmethods_root = \"mtds\"\n\n[[boundary]]\nname = \"src stays free of ui\"\nwhy = \"ui is an adapter\"\nfolders = [\"src\"]\ncannot_use = [\"crate::ui\"]\nallow_in_tests = [\"crate::ui\"]\n\n[[boundary]]\nname = \"allow_in_tests must be in cannot_use\"\nwhy = \"a test-only allowance needs a forbidden path\"\nfolders = [\"isolated\"]\ncannot_use = [\"crate::ui\"]\nallow_in_tests = [\"crate::other\"]\n",
     )?;
     std::fs::create_dir_all(root.join("src"))?;
     std::fs::create_dir_all(root.join("ui"))?;
+    std::fs::create_dir_all(root.join("isolated"))?;
     for sub in ["src/widget", "src/gadget", "ui/gadget"] {
         std::fs::create_dir_all(root.join("mtds").join(sub))?;
     }
@@ -289,11 +290,11 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     )?;
     std::fs::write(
         root.join("src").join("widget.rs"),
-        "use crate::ui;\n\npub struct Widget;\n\n#[atomic_delegates]\nimpl Widget {\n    pub fn spin(&self) {}\n}\n",
+        "use crate::ui;\n\npub struct Widget;\n\n#[atomic_delegates]\nimpl Widget {\n    pub fn spin(&self) {}\n}\n\n#[test]\nfn uses_ui_in_test_fn() {\n    use crate::ui::Thing;\n}\n",
     )?;
     std::fs::write(
         root.join("src").join("gadget.rs"),
-        "pub struct Gadget;\n\n#[atomic_delegates]\nimpl Gadget {\n    pub fn fetch(&self) {}\n}\n",
+        "pub struct Gadget;\n\n#[atomic_delegates]\nimpl Gadget {\n    pub fn fetch(&self) {}\n}\n\n#[cfg(test)]\nmod tests {\n    use crate::ui::Thing;\n\n    #[test]\n    fn test_usage() {\n        let _thing = Thing;\n    }\n}\n",
     )?;
     std::fs::write(
         root.join("ui").join("mod.rs"),
@@ -343,22 +344,34 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     let mut project = Project::try_from_start_dir_and_scan_folders(Some(root), None)?;
     let config = project.load_config().unwrap_or_default();
     project.apply_layout(&config)?;
-    let violations: Vec<(String, String, String)> = Linter::default()
+    let violations: Vec<(String, String, String, usize)> = Linter::default()
         .rules
         .iter()
         .flat_map(|rule| rule.check(&project))
         .map(|violation| {
+            let line = match violation.location {
+                lele_lint::Location::Site { line, .. } => line,
+                lele_lint::Location::File => 0,
+            };
             (
                 violation.file.display().to_string(),
                 violation.code.to_string(),
                 violation.message,
+                line,
             )
         })
         .collect();
     let has = |file_part: &str, code: &str, message_part: &str| {
-        violations.iter().any(|(file, found, message)| {
+        violations.iter().any(|(file, found, message, _line)| {
             file.contains(file_part) && found == code && message.contains(message_part)
         })
+    };
+    let has_at = |file_part: &str, code: &str, line: usize| {
+        violations
+            .iter()
+            .any(|(file, found, _message, found_line)| {
+                file.contains(file_part) && found == code && *found_line == line
+            })
     };
     if !has("src/widget.rs", "LELE033", "crate::ui") {
         return Err(format!(
@@ -371,9 +384,49 @@ fn test_multi_root_layout_and_crate_local_boundary() -> Result<(), Box<dyn std::
     }
     if violations
         .iter()
-        .any(|(file, code, _)| file.contains("ui/user.rs") && code == "LELE033")
+        .any(|(file, code, _, _line)| file.contains("ui/user.rs") && code == "LELE033")
     {
         return Err(format!("expected no LELE033 inside ui/user.rs, got {violations:#?}").into());
+    }
+    if !has_at("src/widget.rs", "LELE033", 1) {
+        return Err(format!(
+            "expected LELE033 at src/widget.rs:1 for the production `use crate::ui`, got {violations:#?}"
+        )
+        .into());
+    }
+    if has_at("src/widget.rs", "LELE033", 12) {
+        return Err(format!(
+            "expected no LELE033 at src/widget.rs:12 for `use crate::ui::Thing` inside a #[test] fn, got {violations:#?}"
+        )
+        .into());
+    }
+    if has_at("src/gadget.rs", "LELE033", 10) || has_at("src/gadget.rs", "LELE033", 14) {
+        return Err(format!(
+            "expected no LELE033 inside the #[cfg(test)] mod in src/gadget.rs, got {violations:#?}"
+        )
+        .into());
+    }
+    if !has_at("mtds/src/widget/spin.rs", "LELE033", 1) {
+        return Err(format!(
+            "expected LELE033 at mtds/src/widget/spin.rs:1 for the production `use crate::ui::Thing`, got {violations:#?}"
+        )
+        .into());
+    }
+    if has_at("mtds/src/widget/spin.rs", "LELE033", 11)
+        || has_at("mtds/src/widget/spin.rs", "LELE033", 16)
+    {
+        return Err(format!(
+            "expected no LELE033 at mtds/src/widget/spin.rs:11 or :16 for uses inside #[cfg(test)] code, got {violations:#?}"
+        )
+        .into());
+    }
+    if !violations.iter().any(|(_file, code, message, _line)| {
+        code == "LELE033" && message.contains("allow_in_tests") && message.contains("crate::other")
+    }) {
+        return Err(format!(
+            "expected a LELE033 config error for `crate::other` in allow_in_tests but not cannot_use, got {violations:#?}"
+        )
+        .into());
     }
     if !has("ui/gadget/fetch.rs", "LELECORE009", "mtds/src/gadget/") {
         return Err(format!("expected LELECORE009 naming `mtds/src/gadget/` for the misplaced methods file, got {violations:#?}").into());

@@ -7,6 +7,7 @@ name = "session is pure"
 why = "no io"
 folders = ["src/session"]
 cannot_use = ["std::time", "crate::ui"]
+allow_in_tests = ["crate::ui"]
 require = "honest"
 
 [rules.lint.boundary_imports]

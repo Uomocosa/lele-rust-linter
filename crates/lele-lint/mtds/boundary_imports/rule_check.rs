@@ -58,6 +58,7 @@ mod tests {
                 why: "pure".to_string(),
                 folders: vec![PathBuf::from("src")],
                 cannot_use: vec!["std::time".to_string()],
+                allow_in_tests: vec!["std::time".to_string()],
                 require: None,
             }],
             ..testing::parsed_project(
@@ -90,6 +91,7 @@ mod tests {
             path: "std::time::Instant".to_string(),
             line: 1,
             glob: false,
+            is_in_test_code: false,
         };
         assert!(rules::boundary_imports::BoundaryImports::matches_hit(
             "std::time",
@@ -104,6 +106,7 @@ mod tests {
             path: "std::time".to_string(),
             line: 1,
             glob: true,
+            is_in_test_code: false,
         };
         assert!(rules::boundary_imports::BoundaryImports::matches_hit(
             "std::time::Instant",

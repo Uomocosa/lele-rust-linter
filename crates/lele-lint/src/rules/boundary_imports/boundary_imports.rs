@@ -3,6 +3,7 @@ use crate::traits::Rule;
 use crate::BoundaryEntry;
 use crate::Category;
 use crate::ExampleFile;
+use crate::ItemMarker;
 use crate::Project;
 use crate::RuleDoc;
 use crate::RuleViolation;
@@ -21,8 +22,8 @@ pub struct BoundaryImports;
     name = "boundary_imports",
     category = Imports,
     summary = "A `[[boundary]]` folder may not use any path from its `cannot_use` list.",
-    why = "A boundary marks a pure core; forbidden imports are how I/O and frameworks leak in.",
-    fix = "Remove the forbidden import from the boundary folder and pass the needed data in from outside; never edit `lele.toml` to allow it.",
+    why = "A boundary marks a pure core; forbidden imports are how I/O and frameworks leak in. Test-only code (`#[cfg(test)]` items, everything nested in them, and `#[test]` fns) may use a path listed in `allow_in_tests`; every `allow_in_tests` entry must also appear in `cannot_use`.",
+    fix = "Remove the forbidden import from the boundary folder and pass the needed data in from outside; never edit `lele.toml` to allow it — except a path in `allow_in_tests` inside test-only code.",
     namespace = "lint",
 )]
 #[rustfmt::skip]
@@ -57,6 +58,67 @@ impl BoundaryImports {
             Some(hit.path.clone())
         } else {
             None
+        }
+    }
+    pub(crate) fn enter_test_code(depth: &mut usize, attrs: &[syn::Attribute]) -> bool {
+        let marks_test_code = attrs
+            .iter()
+            .any(|attr| ItemMarker(attr).is_cfg_test() || ItemMarker(attr).is_test());
+        if marks_test_code {
+            *depth = depth.saturating_add(1);
+        }
+        marks_test_code
+    }
+    pub(crate) fn leave_test_code(depth: &mut usize, has_entered_test_code: bool) {
+        if has_entered_test_code {
+            *depth = depth.saturating_sub(1);
+        }
+    }
+    pub(crate) fn item_attrs(item: &syn::Item) -> &[syn::Attribute] {
+        match item {
+            syn::Item::Const(item) => &item.attrs,
+            syn::Item::Enum(item) => &item.attrs,
+            syn::Item::ExternCrate(item) => &item.attrs,
+            syn::Item::Fn(item) => &item.attrs,
+            syn::Item::ForeignMod(item) => &item.attrs,
+            syn::Item::Impl(item) => &item.attrs,
+            syn::Item::Macro(item) => &item.attrs,
+            syn::Item::Mod(item) => &item.attrs,
+            syn::Item::Static(item) => &item.attrs,
+            syn::Item::Struct(item) => &item.attrs,
+            syn::Item::Trait(item) => &item.attrs,
+            syn::Item::TraitAlias(item) => &item.attrs,
+            syn::Item::Type(item) => &item.attrs,
+            syn::Item::Union(item) => &item.attrs,
+            syn::Item::Use(item) => &item.attrs,
+            _ => &[],
+        }
+    }
+    pub(crate) fn impl_item_attrs(item: &syn::ImplItem) -> &[syn::Attribute] {
+        match item {
+            syn::ImplItem::Const(item) => &item.attrs,
+            syn::ImplItem::Fn(item) => &item.attrs,
+            syn::ImplItem::Type(item) => &item.attrs,
+            syn::ImplItem::Macro(item) => &item.attrs,
+            _ => &[],
+        }
+    }
+    pub(crate) fn trait_item_attrs(item: &syn::TraitItem) -> &[syn::Attribute] {
+        match item {
+            syn::TraitItem::Const(item) => &item.attrs,
+            syn::TraitItem::Fn(item) => &item.attrs,
+            syn::TraitItem::Type(item) => &item.attrs,
+            syn::TraitItem::Macro(item) => &item.attrs,
+            _ => &[],
+        }
+    }
+    pub(crate) fn foreign_item_attrs(item: &syn::ForeignItem) -> &[syn::Attribute] {
+        match item {
+            syn::ForeignItem::Fn(item) => &item.attrs,
+            syn::ForeignItem::Static(item) => &item.attrs,
+            syn::ForeignItem::Type(item) => &item.attrs,
+            syn::ForeignItem::Macro(item) => &item.attrs,
+            _ => &[],
         }
     }
 }

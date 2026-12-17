@@ -11,9 +11,11 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::Session;
+    use crate::ui::Ui;
 
     #[test]
     fn test_usage() {
         assert_eq!(Session(3).expiry(), 2);
+        assert_eq!(Ui(41).bump(), 42);
     }
 }

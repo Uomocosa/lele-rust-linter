@@ -12,6 +12,7 @@ pub fn file_use(
     let mut paths = rules::boundary_imports::PathCollector {
         aliases: uses.aliases.clone(),
         hits: Vec::new(),
+        test_code_depth: 0,
     };
     paths.visit_file(parsed);
     let mut hits = uses.hits;

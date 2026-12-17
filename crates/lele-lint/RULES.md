@@ -2813,9 +2813,9 @@ pub struct Item {
 
 A `[[boundary]]` folder may not use any path from its `cannot_use` list.
 
-**Why:** A boundary marks a pure core; forbidden imports are how I/O and frameworks leak in.
+**Why:** A boundary marks a pure core; forbidden imports are how I/O and frameworks leak in. Test-only code (`#[cfg(test)]` items, everything nested in them, and `#[test]` fns) may use a path listed in `allow_in_tests`; every `allow_in_tests` entry must also appear in `cannot_use`.
 
-**Fix:** Remove the forbidden import from the boundary folder and pass the needed data in from outside; never edit `lele.toml` to allow it.
+**Fix:** Remove the forbidden import from the boundary folder and pass the needed data in from outside; never edit `lele.toml` to allow it — except a path in `allow_in_tests` inside test-only code.
 
 **Bad** (reports LELE033):
 
@@ -2902,6 +2902,7 @@ name = "session is pure"
 why = "no io"
 folders = ["src/session"]
 cannot_use = ["std::time", "crate::ui"]
+allow_in_tests = ["crate::ui"]
 require = "honest"
 
 [rules.lint.boundary_imports]
@@ -2938,10 +2939,12 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::Session;
+    use crate::ui::Ui;
 
     #[test]
     fn test_usage() {
         assert_eq!(Session(3).expiry(), 2);
+        assert_eq!(Ui(41).bump(), 42);
     }
 }
 ```

@@ -142,6 +142,8 @@ pub struct BoundaryEntry {
     #[serde(default)]
     pub cannot_use: Vec<String>,
     #[serde(default)]
+    pub allow_in_tests: Vec<String>,
+    #[serde(default)]
     pub require: Option<Requirement>,
 }
 
